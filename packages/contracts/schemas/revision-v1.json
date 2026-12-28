@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/revision-v1.json",
+  "title": "RevisionV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "sha",
+    "parents",
+    "is_merge"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/adaptation-v1.json",
+  "title": "AdaptationV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "adaptation_id",
+    "original_test_id",
+    "original_digest",
+    "adapted_digest",
+    "mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

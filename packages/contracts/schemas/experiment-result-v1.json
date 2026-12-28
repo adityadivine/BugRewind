@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/experiment-result-v1.json",
+  "title": "ExperimentResultV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "result_id",
+    "experiment_plan_id",
+    "test_id",
+    "target_revision",
+    "outcome"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/experiment-approval-v1.json",
+  "title": "ExperimentApprovalV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "approval_id",
+    "plan_id",
+    "plan_digest",
+    "approver_kind",
+    "approved_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

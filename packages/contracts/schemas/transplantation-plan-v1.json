@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/transplantation-plan-v1.json",
+  "title": "TransplantationPlanV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "plan_id",
+    "repository_id",
+    "original_test_id",
+    "source_revision",
+    "target_revision",
+    "mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

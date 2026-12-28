@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/transition-v1.json",
+  "title": "TransitionV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "test_id",
+    "classification"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}
