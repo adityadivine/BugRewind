@@ -1,8 +1,8 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M02 — Git history engine
-- **Branch**: `feat/m02-git-history-engine`
-- **Base `main` Commit**: `d578b26` (M01 squash commit)
+- **Current Milestone**: M03 — Defect evidence mining
+- **Branch**: `feat/m03-defect-evidence-mining`
+- **Base `main` Commit**: `d35e63e` (M02 squash commit)
 - **PR Number**: Pending
 - **CI Status**: Pending PR
 - **Known Blockers**: None.
@@ -10,10 +10,8 @@
 ## Completed Work
 - **M00** (`46c1839`): Research, governance, architecture, ADRs, contracts spec, algorithms, experiment protocol, security docs, release checklist.
 - **M01** (`d578b26`): Monorepo foundation (`engine/`, `apps/web/`, `packages/contracts/`), CLI `doctor`/`version`, CI workflow.
-- **M02**: Safe Git subprocess runner (`hooksPath=/dev/null`, `fsmonitor=false`, `credential.helper=`, `protocol.ext.allow=never`), path/ref/URL security validation, repository inspection, bounded `first_parent`/`full` traversal, tags, rename-aware file history, historical source retrieval, digest caching, CLI `repo inspect` and `history scan`, real Git integration tests.
-
-## Verification
-- `uv run ruff format .`, `uv run ruff check .`, `uv run mypy src` (8 source files clean), `uv run pytest -v` (7 passed).
+- **M02** (`d35e63e`): Safe Git history engine, bounded traversal, tags, rename tracking, historical source retrieval, digest cache, CLI commands.
+- **M03**: Defect and issue-evidence canonical models preserving distinct publication/modification/acquisition timestamps, closing vs. non-closing issue reference extraction, revert detection, release tag evidence, offline JSON evidence loader, never fabricating missing discovery dates.
 
 ## Exact Next Action
-Push M02, open PR, verify exact-head CI, squash merge, and start M03 (`feat/m03-defect-evidence-mining`).
+Verify M03, commit/push, open PR, verify exact-head CI, squash merge, and start M04 (`feat/m04-fix-test-association`).
