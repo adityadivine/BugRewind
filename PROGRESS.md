@@ -1,25 +1,19 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M01 — Monorepo foundation
-- **Branch**: `feat/m01-monorepo-foundation`
-- **Base `main` Commit**: `46c1839` (M00 squash commit)
+- **Current Milestone**: M02 — Git history engine
+- **Branch**: `feat/m02-git-history-engine`
+- **Base `main` Commit**: `d578b26` (M01 squash commit)
 - **PR Number**: Pending
-- **PR Status**: Ready to push and open PR
-- **CI Status**: Workflow added in M01 (`.github/workflows/ci.yml`)
+- **CI Status**: Pending PR
 - **Known Blockers**: None.
 
 ## Completed Work
 - **M00** (`46c1839`): Research, governance, architecture, ADRs, contracts spec, algorithms, experiment protocol, security docs, release checklist.
-- **M01** (in progress):
-  - `LICENSE` (MIT), `.gitignore`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`.
-  - `.github/workflows/ci.yml`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/bug_report.md`.
-  - `engine/` Python package (`pyproject.toml`, `uv.lock`, `bugrewind` CLI with `doctor` and `version`, `contracts` base, pytest/ruff/mypy).
-  - `apps/web/` React + TypeScript + Vite + Vitest + RTL shell.
-  - `packages/contracts/` starter schemas (`repository-v1.json`, `evidence-v1.json`).
+- **M01** (`d578b26`): Monorepo foundation (`engine/`, `apps/web/`, `packages/contracts/`), CLI `doctor`/`version`, CI workflow.
+- **M02**: Safe Git subprocess runner (`hooksPath=/dev/null`, `fsmonitor=false`, `credential.helper=`, `protocol.ext.allow=never`), path/ref/URL security validation, repository inspection, bounded `first_parent`/`full` traversal, tags, rename-aware file history, historical source retrieval, digest caching, CLI `repo inspect` and `history scan`, real Git integration tests.
 
-## Verification Commands & Results
-- Python: `uv run ruff format .`, `uv run ruff check .`, `uv run mypy src`, `uv run pytest -v` (4 passed), `uv run bugrewind doctor` (Git OK, Docker 29.10.2 OK).
-- Frontend: `npm run typecheck`, `npm test` (2 passed), `npm run build` (built cleanly).
+## Verification
+- `uv run ruff format .`, `uv run ruff check .`, `uv run mypy src` (8 source files clean), `uv run pytest -v` (7 passed).
 
 ## Exact Next Action
-Commit M01, push branch, open PR targeting `main`, verify CI passes on exact PR head, squash merge, and start M02 (`feat/m02-git-history-engine`).
+Push M02, open PR, verify exact-head CI, squash merge, and start M03 (`feat/m03-defect-evidence-mining`).
