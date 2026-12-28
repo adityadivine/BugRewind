@@ -1,15 +1,15 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M17–M18 — Interactive Frontend Workbench
-- **Branch**: `feat/m17-core-frontend`
-- **Base `main` Commit**: `2ac52df` (M16 squash commit)
+- **Current Milestone**: M19–M20 — Local AI Foundation & FTS5 Evidence RAG
+- **Branch**: `feat/m19-local-ai`
+- **Base `main` Commit**: `6b6b7fc` (M17 squash commit)
 - **PR Number**: Pending
 - **CI Status**: Pending PR
-- **Known Blockers**: None.
+- **Known Blockers**: None. Note: Ollama/LangChain/LangGraph/FAISS/Sentence-Transformers heavy runtime weights are optional and not downloaded automatically.
 
 ## Completed Work
-- **M00–M16**: Full deterministic engine, container isolation, 20 canonical JSON schemas, SQLite/blob store, authenticated loopback FastAPI local API with SSE.
-- **M17**: Interactive React workbench with accessible tabbed navigation (`Observatory`, `Defects & Tests`, `Detectability Matrix`, `Lifecycle Timeline`, `Detection Debt`, `Import / Export`), clickable matrix evidence inspector drawer, explicit `UNKNOWN` discovery dates, light/dark themes, reduced-motion support, and real JSON bundle import/export.
+- **M00–M17**: Full deterministic engine, container isolation, 20 canonical JSON schemas, SQLite/blob store, authenticated loopback FastAPI local API with SSE, interactive React workbench.
+- **M19–M20**: Local Ollama daemon diagnostics (offline-safe, zero cloud APIs), persistent SQLite FTS5 `EvidenceIndex` with secret redaction and strict historical `cutoff_timestamp` filtering (blocking future evidence leakage), and `validate_citations` rejecting fabricated IDs.
 
 ## Exact Next Action
-Commit/push M17, open PR, verify exact-head CI, squash merge, and proceed directly to M19–M23 (optional local AI, hybrid RAG, LangChain/LangGraph) and M24–M27 (evaluation, GitHub Pages, audit & release readiness).
+Commit/push M19, open PR, verify exact-head CI, squash merge, and execute final M24–M27 hardening, GitHub Pages CI, independent audit, and accurate release report.
