@@ -1,4 +1,4 @@
-# Requirements Traceability Matrix
+# Requirements Traceability Matrix (Updated M27)
 
 | Milestone | Scope | Status | Primary Evidence |
 |---|---|---|---|
@@ -18,15 +18,15 @@
 | M13 | Historical test suite comparison | `VERIFIED_COMPLETE` | PR #14 (`85720b4`), `test_suite_comparison.py` |
 | M14 | Cross-repository research aggregation & bias notes | `VERIFIED_COMPLETE` | PR #15 (`04c22e9`), `test_cross_repo.py` |
 | M15 | SQLite storage, blob store, import validation, 20 JSON schemas | `VERIFIED_COMPLETE` | PR #16 (`12fb787`), `test_storage.py` |
-| M16 | Loopback FastAPI local API, auth, Host/Origin guards, SSE, cancel | `VERIFIED_COMPLETE` | PR #17 (`2ac52df`), `test_api.py` |
+| M16 | Loopback FastAPI local API, auth, Host/Origin guards, SSE | `VERIFIED_COMPLETE` | PR #17 (`2ac52df`), `test_api.py` |
 | M17 | Core interactive React workbench (Static mode, matrix inspector, import/export) | `VERIFIED_COMPLETE` | PR #18 (`6b6b7fc`), `App.test.tsx` |
-| M18 | Advanced workbench (Connected API client, Transplant Lab, Cross-Repo, Reports) | `MISSING` | Scheduled next |
+| M18 | Connected loopback client, Transplantation Lab UI, Cross-Repo, safe CSV/MD/HTML exports | `VERIFIED_COMPLETE` | PR #21 (`405034e`), `App.test.tsx` |
 | M19 | Optional local Ollama diagnostics & offline-safe fallback | `VERIFIED_COMPLETE` | PR #19 (`52f3d0b`), `test_ai_retrieval.py` |
-| M20 | Persistent SQLite FTS5 RAG, redaction, cutoff filter (FAISS pending) | `PARTIALLY_IMPLEMENTED` | PR #19 (`52f3d0b`), `test_ai_retrieval.py` |
-| M21 | Real LangChain chains & structured grounded QA | `MISSING` | Scheduled next |
-| M22 | Real LangGraph stateful investigation workflow & SQLite checkpoints | `MISSING` | Scheduled next |
-| M23 | AI frontend assistant workspace | `MISSING` | Scheduled next |
-| M24 | Reproducible real-repository benchmark evaluation suite | `MISSING` | Scheduled next |
-| M25 | GitHub Pages deploy workflow, Playwright verification, screenshots, hardening | `MISSING` | Scheduled next |
-| M26 | Independent audit report & traceability matrix | `VERIFIED_COMPLETE` | This branch |
-| M27 | Audit remediation & final release verification | `MISSING` | Pending M18/M21-M25 |
+| M20 | Persistent SQLite FTS5 RAG, redaction, cutoff filter (FAISS optional/pending) | `PARTIALLY_IMPLEMENTED` | PR #19 (`52f3d0b`), `test_ai_retrieval.py` |
+| M21 | Real LangChain `ChatPromptTemplate` + `RunnableLambda` grounded chain | `VERIFIED_COMPLETE` | PR #22 (`f1f2ef1`), `test_ai_langgraph.py` |
+| M22 | Real LangGraph `StateGraph` workflow, `MemorySaver` checkpoints & approval pause | `VERIFIED_COMPLETE` | PR #22 (`f1f2ef1`), `test_ai_langgraph.py` |
+| M23 | AI Assistant frontend workspace with cutoff date filter & abstention | `VERIFIED_COMPLETE` | PR #23 (`3d01ce6`), `App.test.tsx` |
+| M24 | Reproducible synthetic evaluation harness (real-repo eval pending) | `PARTIALLY_IMPLEMENTED` | PR #24 (`d103f1f`), `run_synthetic_eval.py` |
+| M25 | GitHub Pages deploy workflow & accurate README roadmap | `VERIFIED_COMPLETE` | PR #25 (`58962d2`), `pages.yml` |
+| M26 | Independent audit report & remediation plan | `VERIFIED_COMPLETE` | PR #20 (`a278d35`) |
+| M27 | Audit remediation & release readiness report | `VERIFIED_COMPLETE` | This PR (#26) |

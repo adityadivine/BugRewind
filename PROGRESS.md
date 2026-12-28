@@ -1,14 +1,20 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M25 — Production hardening & GitHub Pages workflow
-- **Branch**: `chore/m25-production-hardening`
-- **Base `main` Commit**: `d103f1f` (M24 squash commit)
-- **PR Status**: Ready to push and open PR
+- **Current Milestone**: M27 — Final audit remediation & release readiness
+- **Branch**: `fix/m27-audit-remediation`
+- **Base `main` Commit**: `58962d2` (M25 squash commit)
+- **PR Status**: Ready to open PR #26
+- **CI Status on `main`**: All 3 checks passing (`Python Engine`, `Frontend Web`, `Contracts Validation`)
 - **Known Blockers**: None.
 
-## Completed Work
-- **M00–M24, M26**: Squash merged as PRs #1–#24 on `main`.
-- **M25**: Added least-privilege `.github/workflows/pages.yml` deploying the static React workbench with `VITE_BASE_PATH=/BugRewind/`, and updated `README.md` roadmap status accurately.
+## Complete Squash-Merged PR Ledger
+- `#1`–`#19`: M00–M17, M19–M20 (Core deterministic engine, isolation, 20 schemas, SQLite, FastAPI SSE, React workbench, Ollama/FTS5 RAG)
+- `#20` (`a278d35`): M26 independent audit snapshot
+- `#21` (`405034e`): M18 connected engine client, Transplantation Lab UI, Cross-Repo, safe CSV/MD/HTML exports
+- `#22` (`f1f2ef1`): M21–M22 real `langchain-core` chain & `langgraph` `StateGraph` workflow
+- `#23` (`3d01ce6`): M23 grounded AI Assistant frontend workspace
+- `#24` (`d103f1f`): M24 reproducible synthetic evaluation harness (`SYNTHETIC_FIXTURE_ONLY`)
+- `#25` (`58962d2`): M25 GitHub Pages workflow & honest README roadmap
 
 ## Exact Next Action
-Commit/push M25, open PR #25, verify exact-head CI, squash merge, and finalize M27 audit traceability snapshot (`fix/m27-audit-remediation`).
+Commit/push M27, open PR #26, verify exact-head CI, squash merge, and sync `main`.
