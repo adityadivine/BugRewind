@@ -1,14 +1,14 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M21–M22 — Real LangChain chains & LangGraph workflow
-- **Branch**: `feat/m21-langchain-langgraph`
-- **Base `main` Commit**: `405034e` (M18 squash commit)
+- **Current Milestone**: M23 — AI Assistant Frontend Workspace
+- **Branch**: `feat/m23-ai-workspace`
+- **Base `main` Commit**: `f1f2ef1` (M21–M22 squash commit)
 - **PR Status**: Ready to push and open PR
 - **Known Blockers**: None.
 
 ## Completed Work
-- **M00–M20, M26**: Squash merged as PRs #1–#21 on `main`.
-- **M21–M22**: Real `langchain-core` grounded explanation chain (`ChatPromptTemplate` + `RunnableLambda` + citation validation + abstention) and real `langgraph` `StateGraph` investigation workflow with `MemorySaver` checkpointing, conditional routing, and mandatory human approval pause.
+- **M00–M22, M26**: Squash merged as PRs #1–#22 on `main`.
+- **M23**: Grounded `AI Assistant` workspace integrated into the React workbench with historical knowledge-availability cutoff date filter, citation badges, explicit abstention, offline/static transparency, and notice that AI cannot approve experiments.
 
 ## Exact Next Action
-Commit/push M21–M22, open PR #22, verify exact-head CI, squash merge, and start M23 (`feat/m23-ai-workspace`).
+Commit/push M23, open PR #23, verify exact-head CI, squash merge, and start M24 (`test/m24-research-evaluation`).
