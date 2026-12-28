@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/detection-metric-v1.json",
+  "title": "DetectionMetricV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "name",
+    "unit",
+    "formula"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

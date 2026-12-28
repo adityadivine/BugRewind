@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/fix-association-v1.json",
+  "title": "FixAssociationV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "association_id",
+    "repository_id",
+    "defect_id",
+    "commit_sha",
+    "classification"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

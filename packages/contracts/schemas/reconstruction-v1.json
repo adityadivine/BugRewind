@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/reconstruction-v1.json",
+  "title": "ReconstructionV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "reconstruction_id",
+    "repository_id",
+    "test_id",
+    "source_revision",
+    "source_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

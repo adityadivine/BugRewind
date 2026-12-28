@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/introduction-candidate-v1.json",
+  "title": "IntroductionCandidateV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "candidate_id",
+    "repository_id",
+    "defect_id",
+    "fix_commit_sha",
+    "candidate_commit_sha"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}

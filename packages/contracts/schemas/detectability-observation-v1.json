@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/detectability-observation-v1.json",
+  "title": "DetectabilityObservationV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "observation_id",
+    "repository_id",
+    "test_id",
+    "target_revision",
+    "cell_status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    }
+  }
+}
