@@ -256,33 +256,32 @@ Local inference through Ollama will eliminate the requirement for paid AI APIs.
 
 ## Development Roadmap
 
-- [ ] Prior-art research and architecture
-- [ ] Monorepo and engineering foundation
-- [ ] Repository history acquisition
-- [ ] Bug report and fix commit association
-- [ ] Regression test discovery
-- [ ] Bug introduction candidate analysis
-- [ ] Historical test reconstruction
-- [ ] Compatibility analysis
-- [ ] Isolated execution engine
-- [ ] Retrospective test transplantation
-- [ ] Historical detectability matrix
-- [ ] Behavioural transition localization
-- [ ] Bug lifecycle reconstruction
-- [ ] Detection debt analysis
-- [ ] Historical test suite comparison
-- [ ] Cross-repository research
-- [ ] Evidence and reproducibility contracts
-- [ ] Local API and job management
-- [ ] Interactive frontend workbench
-- [ ] Local AI and hybrid RAG
-- [ ] LangChain integration
-- [ ] LangGraph investigation engine
-- [ ] AI frontend workspace
-- [ ] Research benchmarks and evaluation
-- [ ] Production hardening
-- [ ] Comprehensive independent audit
-- [ ] Audit remediation and release
+- [x] Prior-art research and architecture (`M00`, PR #1)
+- [x] Monorepo and engineering foundation (`M01`, PR #2)
+- [x] Repository history acquisition (`M02`, PR #3)
+- [x] Bug report and fix commit association (`M03`, PR #4)
+- [x] Regression test discovery (`M04`, PR #5)
+- [x] Bug introduction candidate analysis (`M05`, PR #6)
+- [x] Historical test reconstruction & compatibility analysis (`M06`, PR #7)
+- [x] Isolated execution engine (`M07`, PR #8)
+- [x] Retrospective test transplantation (`M08`, PR #9)
+- [x] Historical detectability matrix (`M09`, PR #10)
+- [x] Behavioural transition localization (`M10`, PR #11)
+- [x] Bug lifecycle reconstruction (`M11`, PR #12)
+- [x] Detection debt analysis (`M12`, PR #13)
+- [x] Historical test suite comparison (`M13`, PR #14)
+- [x] Cross-repository research (`M14`, PR #15)
+- [x] Evidence, SQLite storage & 20 canonical contracts (`M15`, PR #16)
+- [x] Local API and job management (`M16`, PR #17)
+- [x] Interactive frontend workbench (`M17`–`M18`, PR #18 & #21)
+- [x] Local AI diagnostics & SQLite FTS5 RAG (`M19`–`M20`, PR #19) — FAISS semantic index optional/pending
+- [x] LangChain integration (`M21`, PR #22)
+- [x] LangGraph investigation engine (`M22`, PR #22)
+- [x] AI frontend workspace (`M23`, PR #23)
+- [x] Synthetic research evaluation harness (`M24`, PR #24) — real-repo evaluation pending
+- [x] GitHub Pages workflow & production hardening (`M25`)
+- [x] Comprehensive independent audit snapshot (`M26`, PR #20)
+- [ ] Real-repository benchmarks, FAISS embeddings, Playwright screenshots & final v1.0 release (`M27`)
 
 ## Development Workflow
 
