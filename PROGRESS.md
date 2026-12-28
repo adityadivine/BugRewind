@@ -1,8 +1,8 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M04 — Fix and regression test association
-- **Branch**: `feat/m04-fix-test-association`
-- **Base `main` Commit**: `8104490` (M03 squash commit)
+- **Current Milestone**: M05 — Introducing commit analysis
+- **Branch**: `feat/m05-introducing-commit-analysis`
+- **Base `main` Commit**: `5de0bb5` (M04 squash commit)
 - **PR Number**: Pending
 - **CI Status**: Pending PR
 - **Known Blockers**: None.
@@ -12,7 +12,8 @@
 - **M01** (`d578b26`): Monorepo foundation (`engine/`, `apps/web/`, `packages/contracts/`), CLI `doctor`/`version`, CI workflow.
 - **M02** (`d35e63e`): Safe Git history engine, bounded traversal, tags, rename tracking, historical source retrieval, digest cache, CLI commands.
 - **M03** (`8104490`): Defect evidence mining, distinct historical timestamps, closing vs. non-closing refs, reverts, offline JSON import.
-- **M04**: Fix commit classification (`DOCUMENTED_FIX`, `STRONGLY_ASSOCIATED_FIX`, `CANDIDATE_FIX`, `UNRELATED_CHANGE`, `UNKNOWN`), syntax-aware Python (`ast`) & JS/TS test unit extraction (`pytest`, `unittest`, `jest`, `vitest`, `node_test`), conservative regression test association excluding unrelated tests.
+- **M04** (`5de0bb5`): Fix commit classification and syntax-aware Python/JS/TS regression test discovery/association.
+- **M05**: Conservative SZZ-style introducing commit candidate analysis using `git diff -U0` + rename/whitespace-aware `git blame -C -M -w`, explicit caveats, never marks candidates as verified root causes or assigns fabricated probabilities.
 
 ## Exact Next Action
-Commit/push M04, open PR, verify exact-head CI, squash merge, and start M05 (`feat/m05-introducing-commit-analysis`).
+Commit/push M05, open PR, verify exact-head CI, squash merge, and start M06 (`feat/m06-historical-reconstruction`).
