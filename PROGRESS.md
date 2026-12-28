@@ -1,14 +1,14 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M18 — Advanced frontend workbench & safe report exports
-- **Branch**: `feat/m18-advanced-frontend`
-- **Base `main` Commit**: `a278d35` (M26 audit snapshot)
-- **PR Status**: Ready to commit and push
+- **Current Milestone**: M21–M22 — Real LangChain chains & LangGraph workflow
+- **Branch**: `feat/m21-langchain-langgraph`
+- **Base `main` Commit**: `405034e` (M18 squash commit)
+- **PR Status**: Ready to push and open PR
 - **Known Blockers**: None.
 
 ## Completed Work
-- **M00–M17, M19–M20, M26**: Squash merged as PRs #1–#20 on `main`.
-- **M18**: Connected loopback engine client (`engineClient.ts`, ephemeral in-memory token), Transplantation Lab UI with human approval gate, Cross-Repository Observatory view, and safe CSV/Markdown/HTML report exports (`reports.ts`, CSV formula-injection & HTML escaping verified).
+- **M00–M20, M26**: Squash merged as PRs #1–#21 on `main`.
+- **M21–M22**: Real `langchain-core` grounded explanation chain (`ChatPromptTemplate` + `RunnableLambda` + citation validation + abstention) and real `langgraph` `StateGraph` investigation workflow with `MemorySaver` checkpointing, conditional routing, and mandatory human approval pause.
 
 ## Exact Next Action
-Commit/push M18, open PR #21, verify exact-head CI, squash merge, and start M21–M22 (`feat/m21-langchain-langgraph`).
+Commit/push M21–M22, open PR #22, verify exact-head CI, squash merge, and start M23 (`feat/m23-ai-workspace`).
