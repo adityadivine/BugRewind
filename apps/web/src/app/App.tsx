@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from "react";
+import { AiWorkspace } from "../features/ai/AiWorkspace";
 import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
 import {
   exportDetectabilityCsv,
@@ -15,6 +16,7 @@ type TabId =
   | "lifecycle"
   | "debt"
   | "crossrepo"
+  | "ai"
   | "library"
   | "settings";
 
@@ -128,6 +130,7 @@ export function App() {
             ["lifecycle", "Lifecycle Timeline"],
             ["debt", "Detection Debt"],
             ["crossrepo", "Cross-Repository"],
+            ["ai", "AI Assistant"],
             ["library", "Reports & Library"],
             ["settings", "Engine & Settings"],
           ] as Array<[TabId, string]>
@@ -467,6 +470,10 @@ export function App() {
               </table>
             </div>
           </section>
+        )}
+
+        {activeTab === "ai" && (
+          <AiWorkspace bundle={bundle} engineConnected={engineCaps !== null} />
         )}
 
         {activeTab === "library" && (

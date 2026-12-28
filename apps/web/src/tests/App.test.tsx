@@ -44,6 +44,19 @@ describe("BugRewind Workbench", () => {
     ).toBeDisabled();
   });
 
+  it("enforces historical cutoff and abstains in AI Assistant tab", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "AI Assistant" }));
+    fireEvent.change(screen.getByLabelText(/Historical Knowledge Cutoff Date/i), {
+      target: { value: "2026-02-01" },
+    });
+    fireEvent.change(screen.getByLabelText(/Investigation Query/i), {
+      target: { value: "repair commit" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Retrieve Grounded Evidence/i }));
+    expect(screen.getByTestId("ai-results")).toHaveTextContent(/Abstained/i);
+  });
+
   it("protects CSV and HTML exports against injection", () => {
     expect(sanitizeCsvCell("=SUM(A1:A2)")).toBe(`"'=SUM(A1:A2)"`);
     expect(escapeHtml("<script>alert(1)</script>")).toBe(
