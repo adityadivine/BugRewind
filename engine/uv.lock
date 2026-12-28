@@ -125,6 +125,8 @@ api = [
 dev = [
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "langchain-core" },
+    { name = "langgraph" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
@@ -146,6 +148,8 @@ provides-extras = ["api", "ai"]
 dev = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "langchain-core", specifier = ">=0.3,<1" },
+    { name = "langgraph", specifier = ">=0.2,<1" },
     { name = "mypy", specifier = ">=1.11" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.7" },
