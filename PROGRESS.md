@@ -1,26 +1,25 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M00 — Research and architecture
-- **Branch**: `docs/m00-research-architecture`
-- **Base `main` Commit**: `0c4c9c8b4cb4d484990d0344f1de802d44362393`
-- **Current Local Commit**: (uncommitted working tree for M00 docs)
-- **Current Remote Commit**: `0c4c9c8b4cb4d484990d0344f1de802d44362393` (origin/main)
+- **Current Milestone**: M01 — Monorepo foundation
+- **Branch**: `feat/m01-monorepo-foundation`
+- **Base `main` Commit**: `46c1839` (M00 squash commit)
 - **PR Number**: Pending
-- **PR Status**: Not created yet
-- **CI Status**: No CI workflow yet (scheduled in M01)
-- **Uncommitted Changes**: Initial M00 research, governance, architecture, algorithms, contracts, experiment, and security docs.
-- **Known Blockers**: None. Note: `pnpm` is not installed globally; `corepack` v0.32.0 and `npm` v11.9.0 are available. Docker v29.10.2 daemon is active. Python 3.13.3 and `uv` 0.12.3 are available. `gh` 2.103.3 is authenticated as `adityadivine`. Repository allows squash merge; GitHub auto-merge setting is disabled.
+- **PR Status**: Ready to push and open PR
+- **CI Status**: Workflow added in M01 (`.github/workflows/ci.yml`)
+- **Known Blockers**: None.
 
 ## Completed Work
-- Verified remote repository state (`adityadivine/BugRewind`), preserved existing `README.md` and Git history.
-- Conducted prior-art web research (SZZ variants, Defects4J/BugsInPy/BugsJS/Bears/BugSwarm/ManySStuBs4J/SWE-bench, test transplantation, Google FACF).
-- Created `docs/m00-research-architecture` branch and authored M00 documentation suite.
+- **M00** (`46c1839`): Research, governance, architecture, ADRs, contracts spec, algorithms, experiment protocol, security docs, release checklist.
+- **M01** (in progress):
+  - `LICENSE` (MIT), `.gitignore`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`.
+  - `.github/workflows/ci.yml`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/bug_report.md`.
+  - `engine/` Python package (`pyproject.toml`, `uv.lock`, `bugrewind` CLI with `doctor` and `version`, `contracts` base, pytest/ruff/mypy).
+  - `apps/web/` React + TypeScript + Vite + Vitest + RTL shell.
+  - `packages/contracts/` starter schemas (`repository-v1.json`, `evidence-v1.json`).
 
-## Outstanding Work
-- M01 through M27 per `PLAN.md` and `docs/IMPLEMENTATION_TASKS.md`.
-
-## Verification Commands
-- M00 doc verification: file existence & git diff checks.
+## Verification Commands & Results
+- Python: `uv run ruff format .`, `uv run ruff check .`, `uv run mypy src`, `uv run pytest -v` (4 passed), `uv run bugrewind doctor` (Git OK, Docker 29.10.2 OK).
+- Frontend: `npm run typecheck`, `npm test` (2 passed), `npm run build` (built cleanly).
 
 ## Exact Next Action
-Commit M00 documentation on `docs/m00-research-architecture`, push branch, open descriptive PR targeting `main`, squash merge M00, sync `main`, and start M01 (`feat/m01-monorepo-foundation`).
+Commit M01, push branch, open PR targeting `main`, verify CI passes on exact PR head, squash merge, and start M02 (`feat/m02-git-history-engine`).

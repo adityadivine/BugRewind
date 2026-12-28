@@ -1,0 +1,97 @@
+"""BugRewind command-line interface."""
+
+from __future__ import annotations
+
+import json
+import platform
+import shutil
+import subprocess
+from typing import Annotated
+
+import typer
+
+from bugrewind import __tagline__, __version__
+
+app = typer.Typer(
+    name="bugrewind",
+    help=f"BugRewind — {__tagline__}",
+    no_args_is_help=True,
+)
+
+
+def _probe_binary(name: str, args: list[str]) -> dict[str, object]:
+    path = shutil.which(name)
+    if not path:
+        return {"available": False, "path": None, "version": None}
+    try:
+        proc = subprocess.run(
+            [path, *args],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        raw = (proc.stdout or proc.stderr).strip()
+        version = raw.splitlines()[0] if raw else None
+        return {"available": proc.returncode == 0, "path": path, "version": version}
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"available": False, "path": path, "version": str(exc)}
+
+
+@app.command()
+def version(
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Print BugRewind version information."""
+    payload = {"name": "bugrewind", "version": __version__, "tagline": __tagline__}
+    if json_output:
+        typer.echo(json.dumps(payload, indent=2))
+    else:
+        typer.echo(f"BugRewind {__version__} — {__tagline__}")
+
+
+@app.command()
+def doctor(
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON output.")] = False,
+) -> None:
+    """Inspect local environment readiness (Python, Git, container isolation)."""
+    git_info = _probe_binary("git", ["--version"])
+    docker_info = _probe_binary("docker", ["info", "--format", "{{.ServerVersion}}"])
+    podman_info = _probe_binary("podman", ["--version"])
+
+    isolation_ready = bool(docker_info["available"] or podman_info["available"])
+    report: dict[str, object] = {
+        "bugrewind_version": __version__,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "git": git_info,
+        "docker": docker_info,
+        "podman": podman_info,
+        "isolation_ready": isolation_ready,
+        "ai_required": False,
+        "note": (
+            "Container isolation available."
+            if isolation_ready
+            else "No active container runtime detected; untrusted execution will fail closed."
+        ),
+    }
+
+    if json_output:
+        typer.echo(json.dumps(report, indent=2))
+        return
+
+    git_status = "OK" if git_info["available"] else "MISSING"
+    docker_status = "OK" if docker_info["available"] else "UNAVAILABLE"
+    podman_status = "OK" if podman_info["available"] else "UNAVAILABLE"
+    typer.echo(f"BugRewind {__version__} Doctor")
+    typer.echo(f"  Python:   {report['python']} ({report['platform']})")
+    typer.echo(f"  Git:      {git_status} ({git_info['version']})")
+    typer.echo(f"  Docker:   {docker_status} ({docker_info['version']})")
+    typer.echo(f"  Podman:   {podman_status} ({podman_info['version']})")
+    typer.echo(f"  Isolation ready: {'YES' if isolation_ready else 'NO (fail-closed)'}")
+    typer.echo(f"  {report['note']}")
+
+
+def main() -> None:
+    """Entrypoint for the bugrewind console script."""
+    app()

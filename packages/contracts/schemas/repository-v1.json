@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/repository-v1.json",
+  "title": "RepositoryV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository_id", "name", "source_kind", "default_branch"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "repository_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "source_kind": { "enum": ["local", "github", "git_url"] },
+    "origin_url": { "type": ["string", "null"] },
+    "default_branch": { "type": "string", "minLength": 1 },
+    "head_commit": { "type": ["string", "null"] },
+    "acquisition_timestamp": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

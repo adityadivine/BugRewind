@@ -1,0 +1,6 @@
+{
+  "name": "@bugrewind/contracts",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Versioned JSON Schemas and shared contract definitions for BugRewind."
+}
