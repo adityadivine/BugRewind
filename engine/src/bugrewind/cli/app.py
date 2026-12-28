@@ -6,17 +6,24 @@ import json
 import platform
 import shutil
 import subprocess
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from bugrewind import __tagline__, __version__
+from bugrewind.history import TraversalMode, scan_history
+from bugrewind.repositories import inspect_local_repository
 
 app = typer.Typer(
     name="bugrewind",
     help=f"BugRewind — {__tagline__}",
     no_args_is_help=True,
 )
+repo_app = typer.Typer(help="Inspect and validate repositories.")
+history_app = typer.Typer(help="Scan bounded Git revision histories.")
+app.add_typer(repo_app, name="repo")
+app.add_typer(history_app, name="history")
 
 
 def _probe_binary(name: str, args: list[str]) -> dict[str, object]:
@@ -90,6 +97,29 @@ def doctor(
     typer.echo(f"  Podman:   {podman_status} ({podman_info['version']})")
     typer.echo(f"  Isolation ready: {'YES' if isolation_ready else 'NO (fail-closed)'}")
     typer.echo(f"  {report['note']}")
+
+
+@repo_app.command("inspect")
+def repo_inspect(
+    path: Annotated[Path, typer.Argument(help="Path to local Git repository.")],
+) -> None:
+    """Inspect a local Git repository without modifying it."""
+    record = inspect_local_repository(path)
+    typer.echo(record.model_dump_json(indent=2))
+
+
+@history_app.command("scan")
+def history_scan(
+    path: Annotated[Path, typer.Argument(help="Path to local Git repository.")],
+    ref: Annotated[str, typer.Option("--ref", help="Git ref or commit to scan.")] = "HEAD",
+    max_commits: Annotated[int, typer.Option("--max-commits", help="Maximum commits.")] = 50,
+    mode: Annotated[
+        TraversalMode, typer.Option("--mode", help="Traversal mode: first_parent or full.")
+    ] = "full",
+) -> None:
+    """Run a bounded read-only Git history scan and emit JSON."""
+    result = scan_history(path, ref=ref, max_commits=max_commits, mode=mode)
+    typer.echo(result.model_dump_json(indent=2))
 
 
 def main() -> None:
