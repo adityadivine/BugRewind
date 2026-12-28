@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityadivine/BugRewind/schemas/evidence-v1.json",
+  "title": "EvidenceV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "evidence_id", "repository_id", "evidence_type", "epistemic_category", "content_digest"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "evidence_id": { "type": "string", "minLength": 1 },
+    "repository_id": { "type": "string", "minLength": 1 },
+    "evidence_type": { "type": "string", "minLength": 1 },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
+    },
+    "source_revision": { "type": ["string", "null"] },
+    "source_timestamp": { "type": ["string", "null"], "format": "date-time" },
+    "observation_timestamp": { "type": ["string", "null"], "format": "date-time" },
+    "acquisition_timestamp": { "type": ["string", "null"], "format": "date-time" },
+    "content_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}
