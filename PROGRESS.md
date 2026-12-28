@@ -1,15 +1,15 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M15 — Storage and canonical contracts
-- **Branch**: `feat/m15-storage-contracts`
-- **Base `main` Commit**: `04c22e9` (M14 squash commit)
+- **Current Milestone**: M16 — Local API
+- **Branch**: `feat/m16-local-api`
+- **Base `main` Commit**: `12fb787` (M15 squash commit)
 - **PR Number**: Pending
 - **CI Status**: Pending PR
 - **Known Blockers**: None.
 
 ## Completed Work
-- **M00–M14**: Full deterministic software archaeology core engine (Git history, defect mining, fix & test association, SZZ analysis, reconstruction & compatibility, fail-closed container isolation, transplantation, detectability matrix, transition localization, lifecycle graph with hindsight cutoff, detection debt, historical suite comparison, cross-repository research).
-- **M15**: All 20 canonical `*-v1.json` schemas in `packages/contracts/schemas/`, SQLite store with WAL/FK/migrations, content-addressed deduplicated artifact blob store, and safe bounded investigation import validation.
+- **M00–M15**: Full deterministic engine, fail-closed container isolation, all 20 canonical JSON schemas, SQLite WAL/FK/migrations, content-addressed blob store.
+- **M16**: Authenticated loopback-only FastAPI local engine (`create_app`), constant-time bearer auth, Host/Origin DNS-rebinding guards, zero shell endpoints, `JobManager` durable state machine, incremental SSE event streaming, and cancellation.
 
 ## Exact Next Action
-Commit/push M15, open PR, verify exact-head CI, squash merge, and start M16 (`feat/m16-local-api`).
+Commit/push M16, open PR, verify exact-head CI, squash merge, and start M17–M18 (interactive React workbench!).
