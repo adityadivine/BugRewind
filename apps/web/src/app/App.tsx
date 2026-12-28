@@ -1,7 +1,22 @@
 import { useState, type ChangeEvent } from "react";
+import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
+import {
+  exportDetectabilityCsv,
+  exportMarkdownReport,
+  exportSafeHtmlReport,
+} from "../lib/reports";
 import { SYNTHETIC_DEMO, type CellStatus, type InvestigationBundle } from "../lib/syntheticData";
 
-type TabId = "overview" | "defects" | "matrix" | "lifecycle" | "debt" | "library";
+type TabId =
+  | "overview"
+  | "defects"
+  | "transplant"
+  | "matrix"
+  | "lifecycle"
+  | "debt"
+  | "crossrepo"
+  | "library"
+  | "settings";
 
 const STATUS_SHORT: Record<CellStatus, string> = {
   PASS: "PASS",
@@ -15,6 +30,16 @@ const STATUS_SHORT: Record<CellStatus, string> = {
   UNKNOWN: "?",
 };
 
+function downloadText(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
@@ -27,6 +52,20 @@ export function App() {
   } | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
+  // Transplantation lab state (immutable preview + human approval gate)
+  const [txTestId, setTxTestId] = useState<string>(SYNTHETIC_DEMO.defects[0].defectId);
+  const [txTargetRev, setTxTargetRev] = useState<string>("v1.1");
+  const [txMode, setTxMode] = useState<"EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION">(
+    "EXACT"
+  );
+  const [humanApproved, setHumanApproved] = useState<boolean>(false);
+
+  // Connected local engine state (token strictly in memory, never persisted)
+  const [engineUrl, setEngineUrl] = useState<string>("http://127.0.0.1:8765");
+  const [engineToken, setEngineToken] = useState<string>("");
+  const [engineCaps, setEngineCaps] = useState<EngineCapabilities | null>(null);
+  const [engineError, setEngineError] = useState<string | null>(null);
+
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
     setImportError(null);
     const file = event.target.files?.[0];
@@ -34,7 +73,9 @@ export function App() {
     try {
       const parsed = JSON.parse(await file.text()) as Partial<InvestigationBundle>;
       if (parsed.schema_version !== "1.0.0" || !parsed.investigation_id || !parsed.title) {
-        throw new Error("Invalid investigation bundle: requires schema_version 1.0.0, investigation_id, title.");
+        throw new Error(
+          "Invalid investigation bundle: requires schema_version 1.0.0, investigation_id, title."
+        );
       }
       setBundle({
         ...SYNTHETIC_DEMO,
@@ -47,15 +88,19 @@ export function App() {
     }
   };
 
-  const handleExport = () => {
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${bundle.investigation_id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleConnectEngine = async () => {
+    setEngineError(null);
+    setEngineCaps(null);
+    try {
+      const caps = await fetchEngineCapabilities(engineUrl, engineToken);
+      setEngineCaps(caps);
+    } catch (err) {
+      setEngineError(err instanceof Error ? err.message : "Failed to connect to local engine.");
+    }
   };
+
+  const selectedDefect =
+    bundle.defects.find((d) => d.defectId === txTestId) ?? bundle.defects[0];
 
   return (
     <div className="app-shell">
@@ -65,9 +110,11 @@ export function App() {
           <p className="tagline">Rewind history. Rediscover bugs. Rethink detection.</p>
         </div>
         <span className="badge" data-testid="mode-badge">
-          {bundle.sourceKind === "synthetic_demo"
-            ? "Static Mode — Synthetic Demo"
-            : "Static Mode — Imported Investigation"}
+          {engineCaps
+            ? `Connected Mode — Engine v${engineCaps.version}`
+            : bundle.sourceKind === "synthetic_demo"
+              ? "Static Mode — Synthetic Demo"
+              : "Static Mode — Imported Investigation"}
         </span>
       </header>
 
@@ -76,10 +123,13 @@ export function App() {
           [
             ["overview", "Observatory"],
             ["defects", "Defects & Tests"],
+            ["transplant", "Transplantation Lab"],
             ["matrix", "Detectability Matrix"],
             ["lifecycle", "Lifecycle Timeline"],
             ["debt", "Detection Debt"],
-            ["library", "Import / Export"],
+            ["crossrepo", "Cross-Repository"],
+            ["library", "Reports & Library"],
+            ["settings", "Engine & Settings"],
           ] as Array<[TabId, string]>
         ).map(([id, label]) => (
           <button
@@ -158,6 +208,100 @@ export function App() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </section>
+        )}
+
+        {activeTab === "transplant" && (
+          <section className="panel" aria-labelledby="tx-heading">
+            <h2 id="tx-heading">Historical Transplantation Laboratory</h2>
+            <p className="tagline">
+              Preview an immutable experiment plan before execution. Static mode never executes
+              untrusted repository code; human approval is mandatory and AI cannot grant approval.
+            </p>
+            <div className="kv-grid" style={{ marginBottom: "0.9rem" }}>
+              <label className="kv-item">
+                <div className="kv-label">Regression Test</div>
+                <select
+                  aria-label="Select regression test"
+                  value={txTestId}
+                  onChange={(e) => {
+                    setTxTestId(e.target.value);
+                    setHumanApproved(false);
+                  }}
+                  style={{ width: "100%", marginTop: "0.25rem" }}
+                >
+                  {bundle.defects.map((d) => (
+                    <option key={d.defectId} value={d.defectId}>
+                      {d.issueRef} — {d.regressionTest}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="kv-item">
+                <div className="kv-label">Target Revision</div>
+                <select
+                  aria-label="Select target revision"
+                  value={txTargetRev}
+                  onChange={(e) => {
+                    setTxTargetRev(e.target.value);
+                    setHumanApproved(false);
+                  }}
+                  style={{ width: "100%", marginTop: "0.25rem" }}
+                >
+                  {bundle.repository.sampledRevisions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="kv-item">
+                <div className="kv-label">Adaptation Mode</div>
+                <select
+                  aria-label="Select adaptation mode"
+                  value={txMode}
+                  onChange={(e) => {
+                    setTxMode(
+                      e.target.value as "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION"
+                    );
+                    setHumanApproved(false);
+                  }}
+                  style={{ width: "100%", marginTop: "0.25rem" }}
+                >
+                  <option value="EXACT">EXACT (assertions untouched)</option>
+                  <option value="MECHANICAL_ADAPTATION">MECHANICAL_ADAPTATION</option>
+                  <option value="ASSISTED_ADAPTATION">ASSISTED_ADAPTATION</option>
+                </select>
+              </label>
+            </div>
+            <div className="kv-item">
+              <div className="kv-label">Experiment Protocol Summary</div>
+              <p style={{ margin: "0.35rem 0", fontSize: "0.85rem" }}>
+                Test: <code>{selectedDefect.regressionTest}</code> → Target:{" "}
+                <code>{txTargetRev}</code> | Mode: <code>{txMode}</code> | Network:{" "}
+                <code>none</code> | Rootfs: <code>read-only</code> | User:{" "}
+                <code>65534:65534</code>
+              </p>
+              <label style={{ display: "flex", gap: "0.5rem", alignItems: "center", fontSize: "0.85rem" }}>
+                <input
+                  type="checkbox"
+                  checked={humanApproved}
+                  onChange={(e) => setHumanApproved(e.target.checked)}
+                />
+                I confirm explicit human review of this immutable plan (AI cannot approve).
+              </label>
+              <div className="btn-row" style={{ marginTop: "0.6rem" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!humanApproved || !engineCaps?.isolation_ready}
+                >
+                  {engineCaps?.isolation_ready
+                    ? "Run Isolated Experiment"
+                    : "Requires Connected Engine + Isolation"}
+                </button>
+              </div>
             </div>
           </section>
         )}
@@ -265,7 +409,9 @@ export function App() {
                 <tbody>
                   {bundle.defects.map((d) => (
                     <tr key={d.defectId}>
-                      <td>{d.issueRef} {d.title}</td>
+                      <td>
+                        {d.issueRef} {d.title}
+                      </td>
                       <td>{d.opportunityDays ?? "UNKNOWN"}</td>
                       <td><code>{d.earliestObservedRev ?? "UNKNOWN"}</code></td>
                       <td>{d.reportDate ? d.reportDate.slice(0, 10) : "UNKNOWN"}</td>
@@ -278,19 +424,113 @@ export function App() {
           </section>
         )}
 
+        {activeTab === "crossrepo" && (
+          <section className="panel" aria-labelledby="cr-heading">
+            <h2 id="cr-heading">Cross-Repository Observatory (Synthetic Illustrative View)</h2>
+            <p className="tagline">
+              Pooled metrics report explicit denominators; correlations do not prove causality.
+            </p>
+            <div className="matrix-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Repository</th>
+                    <th>Language</th>
+                    <th>Defects</th>
+                    <th>Executable / Sampled</th>
+                    <th>Compatibility Ratio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>acme/auth-core (SYNTHETIC)</td>
+                    <td>Python</td>
+                    <td>3</td>
+                    <td>13 / 15</td>
+                    <td>0.8667</td>
+                  </tr>
+                  <tr>
+                    <td>acme/billing-web (SYNTHETIC)</td>
+                    <td>TypeScript</td>
+                    <td>2</td>
+                    <td>7 / 10</td>
+                    <td>0.7000</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Pooled Total</strong></td>
+                    <td>Mixed</td>
+                    <td><strong>5</strong></td>
+                    <td><strong>20 / 25</strong></td>
+                    <td><strong>0.8000</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {activeTab === "library" && (
           <section className="panel" aria-labelledby="lib-heading">
-            <h2 id="lib-heading">Investigation Library — Import / Export</h2>
+            <h2 id="lib-heading">Reports &amp; Investigation Library</h2>
             <p>
-              Export the active investigation as a portable JSON bundle (schema <code>1.0.0</code>),
-              or import an investigation artifact generated by the BugRewind CLI/engine.
+              Export the active investigation safely (CSV formula-injection guarded, HTML escaped)
+              or import a portable BugRewind JSON bundle (<code>schema_version: 1.0.0</code>).
             </p>
             <div className="btn-row">
-              <button type="button" className="btn btn-primary" onClick={handleExport}>
-                Export JSON Bundle
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  downloadText(
+                    `${bundle.investigation_id}.json`,
+                    JSON.stringify(bundle, null, 2),
+                    "application/json"
+                  )
+                }
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  downloadText(
+                    `${bundle.investigation_id}.csv`,
+                    exportDetectabilityCsv(bundle),
+                    "text/csv"
+                  )
+                }
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  downloadText(
+                    `${bundle.investigation_id}.md`,
+                    exportMarkdownReport(bundle),
+                    "text/markdown"
+                  )
+                }
+              >
+                Export Markdown
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  downloadText(
+                    `${bundle.investigation_id}.html`,
+                    exportSafeHtmlReport(bundle),
+                    "text/html"
+                  )
+                }
+              >
+                Export Safe HTML
               </button>
               <label className="btn">
-                Import JSON Bundle
+                Import JSON
                 <input
                   type="file"
                   accept="application/json"
@@ -306,10 +546,57 @@ export function App() {
                   setImportError(null);
                 }}
               >
-                Reset to Synthetic Demo
+                Reset Demo
               </button>
             </div>
             {importError && <div className="error-banner">{importError}</div>}
+          </section>
+        )}
+
+        {activeTab === "settings" && (
+          <section className="panel" aria-labelledby="set-heading">
+            <h2 id="set-heading">Local Engine Connection &amp; Settings</h2>
+            <p className="tagline">
+              Loopback only (<code>127.0.0.1</code> / <code>localhost</code>). Ephemeral bearer
+              tokens remain in memory and are never written to browser storage.
+            </p>
+            <div className="kv-grid">
+              <label className="kv-item">
+                <div className="kv-label">Engine URL</div>
+                <input
+                  type="url"
+                  value={engineUrl}
+                  onChange={(e) => setEngineUrl(e.target.value)}
+                  style={{ width: "100%", marginTop: "0.25rem" }}
+                />
+              </label>
+              <label className="kv-item">
+                <div className="kv-label">Ephemeral Bearer Token</div>
+                <input
+                  type="password"
+                  value={engineToken}
+                  onChange={(e) => setEngineToken(e.target.value)}
+                  placeholder="Paste session token"
+                  style={{ width: "100%", marginTop: "0.25rem" }}
+                />
+              </label>
+            </div>
+            <div className="btn-row" style={{ marginTop: "0.75rem" }}>
+              <button type="button" className="btn btn-primary" onClick={handleConnectEngine}>
+                Connect Local Engine
+              </button>
+            </div>
+            {engineError && <div className="error-banner">{engineError}</div>}
+            {engineCaps && (
+              <div className="kv-item" style={{ marginTop: "0.75rem" }}>
+                <div className="kv-label">Connected Engine Capabilities</div>
+                <p style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
+                  Version: <code>{engineCaps.version}</code> | Isolation:{" "}
+                  <code>{engineCaps.isolation_runtime ?? "UNAVAILABLE"}</code> | Shell endpoints:{" "}
+                  <code>{String(engineCaps.shell_endpoints_enabled)}</code>
+                </p>
+              </div>
+            )}
           </section>
         )}
       </main>

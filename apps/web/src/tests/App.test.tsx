@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { App } from "../app/App";
+import {
+  escapeHtml,
+  exportDetectabilityCsv,
+  exportMarkdownReport,
+  exportSafeHtmlReport,
+  sanitizeCsvCell,
+} from "../lib/reports";
+import { SYNTHETIC_DEMO } from "../lib/syntheticData";
 
 describe("BugRewind Workbench", () => {
   it("renders identity, static demo badge, and observatory", () => {
@@ -26,5 +34,23 @@ describe("BugRewind Workbench", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("tab", { name: "Lifecycle Timeline" }));
     expect(screen.getByText(/UNKNOWN DATE/)).toBeInTheDocument();
+  });
+
+  it("shows Transplantation Lab approval gate disabled in static mode", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Transplantation Lab" }));
+    expect(
+      screen.getByRole("button", { name: /Requires Connected Engine \+ Isolation/i })
+    ).toBeDisabled();
+  });
+
+  it("protects CSV and HTML exports against injection", () => {
+    expect(sanitizeCsvCell("=SUM(A1:A2)")).toBe(`"'=SUM(A1:A2)"`);
+    expect(escapeHtml("<script>alert(1)</script>")).toBe(
+      "&lt;script&gt;alert(1)&lt;/script&gt;"
+    );
+    expect(exportDetectabilityCsv(SYNTHETIC_DEMO)).toContain("UNTESTED");
+    expect(exportMarkdownReport(SYNTHETIC_DEMO)).toContain("## Detectability Matrix");
+    expect(exportSafeHtmlReport(SYNTHETIC_DEMO)).not.toContain("<script>");
   });
 });
