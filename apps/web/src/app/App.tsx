@@ -17,6 +17,7 @@ import {
 import { STATUS_META, StatusIndicator } from "../components/StatusIndicator";
 import { AiWorkspace } from "../features/ai/AiWorkspace";
 import { DocsView } from "../features/docs/DocsView";
+import { LandingPage } from "../features/landing/LandingPage";
 import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
 import {
   exportDetectabilityCsv,
@@ -119,6 +120,7 @@ function getInitialTheme(): "light" | "dark" {
 
 export function App() {
   const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
+  const [showLanding, setShowLanding] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
@@ -178,6 +180,7 @@ export function App() {
   };
 
   const navigate = (tab: TabId) => {
+    setShowLanding(false);
     setActiveTab(tab);
     setMobileMenuOpen(false);
   };
@@ -257,22 +260,25 @@ export function App() {
     <div>
       <header className="topbar">
         <div className="topbar-left">
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((v) => !v)}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-              <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
-            </svg>
-          </button>
+          {!showLanding && (
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             className="brand-btn"
             onClick={() => {
-              navigate("overview");
+              setShowLanding(true);
+              setMobileMenuOpen(false);
               const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
               window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
             }}
@@ -280,27 +286,43 @@ export function App() {
             <BrandIcon size={18} />
             <span>BugRewind</span>
           </button>
-          <span className="topbar-sep" aria-hidden="true">/</span>
-          <span className="topbar-breadcrumb">{bundle.repository.name}</span>
+          {!showLanding && (
+            <>
+              <span className="topbar-sep" aria-hidden="true">/</span>
+              <span className="topbar-breadcrumb">{bundle.repository.name}</span>
+            </>
+          )}
         </div>
 
         <div className="topbar-right">
-          <span className="topbar-status" data-testid="mode-badge">
-            {engineCaps
-              ? `Connected · Engine v${engineCaps.version}`
-              : bundle.sourceKind === "synthetic_demo"
-                ? "Static mode · Synthetic demo"
-                : "Static mode · Imported bundle"}
-          </span>
+          {!showLanding && (
+            <span className="topbar-status" data-testid="mode-badge">
+              {engineCaps
+                ? `Connected · Engine v${engineCaps.version}`
+                : bundle.sourceKind === "synthetic_demo"
+                  ? "Static mode · Synthetic demo"
+                  : "Static mode · Imported bundle"}
+            </span>
+          )}
           <button
             type="button"
             className="topbar-link"
-            aria-current={activeTab === "docs" ? "page" : undefined}
+            aria-current={!showLanding && activeTab === "docs" ? "page" : undefined}
             onClick={() => navigate("docs")}
           >
             <BookIcon size={15} />
             <span>Docs</span>
           </button>
+          {showLanding && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ height: "30px", fontSize: "13px" }}
+              onClick={() => navigate("overview")}
+            >
+              Open workspace
+            </button>
+          )}
           <button
             type="button"
             className="theme-btn"
@@ -334,6 +356,44 @@ export function App() {
         </div>
       </header>
 
+      {showLanding ? (
+        <div className="landing-shell">
+          <LandingPage
+            onOpenWorkspace={() => navigate("overview")}
+            onOpenDocs={() => navigate("docs")}
+            onInspectCell={(cell) => {
+              setSelectedCell(cell);
+              navigate("matrix");
+            }}
+          />
+          <footer className="workspace-footer">
+            <span>BugRewind · MIT License · Aditya Raj</span>
+            <nav className="workspace-footer-links" aria-label="Author and repository links">
+              <a
+                href="https://www.linkedin.com/in/adityadivine/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn
+              </a>
+              <a
+                href="https://github.com/adityadivine"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
+              <a
+                href="https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                aditya.swe.work@gmail.com
+              </a>
+            </nav>
+          </footer>
+        </div>
+      ) : (
       <div className="app-shell">
         <aside
           className={`sidebar${mobileMenuOpen ? " sidebar-open" : ""}`}
@@ -1569,6 +1629,7 @@ export function App() {
           </footer>
         </main>
       </div>
+      )}
     </div>
   );
 }
