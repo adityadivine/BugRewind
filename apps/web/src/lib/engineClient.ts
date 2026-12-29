@@ -30,6 +30,7 @@ export interface RevisionRecord {
   subject: string;
   body: string;
   tags: string[];
+  issue_refs?: string[];
 }
 
 export interface HistoryScanResult {
@@ -249,6 +250,7 @@ export async function runTransplantedExperiment(
     source_revision: string;
     target_revision: string;
     adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    container_image?: string;
     human_approved: boolean;
   }
 ): Promise<ExperimentRunResult> {
@@ -289,6 +291,7 @@ export async function sweepTransplantedExperiment(
     source_revision: string;
     target_revisions: string[];
     adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    container_image?: string;
     human_approved: boolean;
   }
 ): Promise<ExperimentSweepResult> {
@@ -296,4 +299,63 @@ export async function sweepTransplantedExperiment(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export interface OllamaStatus {
+  available: boolean;
+  base_url: string;
+  installed_models: string[];
+  error: string | null;
+}
+
+export async function fetchAiStatus(baseUrl: string, bearerToken: string): Promise<OllamaStatus> {
+  return engineFetch<OllamaStatus>(baseUrl, bearerToken, "/ai/status");
+}
+
+export interface AiChunkResult {
+  chunk_id: string;
+  evidence_id: string;
+  repository_id: string;
+  defect_id: string | null;
+  source_timestamp: string | null;
+  content: string;
+  content_digest: string;
+}
+
+export async function retrieveAiEvidence(
+  baseUrl: string,
+  bearerToken: string,
+  payload: {
+    query: string;
+    cutoff_date?: string;
+    repository_id?: string;
+    items: Array<{
+      evidence_id: string;
+      repository_id: string;
+      defect_id?: string | null;
+      source_timestamp?: string | null;
+      content: string;
+    }>;
+  }
+): Promise<{ query: string; cutoff_date: string | null; engine: string; results: AiChunkResult[] }> {
+  return engineFetch(baseUrl, bearerToken, "/ai/retrieve", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface EngineJobRecord {
+  job_id: string;
+  kind: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  cancel_requested: boolean;
+}
+
+export async function fetchEngineJobs(
+  baseUrl: string,
+  bearerToken: string
+): Promise<EngineJobRecord[]> {
+  return engineFetch<EngineJobRecord[]>(baseUrl, bearerToken, "/jobs");
 }
