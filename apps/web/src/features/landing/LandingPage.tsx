@@ -45,7 +45,7 @@ export function LandingPage({
           <button type="button" className="btn" onClick={scrollToQuickstart}>
             Run on your own repo
           </button>
-          <button type="button" className="btn btn-subtle" onClick={onOpenDocs}>
+          <button type="button" className="btn" onClick={onOpenDocs}>
             Full guide
           </button>
         </div>
