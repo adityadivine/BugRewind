@@ -1,3 +1,5 @@
+import type { MouseEvent } from "react";
+import { CopyCommand } from "../../components/CopyCommand";
 import { StatusIndicator } from "../../components/StatusIndicator";
 import type { CellStatus } from "../../lib/syntheticData";
 
@@ -18,231 +20,160 @@ interface DocsViewProps {
   onNavigate: (tab: DocsTargetTab) => void;
 }
 
-interface FeatureDoc {
+interface WorkspaceGuide {
   id: string;
   tab: DocsTargetTab;
   title: string;
-  group: string;
-  purpose: string;
+  whatItIs: string;
   steps: string[];
-  note: string;
+  caveat: string;
 }
 
-const FEATURES: FeatureDoc[] = [
+const WORKSPACE_GUIDES: WorkspaceGuide[] = [
   {
     id: "observatory",
     tab: "overview",
     title: "Observatory",
-    group: "Workspace",
-    purpose:
-      "The main landing workspace for the active investigation. It summarizes the repository, sampled revision range, observed cell coverage, candidate defects, and whether BugRewind is running in Static Mode or connected to a local Python engine.",
+    whatItIs: "Home screen for the active investigation with a guided 4-step walkthrough.",
     steps: [
-      "Check the summary strip to confirm whether the active dataset is the synthetic demo or an imported JSON bundle.",
-      "Review the Historical defect landscape table to spot which regression tests passed, failed with a matching defect signature, hit API incompatibility, or remained untested at each revision.",
-      "Click any cell in the landscape table to jump straight to that observation in the Detectability matrix with its Evidence inspector open.",
-      "Click any row in Defects under investigation to open its full metadata in Defects and tests.",
+      "Check the summary bar to see whether you are looking at the sample demo or an imported bundle.",
+      "Follow the 4-step Start here bar if this is your first time.",
+      "Click any cell in the landscape table to inspect its raw evidence note.",
     ],
-    note: "Retrospective detectability shows what a later regression test can observe in older code; it does not prove developers could have foreseen that test at the time.",
-  },
-  {
-    id: "defects",
-    tab: "defects",
-    title: "Defects and tests",
-    group: "Analysis",
-    purpose:
-      "A master-detail catalog of every defect in the active investigation, linking each issue reference to its repair association class, regression test identifier, epistemic category, and key dates.",
-    steps: [
-      "Click any defect row in the left table to populate the details pane on the right.",
-      "Inspect the Regression test path, Fix association (for example DOCUMENTED_FIX vs STRONGLY_ASSOCIATED_FIX), and Earliest observed revision.",
-      "Notice that Actual discovery date is kept explicitly as UNKNOWN whenever no primary evidence establishes when someone first became aware of the bug.",
-      "Select Open in transplantation lab to load that defect's regression test directly into the experiment planner.",
-    ],
-    note: "BugRewind never fabricates missing discovery dates or treats a candidate fix commit as automatically verified.",
+    caveat: "Seeing a bug fail in an old version does not prove developers could have predicted that test at the time.",
   },
   {
     id: "matrix",
     tab: "matrix",
     title: "Detectability matrix",
-    group: "Analysis",
-    purpose:
-      "The core analytical instrument mapping regression tests (rows) against sampled historical revisions (columns), paired with a persistent right-side Evidence inspector.",
+    whatItIs: "Grid comparing each regression test (rows) against older saved versions (columns).",
     steps: [
-      "Use the Filter tests search box to narrow rows by defect title, issue reference, or defect ID.",
-      "Use the outcome dropdown to show only rows containing a specific status (for example Defect detected or API incompatible).",
-      "Click any cell to highlight it and populate the Evidence inspector with its Evidence record ID, outcome classification, analysis note, and scientific caveat.",
-      "Click Export CSV in the command bar to download the matrix safely with CSV formula-injection protection.",
+      "Filter by keyword or outcome (for example API incompatible).",
+      "Click any cell to open its Evidence inspector on the right.",
+      "Click Export CSV in the toolbar to download a spreadsheet-safe matrix.",
     ],
-    note: "Untested cells are never interpolated between neighboring passing or failing revisions.",
+    caveat: "Untested cells are never guessed or interpolated between neighboring revisions.",
+  },
+  {
+    id: "defects",
+    tab: "defects",
+    title: "Defects and tests",
+    whatItIs: "List of defects linked to their regression tests, fix classification, and dates.",
+    steps: [
+      "Click any row to view its full details in the side panel.",
+      "Click Open in transplantation lab to load that test into the experiment planner.",
+    ],
+    caveat: "Missing discovery dates stay UNKNOWN instead of being fabricated.",
   },
   {
     id: "lifecycle",
     tab: "lifecycle",
     title: "Lifecycle timeline",
-    group: "Analysis",
-    purpose:
-      "Separates distinct historical milestones along a chronological table so candidate introduction, observed detectability, discovery, reporting, repair, and regression test introduction are never conflated.",
+    whatItIs: "Chronological table separating introduction, earliest observed failure, reporting, and repair.",
     steps: [
-      "Scan the Date column to compare when a candidate commit was authored versus when the defect was first reported and repaired.",
-      "Click any event row to inspect its event type, recorded date, summary, and epistemic category in the Event details panel.",
-      "Use the Epistemic category column to distinguish STATIC_INFERENCE (such as SZZ blame) from DOCUMENTED facts and EXPERIMENTAL_FINDING observations.",
+      "Compare the recorded dates and epistemic tags for each event.",
+      "Click a row to view its summary in Event details.",
     ],
-    note: "An SZZ candidate introducing commit is a static hypothesis, not proof of root cause.",
+    caveat: "An SZZ blame commit is a static inference, not a verified root cause.",
   },
   {
     id: "debt",
     tab: "debt",
     title: "Detection debt",
-    group: "Analysis",
-    purpose:
-      "Tracks retrospective opportunity windows: the elapsed days between the earliest sampled failing revision and the earliest documented report or repair date.",
+    whatItIs: "Elapsed days between the earliest sampled failing version and the documented report/repair.",
     steps: [
-      "Compare the Observed opportunity (days) column across defects alongside Earliest sampled rev, Report date, and Repair date.",
-      "Interpret opportunity windows strictly as lower-bound retrospective observations tied to the sampled revisions.",
-      "Verify that missing dates remain explicitly labeled UNKNOWN rather than estimated.",
+      "Compare Observed opportunity (days) alongside Report date and Repair date.",
     ],
-    note: "Detection debt measures retrospective opportunity, not developer fault or historical foreseeability.",
+    caveat: "Measures retrospective opportunity only, not developer blame.",
   },
   {
     id: "transplant",
     tab: "transplant",
     title: "Transplantation lab",
-    group: "Experiments",
-    purpose:
-      "Builds an immutable experiment protocol preview before running a historical regression test against an earlier revision in an isolated container.",
+    whatItIs: "Preview and human approval gate before running an untrusted test in an isolated container.",
     steps: [
-      "Choose a Regression test, a Target revision, and an Adaptation mode: EXACT (assertions untouched), MECHANICAL_ADAPTATION (deterministic tracked edits), or ASSISTED_ADAPTATION (explicitly approved edits).",
-      "Review the Immutable experiment protocol summary confirming network=none, read-only root filesystem, and non-root container user 65534:65534.",
-      "Check the human confirmation box. Changing any test, revision, or mode automatically resets approval.",
-      "When running in Static Mode (GitHub Pages), the Run button stays disabled by design. Connect a local BugRewind engine with Docker or Podman isolation in Engine and settings to execute real isolated experiments.",
+      "Pick a regression test, target revision, and adaptation mode (EXACT keeps assertions untouched).",
+      "Confirm the human review checkbox.",
+      "In Static mode (GitHub Pages), the Run button stays disabled by design. Use the local engine with Docker/Podman to run isolated tests.",
     ],
-    note: "Automated tools and AI assistants can never grant experiment approval or bypass container isolation.",
-  },
-  {
-    id: "crossrepo",
-    tab: "crossrepo",
-    title: "Cross-repository analysis",
-    group: "Research",
-    purpose:
-      "Displays an illustrative pooled comparison across multiple repositories showing explicit defect counts, executable/sampled denominators, and compatibility ratios.",
-    steps: [
-      "Compare per-repository Executable / sampled counts alongside Compatibility ratio.",
-      "Check the Pooled total row to verify that ratios are computed from explicit denominators rather than unweighted averages.",
-    ],
-    note: "Values shown in Static Mode are clearly labeled synthetic illustrative data. Cross-repository correlations do not imply causation.",
+    caveat: "AI can never approve or run experiments.",
   },
   {
     id: "library",
     tab: "library",
     title: "Reports and library",
-    group: "Research",
-    purpose:
-      "Imports portable BugRewind investigation bundles (schema_version 1.0.0) and exports the active investigation in four safe formats.",
+    whatItIs: "Export the active investigation or import an InvestigationBundle JSON (schema_version 1.0.0).",
     steps: [
-      "Click Export JSON for a portable machine-readable investigation bundle.",
-      "Click Export CSV for a spreadsheet-ready detectability matrix guarded against formula injection.",
-      "Click Export Markdown for a readable research summary ready for pull requests or documentation.",
-      "Click Export safe HTML for a self-contained HTML report with all untrusted strings escaped.",
-      "Click Import JSON to load your own investigation file generated by the local CLI/engine; invalid bundles display an inline error banner.",
-      "Click Reset demo to return to the built-in synthetic demonstration at any time.",
+      "Click Export JSON, CSV, Markdown, or Safe HTML (formula-injection and XSS guarded).",
+      "Click Import JSON to load a compatible bundle file.",
+      "Click Reset demo to return to the sample project.",
     ],
-    note: "All import and export operations run locally in your browser; nothing is uploaded to external servers.",
+    caveat: "Note: bugrewind history scan emits a Git history scan JSON, not a full InvestigationBundle JSON.",
   },
   {
     id: "ai",
     tab: "ai",
     title: "AI assistant",
-    group: "Assistant",
-    purpose:
-      "Provides grounded, historical-cutoff-filtered evidence retrieval. In Static Mode it runs deterministically in the browser with zero cloud APIs; when connected to a local engine it can synthesize results using your own local Ollama model.",
+    whatItIs: "Cutoff-filtered evidence search that refuses to leak facts dated after your chosen cutoff date.",
     steps: [
-      "Enter a keyword in Investigation query (for example token, cache, or repair commit).",
-      "Set a Historical knowledge cutoff date to exclude any evidence dated after that day.",
-      "Click Retrieve grounded evidence to view matching citations tagged with their date and epistemic category.",
-      "If no evidence exists on or before the cutoff date, the assistant explicitly abstains rather than leaking future facts.",
+      "Set Historical knowledge cutoff date (try 2026-02-01).",
+      "Search for repair commit and verify it abstains instead of leaking June 2026 evidence.",
+      "Change the cutoff to 2026-12-31 and search again to see grounded citations.",
     ],
-    note: "The AI assistant never downloads model weights automatically, never calls paid APIs, and cannot approve or run experiments.",
+    caveat: "Runs deterministically offline in Static mode. No cloud APIs or auto-downloaded weights.",
+  },
+  {
+    id: "crossrepo",
+    tab: "crossrepo",
+    title: "Cross-repository",
+    whatItIs: "Illustrative multi-repository summary showing explicit denominators for compatibility ratios.",
+    steps: [
+      "Compare executable/sampled counts and the Pooled total row.",
+    ],
+    caveat: "Static mode shows synthetic illustrative figures.",
   },
   {
     id: "settings",
     tab: "settings",
     title: "Engine and settings",
-    group: "System",
-    purpose:
-      "Connects the web workbench to a local loopback BugRewind Python engine (127.0.0.1 / localhost), displays local CLI quickstart commands, and switches between Light mode (default) and Neutral Graphite Dark mode.",
+    whatItIs: "Connect a local loopback Python engine (127.0.0.1) and switch Light/Dark themes (Ctrl+B).",
     steps: [
-      "Run bugrewind doctor in your terminal to verify Git, Python, and Docker/Podman availability.",
-      "Run a read-only history scan with bugrewind history scan . --max-commits 50.",
-      "Start the loopback API with bugrewind serve --host 127.0.0.1 and paste the printed session token into Ephemeral bearer token.",
-      "Click Connect local engine. Tokens remain strictly in browser memory and are never saved to localStorage.",
-      "Use the Appearance controls (or the Light/Dark button in the top bar) to toggle themes.",
+      "Run the local dev server commands shown below so the browser origin matches http://localhost:5173.",
+      "Paste the printed ephemeral bearer token and click Connect local engine.",
     ],
-    note: "BugRewind binds strictly to loopback and exposes no arbitrary shell execution endpoints.",
+    caveat: "For security, bugrewind serve only allows loopback origins (http://127.0.0.1:5173, http://localhost:5173, :4173) by default, not GitHub Pages origins.",
   },
 ];
 
 const OUTCOMES: Array<{ status: CellStatus; meaning: string }> = [
-  {
-    status: "PASS",
-    meaning: "The test executed in the target revision and passed all assertions.",
-  },
+  { status: "PASS", meaning: "Test ran in this revision and passed." },
   {
     status: "MATCHING_REGRESSION_FAILURE",
-    meaning:
-      "The test failed with a failure signature matching the investigated defect (retrospectively detectable).",
+    meaning: "Test failed with the exact bug signature (retrospectively detectable).",
   },
   {
     status: "OTHER_ASSERTION_FAILURE",
-    meaning:
-      "An assertion failed, but its signature does not match the target defect. Not counted as defect detection.",
+    meaning: "Test failed for a different reason; not counted as finding this bug.",
   },
   {
     status: "INCOMPATIBLE",
-    meaning:
-      "The historical revision lacks a required API, signature, or fixture to run the test.",
+    meaning: "Old revision lacked a required function, signature, or fixture.",
   },
   {
     status: "INFRASTRUCTURE_FAILURE",
-    meaning:
-      "Execution failed due to environment, timeout, or container issues rather than product behavior.",
+    meaning: "Timeout or container error, not a product defect.",
   },
-  {
-    status: "FLAKY",
-    meaning: "Repeated runs produced inconsistent outcomes.",
-  },
-  {
-    status: "SKIPPED",
-    meaning: "The test was explicitly skipped by the test runner or configuration.",
-  },
-  {
-    status: "UNTESTED",
-    meaning: "No observation was recorded for this revision. Never interpolated.",
-  },
-  {
-    status: "UNKNOWN",
-    meaning: "Outcome could not be reliably classified from the available evidence.",
-  },
-];
-
-const EPISTEMIC_CATEGORIES: Array<[string, string]> = [
-  ["OBSERVED", "Directly recorded from an executed artifact or Git object."],
-  ["DOCUMENTED", "Stated in a retrievable source such as an issue, PR, or commit message."],
-  ["DETERMINISTIC_FINDING", "Produced by a repeatable deterministic parser or rule."],
-  ["EXPERIMENTAL_FINDING", "Observed by executing a regression test in an isolated workspace."],
-  ["STATIC_INFERENCE", "Inferred from source history or blame without runtime confirmation."],
-  ["HEURISTIC_ASSOCIATION", "Linked by textual or temporal heuristic rather than explicit reference."],
-  ["AI_INTERPRETATION", "Generated by an optional local AI model; never authoritative evidence."],
-  ["HYPOTHESIS", "Testable claim awaiting supporting or refuting evidence."],
-  ["UNKNOWN", "Information is unavailable and intentionally not fabricated."],
-  ["INCONCLUSIVE", "Available evidence does not support a single conclusion."],
+  { status: "FLAKY", meaning: "Repeated runs produced inconsistent results." },
+  { status: "SKIPPED", meaning: "Skipped by the test runner or config." },
+  { status: "UNTESTED", meaning: "Not executed. Never interpolated or guessed." },
+  { status: "UNKNOWN", meaning: "Could not be classified from available evidence." },
 ];
 
 export function DocsView({ onNavigate }: DocsViewProps) {
-  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+  const scrollToSection = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
     const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -251,34 +182,22 @@ export function DocsView({ onNavigate }: DocsViewProps) {
         <div>
           <h1 className="page-title">Documentation</h1>
           <p className="page-subtitle">
-            Complete guide to every workspace in BugRewind, how to use each feature, how outcomes
-            are classified, and how to connect the local Python engine.
+            Exact, honest instructions for using BugRewind in your browser or on your own Git
+            repository.
           </p>
         </div>
-        <span className="page-context">Static mode &amp; Connected mode</span>
+        <span className="page-context">Step-by-step guide</span>
       </div>
 
       <div className="command-bar" role="toolbar" aria-label="Documentation actions">
         <div className="command-bar-left">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onNavigate("overview")}
-          >
-            Back to observatory
+          <button type="button" className="btn btn-primary" onClick={() => onNavigate("overview")}>
+            Open demo workspace
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => onNavigate("matrix")}
-          >
+          <button type="button" className="btn" onClick={() => onNavigate("matrix")}>
             Try detectability matrix
           </button>
-          <button
-            type="button"
-            className="btn btn-subtle"
-            onClick={() => onNavigate("settings")}
-          >
+          <button type="button" className="btn btn-subtle" onClick={() => onNavigate("settings")}>
             Engine setup
           </button>
         </div>
@@ -290,149 +209,159 @@ export function DocsView({ onNavigate }: DocsViewProps) {
             className="btn btn-subtle"
             style={{ textDecoration: "none" }}
           >
-            Source on GitHub
+            GitHub repo
           </a>
         </div>
       </div>
 
       <div className="docs-layout">
         <nav className="docs-toc" aria-label="Documentation sections">
-          <div className="nav-group-label">Getting started</div>
-          <a
-            className="docs-toc-link"
-            href="#doc-modes"
-            onClick={(e) => scrollToSection(e, "doc-modes")}
-          >
-            Static vs connected mode
+          <div className="nav-group-label">Start here</div>
+          <a className="docs-toc-link" href="#doc-quickstart" onClick={(e) => scrollToSection(e, "doc-quickstart")}>
+            3-minute quickstart
+          </a>
+          <a className="docs-toc-link" href="#doc-modes" onClick={(e) => scrollToSection(e, "doc-modes")}>
+            Static vs local engine
           </a>
           <div className="nav-group-label" style={{ marginTop: "10px" }}>
-            Features
+            Workspaces
           </div>
-          {FEATURES.map((f) => (
+          {WORKSPACE_GUIDES.map((g) => (
             <a
-              key={f.id}
+              key={g.id}
               className="docs-toc-link"
-              href={`#doc-${f.id}`}
-              onClick={(e) => scrollToSection(e, `doc-${f.id}`)}
+              href={`#doc-${g.id}`}
+              onClick={(e) => scrollToSection(e, `doc-${g.id}`)}
             >
-              {f.title}
+              {g.title}
             </a>
           ))}
           <div className="nav-group-label" style={{ marginTop: "10px" }}>
             Reference
           </div>
-          <a
-            className="docs-toc-link"
-            href="#doc-outcomes"
-            onClick={(e) => scrollToSection(e, "doc-outcomes")}
-          >
+          <a className="docs-toc-link" href="#doc-outcomes" onClick={(e) => scrollToSection(e, "doc-outcomes")}>
             Outcome statuses
-          </a>
-          <a
-            className="docs-toc-link"
-            href="#doc-epistemic"
-            onClick={(e) => scrollToSection(e, "doc-epistemic")}
-          >
-            Epistemic categories
-          </a>
-          <a
-            className="docs-toc-link"
-            href="#doc-cli"
-            onClick={(e) => scrollToSection(e, "doc-cli")}
-          >
-            Local CLI reference
           </a>
         </nav>
 
         <div className="docs-content">
-          <section id="doc-modes" className="docs-section">
-            <h2 className="section-title">Static mode vs connected mode</h2>
+          <section id="doc-quickstart" className="docs-section">
+            <h2 className="section-title">3-minute quickstart: run BugRewind locally</h2>
             <p className="prose" style={{ marginTop: "6px" }}>
-              BugRewind runs in two modes using the same interface. You can explore the public
-              website immediately with zero setup, or connect a local Python engine when you want
-              to scan real repositories and execute isolated experiments.
+              Use these exact commands on your machine to inspect a real Git repository and connect
+              the local web UI to the loopback Python engine. Requires Python 3.12+, Git, Node.js
+              20+, and <code>uv</code> (Docker/Podman optional for isolated execution).
             </p>
+            <div className="quickstart-commands" style={{ marginTop: "14px" }}>
+              <CopyCommand
+                label="Step 1 · Clone and enter repo"
+                command="git clone https://github.com/adityadivine/BugRewind.git && cd BugRewind"
+              />
+              <CopyCommand
+                label="Step 2 · Install Python engine dependencies"
+                command="uv --directory engine sync --extra api"
+              />
+              <CopyCommand
+                label="Step 3 · Verify Python, Git, and Docker/Podman"
+                command="uv --directory engine run bugrewind doctor"
+              />
+              <CopyCommand
+                label="Step 4 · Inspect a local Git repository (read-only)"
+                command="uv --directory engine run bugrewind repo inspect /path/to/repo"
+              />
+              <CopyCommand
+                label="Step 5 · Scan bounded Git history (read-only)"
+                command="uv --directory engine run bugrewind history scan /path/to/repo --max-commits 50"
+              />
+              <CopyCommand
+                label="Step 6 · Start the loopback API server"
+                command="uv --directory engine run bugrewind serve --host 127.0.0.1"
+                hint="Copy the printed ephemeral bearer token."
+              />
+              <CopyCommand
+                label="Step 7 · Run the web UI locally (second terminal)"
+                command="npm ci && npm --workspace apps/web run dev"
+                hint="Open http://localhost:5173/#/settings and paste the bearer token to connect."
+              />
+            </div>
+          </section>
+
+          <section id="doc-modes" className="docs-section">
+            <h2 className="section-title">What works on GitHub Pages vs locally</h2>
             <div className="data-grid-wrap" style={{ marginTop: "12px" }}>
               <table className="data-grid">
                 <thead>
                   <tr>
-                    <th>Mode</th>
-                    <th>Data source</th>
-                    <th>Executes tests?</th>
-                    <th>Setup required</th>
+                    <th>Capability</th>
+                    <th>GitHub Pages (Static)</th>
+                    <th>Local engine (Connected)</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>
-                      <strong>Static mode</strong> (default on GitHub Pages)
-                    </td>
-                    <td>Built-in synthetic demo or an imported JSON investigation bundle</td>
-                    <td>No (read-only exploration and safe exports)</td>
-                    <td>None (works offline in your browser)</td>
+                    <td>Interactive demo, matrix, timeline, evidence inspector</td>
+                    <td>Yes (no install)</td>
+                    <td>Yes</td>
                   </tr>
                   <tr>
-                    <td>
-                      <strong>Connected mode</strong> (local engine)
-                    </td>
-                    <td>Your local SQLite store and Git repository scans via loopback API</td>
-                    <td>
-                      Only inside isolated Docker/Podman containers after explicit human approval
-                    </td>
-                    <td>
-                      <code>bugrewind serve --host 127.0.0.1</code> + ephemeral bearer token
-                    </td>
+                    <td>Export JSON / CSV / Markdown / Safe HTML</td>
+                    <td>Yes (in browser)</td>
+                    <td>Yes</td>
+                  </tr>
+                  <tr>
+                    <td>Import InvestigationBundle JSON (schema 1.0.0)</td>
+                    <td>Yes (in browser)</td>
+                    <td>Yes</td>
+                  </tr>
+                  <tr>
+                    <td>Cutoff-filtered evidence search (offline preview)</td>
+                    <td>Yes (deterministic)</td>
+                    <td>Yes (+ optional local Ollama)</td>
+                  </tr>
+                  <tr>
+                    <td>Read-only Git repo inspection &amp; history scan</td>
+                    <td>No (browser sandbox)</td>
+                    <td>Yes (via CLI or <code>/repositories/inspect</code>)</td>
+                  </tr>
+                  <tr>
+                    <td>Isolated Docker/Podman test execution</td>
+                    <td>No</td>
+                    <td>Yes (requires Docker/Podman + human approval)</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </section>
 
-          {FEATURES.map((f) => (
-            <section key={f.id} id={`doc-${f.id}`} className="docs-section">
+          {WORKSPACE_GUIDES.map((g) => (
+            <section key={g.id} id={`doc-${g.id}`} className="docs-section">
               <div className="section-header">
-                <div>
-                  <h2 className="section-title">{f.title}</h2>
-                  <span className="section-meta">{f.group}</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => onNavigate(f.tab)}
-                >
-                  Open {f.title}
+                <h2 className="section-title">{g.title}</h2>
+                <button type="button" className="btn" onClick={() => onNavigate(g.tab)}>
+                  Open {g.title}
                 </button>
               </div>
-              <p className="prose">{f.purpose}</p>
-              <h3 className="docs-subheading">How to use it</h3>
-              <ol className="docs-steps">
-                {f.steps.map((step) => (
+              <p className="prose">{g.whatItIs}</p>
+              <ol className="docs-steps" style={{ marginTop: "10px" }}>
+                {g.steps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
               </ol>
-              <div className="info-box" style={{ marginTop: "10px" }}>
-                <span className="field-label">Important note: </span>
-                <span className="field-hint" style={{ color: "var(--text-primary)" }}>
-                  {f.note}
-                </span>
-              </div>
+              <p className="note-line">
+                <strong>Note:</strong> {g.caveat}
+              </p>
             </section>
           ))}
 
           <section id="doc-outcomes" className="docs-section">
             <h2 className="section-title">Outcome statuses</h2>
-            <p className="prose" style={{ marginTop: "6px" }}>
-              Every cell in the Observatory landscape and Detectability matrix uses an inline icon
-              paired with neutral text rather than colored pill badges. Scientifically distinct
-              states are never merged.
-            </p>
             <div className="data-grid-wrap" style={{ marginTop: "12px" }}>
               <table className="data-grid">
                 <thead>
                   <tr>
-                    <th>Status indicator</th>
+                    <th>Status</th>
                     <th>Contract code</th>
-                    <th>Meaning</th>
+                    <th>Plain-English meaning</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -449,56 +378,6 @@ export function DocsView({ onNavigate }: DocsViewProps) {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </section>
-
-          <section id="doc-epistemic" className="docs-section">
-            <h2 className="section-title">Epistemic categories</h2>
-            <p className="prose" style={{ marginTop: "6px" }}>
-              Every claim, lifecycle event, and evidence citation carries an explicit epistemic
-              category so observed facts, static inferences, and hypotheses stay visibly separate.
-            </p>
-            <div className="data-grid-wrap" style={{ marginTop: "12px" }}>
-              <table className="data-grid">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th>Definition</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {EPISTEMIC_CATEGORIES.map(([cat, desc]) => (
-                    <tr key={cat}>
-                      <td>
-                        <code>{cat}</code>
-                      </td>
-                      <td>{desc}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section id="doc-cli" className="docs-section">
-            <h2 className="section-title">Local CLI reference</h2>
-            <p className="prose" style={{ marginTop: "6px" }}>
-              Run these commands locally from your environment when using the Python engine.
-              Untrusted repositories are never modified during read-only inspection.
-            </p>
-            <div className="cli-grid">
-              <div className="cli-block">
-                <div className="cli-label">Check environment &amp; isolation</div>
-                <code className="cli-cmd">bugrewind doctor</code>
-              </div>
-              <div className="cli-block">
-                <div className="cli-label">Read-only Git history scan</div>
-                <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
-              </div>
-              <div className="cli-block">
-                <div className="cli-label">Start loopback API server</div>
-                <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
-              </div>
             </div>
           </section>
         </div>

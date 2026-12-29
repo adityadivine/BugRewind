@@ -21,7 +21,10 @@ describe("BugRewind Workbench", () => {
     expect(
       screen.getByRole("heading", { name: /Investigate bugs across the history of software/i })
     ).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
+    expect(
+      screen.getByRole("heading", { name: /How to use BugRewind \(step by step\)/i })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Try interactive demo" })[0]);
     expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
     expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Synthetic demo/i);
     expect(screen.getByText(/Historical defect landscape/i)).toBeInTheDocument();
@@ -74,7 +77,12 @@ describe("BugRewind Workbench", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Docs" }));
     expect(screen.getByRole("heading", { name: "Documentation" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Static mode vs connected mode" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /3-minute quickstart: run BugRewind locally/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /What works on GitHub Pages vs locally/i })
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Detectability matrix" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Transplantation lab" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open Detectability matrix" }));

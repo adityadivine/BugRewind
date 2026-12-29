@@ -1,3 +1,4 @@
+import { CopyCommand } from "../../components/CopyCommand";
 import { StatusIndicator } from "../../components/StatusIndicator";
 import { SYNTHETIC_DEMO, type CellStatus } from "../../lib/syntheticData";
 
@@ -20,62 +21,106 @@ export function LandingPage({
   onOpenDocs,
   onInspectCell,
 }: LandingPageProps) {
+  const scrollToQuickstart = () => {
+    const el = document.getElementById("landing-quickstart");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="landing-page">
       <section className="landing-hero">
-        <p className="landing-kicker">Software archaeology and retrospective defect lab</p>
+        <p className="landing-kicker">Open-source · local-first · zero paid APIs</p>
         <h1 className="landing-title">
           Investigate bugs across the history of software.
         </h1>
         <p className="landing-lead">
-          When developers fix a bug today, they write a test for it. BugRewind takes that test
-          back in time to older versions of the software to see when the bug first appeared,
-          whether the old code can run the test, and how long the bug went unnoticed.
+          When a bug is fixed today, developers write a regression test for it. BugRewind takes
+          that test back to older versions of your code to measure when the bug first appeared,
+          whether old code could even run the test, and how long it went unnoticed.
         </p>
         <div className="btn-row">
           <button type="button" className="btn btn-primary" onClick={onOpenWorkspace}>
-            Open workspace
+            Try interactive demo
           </button>
-          <button type="button" className="btn" onClick={onOpenDocs}>
-            Read documentation
+          <button type="button" className="btn" onClick={scrollToQuickstart}>
+            Run on your own repo
+          </button>
+          <button type="button" className="btn btn-subtle" onClick={onOpenDocs}>
+            Full guide
           </button>
         </div>
       </section>
 
-      <section className="landing-section" aria-labelledby="plain-heading">
+      <section
+        id="landing-quickstart"
+        className="landing-section"
+        aria-labelledby="quickstart-heading"
+      >
         <div className="section-header">
-          <h2 id="plain-heading" className="section-title">
-            Why BugRewind matters
+          <h2 id="quickstart-heading" className="section-title">
+            How to use BugRewind (step by step)
           </h2>
+          <span className="section-meta">Choose the path that matches what you want to do</span>
         </div>
-        <div className="overview-columns">
-          <div className="overview-col">
-            <h3>1. Catch blind spots in your testing</h3>
-            <p>
-              If a bug lived in your code for months before anyone noticed, BugRewind shows why
-              your old tests missed it so you know what tests to write earlier next time.
+
+        <div className="quickstart-grid">
+          <div className="quickstart-card">
+            <div className="quickstart-step-tag">Option A · No install</div>
+            <h3 className="quickstart-card-title">Explore right here in your browser</h3>
+            <p className="quickstart-card-desc">
+              GitHub Pages hosts a static version of the workbench loaded with a sample project (
+              <code>acme/auth-core</code>).
             </p>
+            <ol className="docs-steps">
+              <li>
+                Click <strong>Try interactive demo</strong> to open the Observatory.
+              </li>
+              <li>
+                Click any cell in the bug matrix (for example <strong>v1.1</strong>) to read its
+                evidence in the side panel.
+              </li>
+              <li>
+                Check <strong>Lifecycle timeline</strong> to see when the bug was introduced vs
+                reported vs fixed.
+              </li>
+              <li>
+                Use <strong>Reports and library</strong> to export CSV/Markdown/HTML or import a
+                BugRewind investigation JSON file.
+              </li>
+            </ol>
+            <div style={{ marginTop: "14px" }}>
+              <button type="button" className="btn btn-primary" onClick={onOpenWorkspace}>
+                Open demo workspace
+              </button>
+            </div>
           </div>
-          <div className="overview-col">
-            <h3>2. Measure how long bugs actually hide</h3>
-            <p>
-              Instead of guessing, you get hard evidence of how many days and releases a bug
-              existed before it was reported and fixed.
+
+          <div className="quickstart-card">
+            <div className="quickstart-step-tag">Option B · Your own Git repo</div>
+            <h3 className="quickstart-card-title">Run the Python engine locally</h3>
+            <p className="quickstart-card-desc">
+              Browsers cannot read your local Git repos or start Docker containers. Run these
+              exact commands on your machine:
             </p>
-          </div>
-          <div className="overview-col">
-            <h3>3. Separate when it broke from when we noticed</h3>
-            <p>
-              Helps teams understand the real timeline of a bug, not just the date a user finally
-              complained.
-            </p>
-          </div>
-          <div className="overview-col">
-            <h3>4. Safe and honest</h3>
-            <p>
-              Runs old code in isolated containers and never fakes results when an old version
-              lacked a feature (API incompatible) or was skipped (Untested).
-            </p>
+            <div className="quickstart-commands">
+              <CopyCommand
+                label="1. Clone the repository"
+                command="git clone https://github.com/adityadivine/BugRewind.git && cd BugRewind"
+              />
+              <CopyCommand
+                label="2. Install engine dependencies (with uv)"
+                command="uv --directory engine sync --extra api"
+              />
+              <CopyCommand
+                label="3. Check Python, Git, and Docker"
+                command="uv --directory engine run bugrewind doctor"
+              />
+              <CopyCommand
+                label="4. Scan any local repo (read-only)"
+                command="uv --directory engine run bugrewind history scan /path/to/repo --max-commits 50"
+                hint="Outputs bounded Git commit history JSON without modifying your repo."
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -83,17 +128,22 @@ export function LandingPage({
       <section className="landing-section" aria-labelledby="preview-heading">
         <div className="section-header">
           <h2 id="preview-heading" className="section-title">
-            Interactive preview: historical defect landscape
+            Interactive preview: reading the defect matrix
           </h2>
           <span className="section-meta">
-            Synthetic demo data · click any cell to open it in the Evidence inspector
+            Sample data · click any cell to inspect its evidence inside the workspace
           </span>
         </div>
+        <p className="prose" style={{ marginBottom: "12px" }}>
+          Each row is a bug test written after a fix. Each column is an older saved version of the
+          code (<code>v1.0</code> to <code>v1.4</code>). BugRewind never guesses skipped versions
+          and never blames an old version when a feature did not exist yet.
+        </p>
         <div className="data-grid-wrap">
           <table className="data-grid">
             <thead>
               <tr>
-                <th>Regression test</th>
+                <th>Regression test (bug)</th>
                 {SYNTHETIC_DEMO.repository.sampledRevisions.map((rev) => (
                   <th key={rev}>{rev}</th>
                 ))}
@@ -136,109 +186,43 @@ export function LandingPage({
               ))}
             </tbody>
           </table>
+          <div className="legend-strip" aria-label="Plain-English status legend">
+            <span>
+              <StatusIndicator status="PASS" /> Test ran and passed
+            </span>
+            <span>
+              <StatusIndicator status="MATCHING_REGRESSION_FAILURE" /> Bug reproduced in this old
+              version
+            </span>
+            <span>
+              <StatusIndicator status="INCOMPATIBLE" /> Feature did not exist yet in this version
+            </span>
+            <span>
+              <StatusIndicator status="UNTESTED" /> Not run (never guessed)
+            </span>
+          </div>
         </div>
       </section>
 
-      <section className="landing-section" aria-labelledby="pillars-heading">
+      <section className="landing-section" aria-labelledby="why-heading">
         <div className="section-header">
-          <h2 id="pillars-heading" className="section-title">
-            Core capabilities
+          <h2 id="why-heading" className="section-title">
+            What you learn from this
           </h2>
         </div>
         <div className="overview-columns">
           <div className="overview-col">
-            <h3>Defect archaeology</h3>
-            <p>
-              Connects Git history, issue reports, repair commits, regression tests, and
-              conservative SZZ-style introducing candidates without treating heuristics as
-              confirmed root causes.
-            </p>
+            <h3>Testing blind spots</h3>
+            <p>See which old versions missed a real bug and what kind of test would have caught it.</p>
           </div>
           <div className="overview-col">
-            <h3>Controlled transplantation</h3>
-            <p>
-              Executes untrusted tests only inside hardened Docker or Podman containers (non-root
-              UID 65534, read-only workspace, no network) after explicit human approval of an
-              immutable plan.
-            </p>
+            <h3>Real detection delay</h3>
+            <p>Measure how long a bug existed before it was reported, backed by exact revisions.</p>
           </div>
           <div className="overview-col">
-            <h3>Epistemic discipline</h3>
-            <p>
-              Distinguishes retrospective detectability from historical foreseeability, leaves
-              untested matrix cells uninterpolated, and preserves unknown discovery dates
-              explicitly.
-            </p>
+            <h3>Honest timelines</h3>
+            <p>Keep candidate introduction, earliest observed failure, reporting, and repair separate.</p>
           </div>
-        </div>
-      </section>
-
-      <section className="landing-section" aria-labelledby="workflow-heading">
-        <div className="section-header">
-          <h2 id="workflow-heading" className="section-title">
-            How an investigation works
-          </h2>
-        </div>
-        <div className="data-grid-wrap">
-          <table className="data-grid">
-            <thead>
-              <tr>
-                <th>Step</th>
-                <th>Stage</th>
-                <th>What happens</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>01</code>
-                </td>
-                <td>
-                  <strong>Read-only history scan</strong>
-                </td>
-                <td>
-                  Inspects Git commits, repair patches, and regression tests without modifying the
-                  target repository.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>02</code>
-                </td>
-                <td>
-                  <strong>Test reconstruction</strong>
-                </td>
-                <td>
-                  Extracts the regression test and checks static API compatibility across sampled
-                  historical revisions.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>03</code>
-                </td>
-                <td>
-                  <strong>Isolated execution</strong>
-                </td>
-                <td>
-                  After human approval of the immutable plan, runs the test in an offline container
-                  and classifies the failure signature.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>04</code>
-                </td>
-                <td>
-                  <strong>Detectability and debt</strong>
-                </td>
-                <td>
-                  Records observed detectability, lifecycle timestamps, and retrospective
-                  opportunity intervals with explicit uncertainty.
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </section>
     </div>
