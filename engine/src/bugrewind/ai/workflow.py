@@ -28,8 +28,16 @@ class InvestigationState(TypedDict, total=False):
     status: Literal["complete", "paused_for_approval", "insufficient_evidence"]
 
 
-def build_investigation_graph(index: EvidenceIndex) -> Any:
-    """Compile a real LangGraph StateGraph with bounded steps and human-approval pause."""
+def build_investigation_graph(
+    index: EvidenceIndex,
+    *,
+    checkpointer: Any | None = None,
+) -> Any:
+    """Compile a real LangGraph StateGraph with bounded steps and human-approval pause.
+
+    Pass a durable checkpointer (e.g. ``SqliteSaver``) to persist state across restarts;
+    defaults to ``MemorySaver()`` when omitted.
+    """
 
     def retrieve_evidence(state: InvestigationState) -> dict[str, Any]:
         chunks = index.search(
@@ -104,5 +112,5 @@ def build_investigation_graph(index: EvidenceIndex) -> Any:
     builder.add_edge("synthesize_report", "validate_citations")
     builder.add_edge("validate_citations", END)
 
-    checkpointer = MemorySaver()
-    return builder.compile(checkpointer=checkpointer)
+    saver = checkpointer if checkpointer is not None else MemorySaver()
+    return builder.compile(checkpointer=saver)
