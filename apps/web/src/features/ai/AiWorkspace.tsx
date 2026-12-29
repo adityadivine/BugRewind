@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  fetchAiStatus,
+  retrieveAiEvidence,
+  type OllamaStatus,
+} from "../../lib/engineClient";
 import type { InvestigationBundle } from "../../lib/syntheticData";
 
 interface AiWorkspaceProps {
   bundle: InvestigationBundle;
   engineConnected: boolean;
+  engineUrl?: string;
+  engineToken?: string;
 }
 
 interface CitationResult {
@@ -13,20 +20,87 @@ interface CitationResult {
   text: string;
 }
 
-export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
+export function AiWorkspace({
+  bundle,
+  engineConnected,
+  engineUrl = "",
+  engineToken = "",
+}: AiWorkspaceProps) {
   const [query, setQuery] = useState("");
   const [cutoffDate, setCutoffDate] = useState("2026-12-31");
   const [results, setResults] = useState<CitationResult[] | null>(null);
+  const [retrievalEngine, setRetrievalEngine] = useState<string>("offline-filter");
+  const [ollama, setOllama] = useState<OllamaStatus | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSearch = () => {
-    const q = query.trim().toLowerCase();
+  useEffect(() => {
+    if (!engineConnected || !engineUrl || !engineToken) {
+      setOllama(null);
+      return;
+    }
+    let cancelled = false;
+    fetchAiStatus(engineUrl, engineToken)
+      .then((status) => {
+        if (!cancelled) setOllama(status);
+      })
+      .catch(() => {
+        if (!cancelled) setOllama(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [engineConnected, engineUrl, engineToken]);
+
+  const handleSearch = async () => {
+    const q = query.trim();
+    setLoading(true);
+    try {
+      if (engineConnected && engineUrl && engineToken && q) {
+        const items = [
+          ...bundle.lifecycle.map((ev) => ({
+            evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
+            repository_id: bundle.repository_id,
+            source_timestamp: ev.date,
+            content: `${ev.eventType}: ${ev.label}`,
+          })),
+          ...bundle.defects.map((d) => ({
+            evidence_id: d.defectId,
+            repository_id: bundle.repository_id,
+            defect_id: d.defectId,
+            source_timestamp: d.reportDate ? d.reportDate.slice(0, 10) : d.repairDate?.slice(0, 10) ?? null,
+            content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
+          })),
+        ];
+        const resp = await retrieveAiEvidence(engineUrl, engineToken, {
+          query: q,
+          cutoff_date: cutoffDate || undefined,
+          repository_id: bundle.repository_id,
+          items,
+        });
+        setRetrievalEngine(resp.engine);
+        setResults(
+          resp.results.map((r) => ({
+            id: r.evidence_id,
+            date: r.source_timestamp ? r.source_timestamp.slice(0, 10) : null,
+            epistemic: "DETERMINISTIC_FINDING",
+            text: r.content,
+          }))
+        );
+        return;
+      }
+    } catch {
+      // Fall back to deterministic client-side cutoff filtering
+    } finally {
+      setLoading(false);
+    }
+
+    const ql = q.toLowerCase();
     const hits: CitationResult[] = [];
-
     for (const ev of bundle.lifecycle) {
       if (ev.date && cutoffDate && ev.date > cutoffDate) continue;
       if (!ev.date && cutoffDate) continue;
       const text = `${ev.eventType}: ${ev.label}`;
-      if (!q || text.toLowerCase().includes(q)) {
+      if (!ql || text.toLowerCase().includes(ql)) {
         hits.push({
           id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
           date: ev.date,
@@ -35,13 +109,12 @@ export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
         });
       }
     }
-
     for (const d of bundle.defects) {
       const date = d.reportDate ? d.reportDate.slice(0, 10) : null;
       if (date && cutoffDate && date > cutoffDate) continue;
       if (!date && cutoffDate) continue;
       const text = `${d.issueRef} ${d.title} (${d.regressionTest})`;
-      if (!q || text.toLowerCase().includes(q)) {
+      if (!ql || text.toLowerCase().includes(ql)) {
         hits.push({
           id: d.defectId,
           date,
@@ -50,7 +123,7 @@ export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
         });
       }
     }
-
+    setRetrievalEngine("offline-filter");
     setResults(hits);
   };
 
@@ -61,14 +134,25 @@ export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
           <h1 className="page-title">AI assistant</h1>
           <p className="page-subtitle">
             {engineConnected
-              ? "Connected to local engine. Select a local Ollama model in settings for synthesis."
-              : "Offline preview: deterministic cutoff-filtered evidence retrieval with zero cloud APIs."}
-            {" "}AI cannot approve or execute experiments.
+              ? "Connected to local engine: uses SQLite FTS5 cutoff-filtered retrieval with secret redaction."
+              : "Offline mode: deterministic cutoff-filtered evidence retrieval with zero cloud APIs."}{" "}
+            AI cannot approve or execute experiments.
           </p>
         </div>
       </div>
 
       <div className="workspace-body" style={{ maxWidth: "960px" }}>
+        {engineConnected && (
+          <div className="info-box" style={{ marginBottom: "16px" }}>
+            <strong>Local Ollama status:</strong>{" "}
+            {ollama === null
+              ? "Checking..."
+              : ollama.available
+                ? `Connected (${ollama.installed_models.length} local model${ollama.installed_models.length === 1 ? "" : "s"} installed)`
+                : "Not running (optional; deterministic SQLite FTS5 retrieval still works offline)"}
+          </div>
+        )}
+
         <div className="form-grid">
           <label className="field">
             <span className="field-label">Investigation query</span>
@@ -89,50 +173,54 @@ export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
           </label>
         </div>
 
-        <div className="btn-row" style={{ marginBottom: "18px" }}>
-          <button type="button" className="btn btn-primary" onClick={handleSearch}>
-            Retrieve grounded evidence
+        <div className="btn-row" style={{ marginBottom: "16px" }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={loading}
+            onClick={handleSearch}
+          >
+            {loading ? "Retrieving..." : "Retrieve grounded evidence"}
           </button>
         </div>
 
         {results !== null && (
-          <div className="section" data-testid="ai-results">
-            <div className="section-header">
-              <h2 className="section-title">
+          <div className="info-box">
+            <div className="section-header" style={{ marginBottom: "8px" }}>
+              <h2 className="detail-heading">
                 {results.length === 0
                   ? "Abstained: insufficient evidence within cutoff"
-                  : `Retrieved ${results.length} evidence item(s) (≤ ${cutoffDate || "unbounded"})`}
+                  : `Grounded citations (${results.length})`}
               </h2>
+              <span className="epistemic-tag">{retrievalEngine}</span>
             </div>
             {results.length === 0 ? (
-              <div className="info-box">
-                <p className="prose">
-                  No indexed evidence matched your query on or before {cutoffDate}. Future evidence
-                  is excluded to prevent hindsight leakage.
-                </p>
-              </div>
+              <p className="prose">
+                No evidence items dated on or before <code>{cutoffDate || "any"}</code> matched your
+                query. Future hindsight is strictly blocked.
+              </p>
             ) : (
               <div className="data-grid-wrap">
                 <table className="data-grid">
                   <thead>
                     <tr>
-                      <th>Citation ID</th>
+                      <th>ID</th>
                       <th>Date</th>
-                      <th>Evidence</th>
-                      <th>Epistemic category</th>
+                      <th>Epistemic</th>
+                      <th>Content</th>
                     </tr>
                   </thead>
                   <tbody>
                     {results.map((r) => (
-                      <tr key={r.id}>
+                      <tr key={`${r.id}-${r.date ?? "u"}`}>
                         <td>
-                          <code>[{r.id}]</code>
+                          <code>{r.id}</code>
                         </td>
                         <td>{r.date ?? "UNKNOWN"}</td>
-                        <td>{r.text}</td>
                         <td>
                           <span className="epistemic-tag">{r.epistemic}</span>
                         </td>
+                        <td>{r.text}</td>
                       </tr>
                     ))}
                   </tbody>

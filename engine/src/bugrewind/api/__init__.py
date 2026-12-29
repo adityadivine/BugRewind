@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from pathlib import Path
 from typing import Any, Literal
@@ -15,6 +16,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bugrewind import __tagline__, __version__
+from bugrewind.ai.models import check_ollama
+from bugrewind.ai.retrieval import EvidenceIndex
 from bugrewind.execution import ApprovalError
 from bugrewind.execution.runner import (
     run_transplanted_experiment,
@@ -75,6 +78,37 @@ class CreateExperimentPlanRequest(BaseModel):
     human_approved: bool = False
 
 
+_ISSUE_REF_RE = re.compile(r"(?:#(\d+)|(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\s+#(\d+))", re.I)
+
+
+def _extract_issue_refs(text: str) -> list[str]:
+    refs: set[str] = set()
+    for m in _ISSUE_REF_RE.finditer(text):
+        num = m.group(1) or m.group(2)
+        if num:
+            refs.add(f"#{num}")
+    return sorted(refs, key=lambda s: int(s[1:]))
+
+
+class AiEvidenceItem(BaseModel):
+    """Evidence entry submitted for deterministic cutoff-filtered retrieval."""
+
+    evidence_id: str
+    repository_id: str
+    defect_id: str | None = None
+    source_timestamp: str | None = None
+    content: str
+
+
+class AiRetrieveRequest(BaseModel):
+    """Request body for real SQLite FTS5 cutoff-filtered evidence retrieval."""
+
+    query: str
+    cutoff_date: str | None = None
+    repository_id: str | None = None
+    items: list[AiEvidenceItem] = Field(default_factory=list)
+
+
 class RunExperimentRequest(BaseModel):
     """Request body for executing a transplanted test in an isolated container."""
 
@@ -85,6 +119,7 @@ class RunExperimentRequest(BaseModel):
     source_revision: str
     target_revision: str
     adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
+    container_image: str | None = None
     human_approved: bool = False
 
 
@@ -98,6 +133,7 @@ class SweepExperimentRequest(BaseModel):
     source_revision: str
     target_revisions: list[str]
     adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
+    container_image: str | None = None
     human_approved: bool = False
 
 
@@ -185,7 +221,15 @@ def create_app(
             )
         except (GitCommandError, FileNotFoundError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        return result.model_dump()
+        job_id = f"scan-{secrets.token_hex(4)}"
+        jobs.create_job(job_id, "history_scan")
+        jobs.emit(job_id, "completed", f"Scanned {len(result.revisions)} revisions.")
+        payload = result.model_dump()
+        for rev in payload["revisions"]:
+            rev["issue_refs"] = _extract_issue_refs(
+                f"{rev.get('subject', '')}\n{rev.get('body', '')}"
+            )
+        return payload
 
     @app.post("/commits/analyze", dependencies=[Depends(require_auth)])
     def analyze_commit(body: AnalyzeCommitRequest) -> dict[str, Any]:
@@ -302,8 +346,10 @@ def create_app(
 
     @app.post("/experiments/run", dependencies=[Depends(require_auth)])
     def run_experiment(body: RunExperimentRequest) -> dict[str, Any]:
+        job_id = f"run-{secrets.token_hex(4)}"
+        jobs.create_job(job_id, "experiment_run")
         try:
-            return run_transplanted_experiment(
+            res = run_transplanted_experiment(
                 Path(body.path),
                 repository_id=body.repository_id,
                 defect_id=body.defect_id,
@@ -311,19 +357,27 @@ def create_app(
                 source_revision=body.source_revision,
                 target_revision=body.target_revision,
                 adaptation_mode=body.adaptation_mode,
+                container_image=body.container_image,
                 human_approved=body.human_approved,
             )
+            jobs.emit(job_id, "completed", f"Completed {body.target_revision}: {res['outcome']}.")
+            return res
         except ApprovalError as exc:
+            jobs.emit(job_id, "failed", f"Rejected: {exc}")
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except IsolationUnavailableError as exc:
+            jobs.emit(job_id, "failed", f"Isolation unavailable: {exc}")
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            jobs.emit(job_id, "failed", f"Error: {exc}")
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/experiments/sweep", dependencies=[Depends(require_auth)])
     def sweep_experiment(body: SweepExperimentRequest) -> dict[str, Any]:
+        job_id = f"sweep-{secrets.token_hex(4)}"
+        jobs.create_job(job_id, "experiment_sweep")
         try:
-            return sweep_transplanted_experiment(
+            res = sweep_transplanted_experiment(
                 Path(body.path),
                 repository_id=body.repository_id,
                 defect_id=body.defect_id,
@@ -331,14 +385,70 @@ def create_app(
                 source_revision=body.source_revision,
                 target_revisions=body.target_revisions,
                 adaptation_mode=body.adaptation_mode,
+                container_image=body.container_image,
                 human_approved=body.human_approved,
             )
+            jobs.emit(
+                job_id,
+                "completed",
+                f"Sweep done ({res['tested_count']} revisions, span={res['observed_span_days']}d).",
+            )
+            return res
         except ApprovalError as exc:
+            jobs.emit(job_id, "failed", f"Rejected: {exc}")
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except IsolationUnavailableError as exc:
+            jobs.emit(job_id, "failed", f"Isolation unavailable: {exc}")
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            jobs.emit(job_id, "failed", f"Error: {exc}")
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/ai/status", dependencies=[Depends(require_auth)])
+    def ai_status() -> dict[str, Any]:
+        return check_ollama().model_dump()
+
+    @app.post("/ai/retrieve", dependencies=[Depends(require_auth)])
+    def ai_retrieve(body: AiRetrieveRequest) -> dict[str, Any]:
+        cutoff_iso = (
+            f"{body.cutoff_date.strip()}T23:59:59+00:00"
+            if body.cutoff_date and len(body.cutoff_date.strip()) == 10
+            else body.cutoff_date
+        )
+        index = EvidenceIndex(Path(":memory:"))
+        try:
+            for item in body.items:
+                ts_norm = (
+                    f"{item.source_timestamp.strip()}T00:00:00+00:00"
+                    if item.source_timestamp and len(item.source_timestamp.strip()) == 10
+                    else item.source_timestamp
+                )
+                index.index_evidence(
+                    evidence_id=item.evidence_id,
+                    repository_id=item.repository_id,
+                    defect_id=item.defect_id,
+                    source_timestamp=ts_norm,
+                    content=item.content,
+                )
+            safe_query = " ".join(re.findall(r"[A-Za-z0-9_]+", body.query))
+            chunks = (
+                index.search(
+                    safe_query,
+                    cutoff_timestamp=cutoff_iso,
+                    repository_id=body.repository_id,
+                    limit=20,
+                )
+                if safe_query
+                else []
+            )
+            return {
+                "query": body.query,
+                "cutoff_date": body.cutoff_date,
+                "engine": "sqlite-fts5",
+                "results": [c.model_dump() for c in chunks],
+            }
+        finally:
+            index.close()
 
     @app.get("/jobs", dependencies=[Depends(require_auth)])
     def list_jobs() -> list[dict[str, Any]]:

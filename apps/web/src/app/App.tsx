@@ -24,12 +24,14 @@ import {
   analyzeLocalCommit,
   createExperimentPlan,
   fetchEngineCapabilities,
+  fetchEngineJobs,
   inspectLocalRepository,
   runTransplantedExperiment,
   scanLocalHistory,
   sweepTransplantedExperiment,
   type CommitAnalysisResult,
   type EngineCapabilities,
+  type EngineJobRecord,
   type ExperimentPlanResult,
   type ExperimentRunResult,
   type ExperimentSweepResult,
@@ -211,7 +213,61 @@ export function App() {
   const showLanding = route.landing;
   const activeTab = route.tab;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
+  const BUNDLE_STORAGE_KEY = "bugrewind.activeBundle.v1";
+  const SAVED_BUNDLES_KEY = "bugrewind.savedBundles.v1";
+
+  const [bundle, setBundle] = useState<InvestigationBundle>(() => {
+    try {
+      const raw = window.localStorage.getItem(BUNDLE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as InvestigationBundle;
+        if (parsed && parsed.repository_id && Array.isArray(parsed.defects)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return SYNTHETIC_DEMO;
+  });
+  const [savedBundles, setSavedBundles] = useState<InvestigationBundle[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(SAVED_BUNDLES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as InvestigationBundle[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return [];
+  });
+  const [txCustomImage, setTxCustomImage] = useState<string>("");
+  const [engineJobs, setEngineJobs] = useState<EngineJobRecord[]>([]);
+
+  useEffect(() => {
+    try {
+      if (bundle.sourceKind === "synthetic_demo") {
+        window.localStorage.removeItem(BUNDLE_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(BUNDLE_STORAGE_KEY, JSON.stringify(bundle));
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [bundle]);
+
+  useEffect(() => {
+    try {
+      if (savedBundles.length === 0) {
+        window.localStorage.removeItem(SAVED_BUNDLES_KEY);
+      } else {
+        window.localStorage.setItem(SAVED_BUNDLES_KEY, JSON.stringify(savedBundles));
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [savedBundles]);
 
   // Matrix filters & selection
   const [matrixQuery, setMatrixQuery] = useState("");
@@ -421,6 +477,13 @@ export function App() {
       setScannedHistory(historyRes);
       const realBundle = buildBundleFromRealScan(repoRec, historyRes, {});
       setBundle(realBundle);
+      setSavedBundles((prev) => [
+        realBundle,
+        ...prev.filter((b) => b.repository_id !== realBundle.repository_id),
+      ]);
+      fetchEngineJobs(engineUrl, engineToken)
+        .then(setEngineJobs)
+        .catch(() => {});
       if (realBundle.defects[0]) {
         setSelectedDefectId(realBundle.defects[0].defectId);
         setTxTestId(realBundle.defects[0].defectId);
@@ -602,9 +665,13 @@ export function App() {
         source_revision: txDefect.issueRef,
         target_revision: activeTxTargetRev,
         adaptation_mode: txMode,
+        container_image: txCustomImage.trim() || undefined,
         human_approved: true,
       });
       setTxRunResult(result);
+      fetchEngineJobs(engineUrl, engineToken)
+        .then(setEngineJobs)
+        .catch(() => {});
 
       // Update the real Detectability Matrix cell for this defect & target revision
       const nextStatus = mapOutcomeToCellStatus(result.outcome);
@@ -648,9 +715,13 @@ export function App() {
         source_revision: txDefect.issueRef,
         target_revisions: bundle.repository.sampledRevisions,
         adaptation_mode: txMode,
+        container_image: txCustomImage.trim() || undefined,
         human_approved: true,
       });
       setTxSweepResult(sweep);
+      fetchEngineJobs(engineUrl, engineToken)
+        .then(setEngineJobs)
+        .catch(() => {});
 
       setBundle((prev) => {
         const nextMatrix = prev.matrix.map((row) => {
@@ -1805,6 +1876,19 @@ export function App() {
                       </dd>
                     </div>
                   </dl>
+                  <label className="field" style={{ maxWidth: "420px", marginBottom: "12px" }}>
+                    <span className="field-label">Container image (optional override)</span>
+                    <input
+                      type="text"
+                      value={txCustomImage}
+                      onChange={(e) => setTxCustomImage(e.target.value)}
+                      placeholder="Auto: python:3.12-slim or node:20-alpine"
+                    />
+                    <span className="field-hint">
+                      For repos needing extra packages (pytest, vitest, node_modules), supply a
+                      local pre-built image name.
+                    </span>
+                  </label>
                   <label className="checkbox-row">
                     <input
                       type="checkbox"
@@ -2059,8 +2143,9 @@ export function App() {
                 <div>
                   <h1 className="page-title">Cross-repository analysis</h1>
                   <p className="page-subtitle">
-                    Synthetic illustrative aggregation. Pooled metrics always expose explicit
-                    denominators; correlations do not imply causation.
+                    {savedBundles.length > 0
+                      ? `Aggregating ${savedBundles.length} saved real/imported repository bundle${savedBundles.length === 1 ? "" : "s"}. Pooled metrics always expose explicit denominators.`
+                      : "Synthetic illustrative aggregation. Scan real repositories in Engine and settings to populate live cross-repository metrics."}
                   </p>
                 </div>
               </div>
@@ -2072,40 +2157,104 @@ export function App() {
                         <th>Repository</th>
                         <th>Language</th>
                         <th>Defects</th>
-                        <th>Executable / sampled</th>
-                        <th>Compatibility ratio</th>
+                        <th>Observed / sampled</th>
+                        <th>Observation ratio</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>acme/auth-core (synthetic)</td>
-                        <td>Python</td>
-                        <td>3</td>
-                        <td>13 / 15</td>
-                        <td>0.8667</td>
-                      </tr>
-                      <tr>
-                        <td>acme/billing-web (synthetic)</td>
-                        <td>TypeScript</td>
-                        <td>2</td>
-                        <td>7 / 10</td>
-                        <td>0.7000</td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>Pooled total</strong>
-                        </td>
-                        <td>Mixed</td>
-                        <td>
-                          <strong>5</strong>
-                        </td>
-                        <td>
-                          <strong>20 / 25</strong>
-                        </td>
-                        <td>
-                          <strong>0.8000</strong>
-                        </td>
-                      </tr>
+                      {savedBundles.length > 0 ? (
+                        (() => {
+                          let totalDefects = 0;
+                          let totalObserved = 0;
+                          let totalCellsAll = 0;
+                          const rows = savedBundles.map((b) => {
+                            const sampled = b.repository.sampledRevisions;
+                            const cells = b.matrix.length * sampled.length;
+                            const obs = b.matrix.reduce(
+                              (acc, r) =>
+                                acc +
+                                sampled.filter((rev) => {
+                                  const st = r.cells[rev]?.status ?? "UNTESTED";
+                                  return st !== "UNTESTED" && st !== "UNKNOWN";
+                                }).length,
+                              0
+                            );
+                            totalDefects += b.defects.length;
+                            totalObserved += obs;
+                            totalCellsAll += cells;
+                            const ratio = cells > 0 ? (obs / cells).toFixed(4) : "N/A";
+                            return (
+                              <tr key={b.repository_id}>
+                                <td>{b.repository.name}</td>
+                                <td>{b.repository.language}</td>
+                                <td>{b.defects.length}</td>
+                                <td>
+                                  {obs} / {cells}
+                                </td>
+                                <td>{ratio}</td>
+                              </tr>
+                            );
+                          });
+                          return (
+                            <>
+                              {rows}
+                              <tr>
+                                <td>
+                                  <strong>Pooled total</strong>
+                                </td>
+                                <td>Mixed</td>
+                                <td>
+                                  <strong>{totalDefects}</strong>
+                                </td>
+                                <td>
+                                  <strong>
+                                    {totalObserved} / {totalCellsAll}
+                                  </strong>
+                                </td>
+                                <td>
+                                  <strong>
+                                    {totalCellsAll > 0
+                                      ? (totalObserved / totalCellsAll).toFixed(4)
+                                      : "N/A"}
+                                  </strong>
+                                </td>
+                              </tr>
+                            </>
+                          );
+                        })()
+                      ) : (
+                        <>
+                          <tr>
+                            <td>acme/auth-core (synthetic)</td>
+                            <td>Python</td>
+                            <td>3</td>
+                            <td>13 / 15</td>
+                            <td>0.8667</td>
+                          </tr>
+                          <tr>
+                            <td>acme/billing-web (synthetic)</td>
+                            <td>TypeScript</td>
+                            <td>2</td>
+                            <td>7 / 10</td>
+                            <td>0.7000</td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <strong>Pooled total</strong>
+                            </td>
+                            <td>Mixed</td>
+                            <td>
+                              <strong>5</strong>
+                            </td>
+                            <td>
+                              <strong>20 / 25</strong>
+                            </td>
+                            <td>
+                              <strong>0.8000</strong>
+                            </td>
+                          </tr>
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -2229,7 +2378,12 @@ export function App() {
           )}
 
           {activeTab === "ai" && (
-            <AiWorkspace bundle={bundle} engineConnected={engineCaps !== null} />
+            <AiWorkspace
+              bundle={bundle}
+              engineConnected={engineCaps !== null}
+              engineUrl={engineUrl}
+              engineToken={engineToken}
+            />
           )}
 
           {activeTab === "settings" && (
@@ -2568,6 +2722,59 @@ export function App() {
                             </tbody>
                           </table>
                         </div>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {engineCaps && (
+                  <section className="section">
+                    <div className="section-header">
+                      <h2 className="section-title">Recent engine jobs</h2>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ height: "28px", fontSize: "12px" }}
+                        onClick={() => {
+                          fetchEngineJobs(engineUrl, engineToken)
+                            .then(setEngineJobs)
+                            .catch(() => {});
+                        }}
+                      >
+                        Refresh jobs
+                      </button>
+                    </div>
+                    {engineJobs.length === 0 ? (
+                      <p className="prose">
+                        No jobs recorded yet in this engine session. Run a scan or Docker experiment
+                        to see live job history.
+                      </p>
+                    ) : (
+                      <div className="data-grid-wrap">
+                        <table className="data-grid">
+                          <thead>
+                            <tr>
+                              <th>Job ID</th>
+                              <th>Kind</th>
+                              <th>Status</th>
+                              <th>Created</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {engineJobs.map((j) => (
+                              <tr key={j.job_id}>
+                                <td>
+                                  <code>{j.job_id}</code>
+                                </td>
+                                <td>
+                                  <code>{j.kind}</code>
+                                </td>
+                                <td>{j.status}</td>
+                                <td>{j.created_at.slice(0, 19).replace("T", " ")}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     )}
                   </section>

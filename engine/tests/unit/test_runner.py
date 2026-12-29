@@ -5,11 +5,12 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from bugrewind.api import create_app
+from bugrewind.api import _extract_issue_refs, create_app
 from bugrewind.execution.runner import (
     _classify_combined_output,
     _compute_span_days,
     _select_runner_command,
+    _validate_container_image,
     _validate_relative_repo_path,
 )
 
@@ -113,3 +114,56 @@ def test_api_experiments_sweep_enforces_approval_and_bounds(tmp_path: object) ->
         json={**base, "human_approved": True, "target_revisions": too_many},
     )
     assert bound_res.status_code == 400
+
+
+def test_validate_container_image_blocks_flag_injection() -> None:
+    assert _validate_container_image("python:3.12-slim") == "python:3.12-slim"
+    assert _validate_container_image("my-org/test-img:v1") == "my-org/test-img:v1"
+    for bad in ("", "--privileged", "img;rm -rf /", "has space"):
+        with pytest.raises(ValueError):
+            _validate_container_image(bad)
+
+
+def test_extract_issue_refs_finds_github_numbers() -> None:
+    assert _extract_issue_refs("fix: login bug (Fixes #42, closes #108) #42") == ["#42", "#108"]
+    assert _extract_issue_refs("chore: update docs") == []
+
+
+def test_api_ai_retrieve_enforces_cutoff_and_redacts_secrets() -> None:
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    assert client.get("/ai/status").status_code == 401
+    status_res = client.get("/ai/status", headers=headers)
+    assert status_res.status_code == 200
+    assert "available" in status_res.json()
+
+    retrieve_res = client.post(
+        "/ai/retrieve",
+        headers=headers,
+        json={
+            "query": "token",
+            "cutoff_date": "2026-06-01",
+            "items": [
+                {
+                    "evidence_id": "ev-past",
+                    "repository_id": "repo-1",
+                    "source_timestamp": "2026-05-01",
+                    "content": "token leak fixed; secret ghp_123456789012345678901234",
+                },
+                {
+                    "evidence_id": "ev-future",
+                    "repository_id": "repo-1",
+                    "source_timestamp": "2026-07-01",
+                    "content": "future token bug report",
+                },
+            ],
+        },
+    )
+    assert retrieve_res.status_code == 200
+    body = retrieve_res.json()
+    assert body["engine"] == "sqlite-fts5"
+    ids = [r["evidence_id"] for r in body["results"]]
+    assert ids == ["ev-past"]
+    assert "[REDACTED_SECRET]" in body["results"][0]["content"]

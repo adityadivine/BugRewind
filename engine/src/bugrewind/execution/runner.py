@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -20,6 +21,19 @@ from bugrewind.execution import (
 from bugrewind.git import GitCommandError, run_git, validate_git_ref
 from bugrewind.isolation import IsolationUnavailableError, ResourceLimits, require_container_runtime
 from bugrewind.transplantation import ExecutionOutcome, classify_execution_outcome
+
+_IMAGE_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,127}$")
+
+
+def _validate_container_image(image: str) -> str:
+    """Validate optional custom container image reference to prevent flag injection."""
+    cleaned = image.strip()
+    if not cleaned or not _IMAGE_NAME_RE.match(cleaned):
+        raise ValueError(
+            "Invalid container image name. Use alphanumeric characters, '.', '_', ':', '/', '@', "
+            "or '-'."
+        )
+    return cleaned
 
 
 def _validate_relative_repo_path(rel_path: str) -> str:
@@ -87,6 +101,7 @@ def run_transplanted_experiment(
     source_revision: str,
     target_revision: str,
     adaptation_mode: AdaptationMode = "EXACT",
+    container_image: str | None = None,
     human_approved: bool = False,
     approved_by: str = "local-user",
 ) -> dict[str, object]:
@@ -99,7 +114,8 @@ def run_transplanted_experiment(
     safe_src = validate_git_ref(source_revision)
     safe_dst = validate_git_ref(target_revision)
     safe_test_path = _validate_relative_repo_path(test_file_path)
-    image, command = _select_runner_command(safe_test_path)
+    default_image, command = _select_runner_command(safe_test_path)
+    image = _validate_container_image(container_image) if container_image else default_image
 
     # Ensure container runtime is healthy before creating snapshots.
     runtime = require_container_runtime()
@@ -189,6 +205,11 @@ def run_transplanted_experiment(
         notes.append(
             f"Container image '{image}' may not be pulled locally or runtime reported an error."
         )
+    if outcome == "IMPORT_FAILURE":
+        notes.append(
+            "Missing third-party dependency inside offline container. Supply a pre-built "
+            "container image with project dependencies installed (e.g. pytest/vitest/node_modules)."
+        )
 
     return {
         "status": "EXECUTED",
@@ -240,6 +261,7 @@ def sweep_transplanted_experiment(
     source_revision: str,
     target_revisions: list[str],
     adaptation_mode: AdaptationMode = "EXACT",
+    container_image: str | None = None,
     human_approved: bool = False,
     approved_by: str = "local-user",
 ) -> dict[str, object]:
@@ -269,6 +291,7 @@ def sweep_transplanted_experiment(
             source_revision=safe_src,
             target_revision=safe_dst,
             adaptation_mode=adaptation_mode,
+            container_image=container_image,
             human_approved=True,
             approved_by=approved_by,
         )

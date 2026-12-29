@@ -34,10 +34,11 @@ export function buildBundleFromRealScan(
   const defects: DefectSummary[] = defectSourceRevs.map((rev) => {
     const analysis = analyses[rev.sha];
     const firstTest = analysis?.discovered_tests[0];
+    const issueTag = rev.issue_refs && rev.issue_refs.length > 0 ? ` (${rev.issue_refs.join(", ")})` : "";
     return {
       defectId: `commit-${rev.sha.slice(0, 8)}`,
       issueRef: rev.sha.slice(0, 8),
-      title: rev.subject,
+      title: `${rev.subject}${issueTag}`,
       fixClass: FIX_PREFIX_RE.test(rev.subject) ? "CANDIDATE_FIX" : "SCANNED_COMMIT",
       regressionTest: firstTest
         ? `${firstTest.file_path}::${firstTest.symbol_name}`
