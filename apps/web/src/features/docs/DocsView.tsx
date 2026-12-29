@@ -266,12 +266,14 @@ export function DocsView({ onNavigate }: DocsViewProps) {
                 command="uv --directory engine run bugrewind doctor"
               />
               <CopyCommand
-                label="Step 4 · Inspect a local Git repository (read-only)"
-                command="uv --directory engine run bugrewind repo inspect /path/to/repo"
+                label="Step 4 · Inspect a Git repository (read-only)"
+                command='uv --directory engine run bugrewind repo inspect ".."'
+                hint='Tests on BugRewind itself. For another repo, pass its full quoted path (e.g. "C:\path\to\repo"). Target must contain a hidden .git folder (.github alone is not enough).'
               />
               <CopyCommand
                 label="Step 5 · Scan bounded Git history (read-only)"
-                command="uv --directory engine run bugrewind history scan /path/to/repo --max-commits 50"
+                command='uv --directory engine run bugrewind history scan ".." --max-commits 20'
+                hint='Because --directory engine runs from inside engine/, use full quoted paths for other repos (or ..\repo if cloned inside BugRewind/).'
               />
               <CopyCommand
                 label="Step 6 · Start the loopback API server"

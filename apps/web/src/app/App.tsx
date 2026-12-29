@@ -1704,7 +1704,8 @@ export function App() {
                     />
                     <CopyCommand
                       label="3. Read-only history scan"
-                      command="uv --directory engine run bugrewind history scan /path/to/repo --max-commits 50"
+                      command='uv --directory engine run bugrewind history scan ".." --max-commits 20'
+                      hint='Tests on BugRewind itself. For another repo, pass its full quoted path (must contain a .git folder).'
                     />
                     <CopyCommand
                       label="4. Start loopback API server"
