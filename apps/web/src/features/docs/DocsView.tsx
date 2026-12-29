@@ -108,7 +108,7 @@ const WORKSPACE_GUIDES: WorkspaceGuide[] = [
       "Click Import JSON to load a compatible bundle file.",
       "Click Reset demo to return to the sample project.",
     ],
-    caveat: "Note: bugrewind history scan emits a Git history scan JSON, not a full InvestigationBundle JSON.",
+    caveat: "bugrewind history scan emits a Git history scan JSON, not a full InvestigationBundle JSON.",
   },
   {
     id: "ai",
