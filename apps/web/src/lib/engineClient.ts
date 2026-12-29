@@ -219,3 +219,41 @@ export async function createExperimentPlan(
     body: JSON.stringify(payload),
   });
 }
+
+export interface ExperimentRunResult {
+  status: string;
+  plan_id: string;
+  plan_digest: string;
+  runtime: string;
+  container_image: string;
+  command: string[];
+  source_revision: string;
+  target_revision: string;
+  test_file_path: string;
+  exit_code: number | null;
+  outcome: string;
+  raw_output_digest: string;
+  output_excerpt: string;
+  epistemic_category: string;
+  notes: string[];
+}
+
+export async function runTransplantedExperiment(
+  baseUrl: string,
+  bearerToken: string,
+  payload: {
+    path: string;
+    repository_id: string;
+    defect_id: string;
+    test_file_path: string;
+    source_revision: string;
+    target_revision: string;
+    adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    human_approved: boolean;
+  }
+): Promise<ExperimentRunResult> {
+  return engineFetch<ExperimentRunResult>(baseUrl, bearerToken, "/experiments/run", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

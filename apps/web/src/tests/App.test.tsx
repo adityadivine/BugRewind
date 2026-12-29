@@ -459,7 +459,7 @@ describe("BugRewind Workbench", () => {
 
     fireEvent.click(planBtn);
     expect(await screen.findByText("STATIC_PREVIEW_PLAN")).toBeInTheDocument();
-    expect(screen.getByText(/Hardened container command preview/i)).toBeInTheDocument();
+    expect(screen.getByText(/Security blueprint/i)).toBeInTheDocument();
     expect(screen.getByText(/--network=none/i)).toBeInTheDocument();
   });
 });

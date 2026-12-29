@@ -15,10 +15,13 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bugrewind import __tagline__, __version__
+from bugrewind.execution import ApprovalError
+from bugrewind.execution.runner import run_transplanted_experiment
 from bugrewind.git import GitCommandError, run_git, validate_git_ref
 from bugrewind.history import TraversalMode, scan_history
 from bugrewind.introduction import find_introduction_candidates
 from bugrewind.isolation import (
+    IsolationUnavailableError,
     ResourceLimits,
     build_hardened_container_command,
     detect_container_runtime,
@@ -64,6 +67,19 @@ class CreateExperimentPlanRequest(BaseModel):
     repository_id: str
     defect_id: str
     test_label: str
+    target_revision: str
+    adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
+    human_approved: bool = False
+
+
+class RunExperimentRequest(BaseModel):
+    """Request body for executing a transplanted test in an isolated container."""
+
+    path: str
+    repository_id: str
+    defect_id: str
+    test_file_path: str
+    source_revision: str
     target_revision: str
     adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
     human_approved: bool = False
@@ -267,6 +283,26 @@ def create_app(
                 "was executed and no PASS/FAIL outcome has been fabricated."
             ),
         }
+
+    @app.post("/experiments/run", dependencies=[Depends(require_auth)])
+    def run_experiment(body: RunExperimentRequest) -> dict[str, Any]:
+        try:
+            return run_transplanted_experiment(
+                Path(body.path),
+                repository_id=body.repository_id,
+                defect_id=body.defect_id,
+                test_file_path=body.test_file_path,
+                source_revision=body.source_revision,
+                target_revision=body.target_revision,
+                adaptation_mode=body.adaptation_mode,
+                human_approved=body.human_approved,
+            )
+        except ApprovalError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except IsolationUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/jobs", dependencies=[Depends(require_auth)])
     def list_jobs() -> list[dict[str, Any]]:

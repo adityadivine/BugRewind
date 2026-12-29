@@ -25,10 +25,12 @@ import {
   createExperimentPlan,
   fetchEngineCapabilities,
   inspectLocalRepository,
+  runTransplantedExperiment,
   scanLocalHistory,
   type CommitAnalysisResult,
   type EngineCapabilities,
   type ExperimentPlanResult,
+  type ExperimentRunResult,
   type HistoryScanResult,
   type RepositoryRecord,
 } from "../lib/engineClient";
@@ -235,6 +237,9 @@ export function App() {
   const [txPlan, setTxPlan] = useState<ExperimentPlanResult | null>(null);
   const [txPlanError, setTxPlanError] = useState<string | null>(null);
   const [txPlanLoading, setTxPlanLoading] = useState<boolean>(false);
+  const [txRunResult, setTxRunResult] = useState<ExperimentRunResult | null>(null);
+  const [txRunError, setTxRunError] = useState<string | null>(null);
+  const [txRunLoading, setTxRunLoading] = useState<boolean>(false);
 
   // Connected local engine state (token strictly in memory, never persisted)
   const [engineUrl, setEngineUrl] = useState<string>("http://127.0.0.1:8765");
@@ -551,6 +556,76 @@ export function App() {
       setTxPlanError(err instanceof Error ? err.message : "Failed to create experiment plan.");
     } finally {
       setTxPlanLoading(false);
+    }
+  };
+
+  const mapOutcomeToCellStatus = (outcome: string): CellStatus => {
+    switch (outcome) {
+      case "PASS":
+        return "PASS";
+      case "ASSERTION_FAILURE":
+        return "MATCHING_REGRESSION_FAILURE";
+      case "MISSING_API":
+      case "IMPORT_FAILURE":
+      case "COLLECTION_FAILURE":
+      case "FIXTURE_FAILURE":
+      case "FRAMEWORK_FAILURE":
+        return "INCOMPATIBLE";
+      case "INFRASTRUCTURE_FAILURE":
+      case "TIMEOUT":
+        return "INFRASTRUCTURE_FAILURE";
+      default:
+        return "UNKNOWN";
+    }
+  };
+
+  const txTestFilePath =
+    txDefect?.regressionTest && txDefect.regressionTest.includes("::")
+      ? txDefect.regressionTest.split("::")[0]
+      : null;
+
+  const handleRunExperiment = async () => {
+    if (!txDefect || !humanApproved || !engineCaps?.isolation_ready || !txTestFilePath) return;
+    setTxRunError(null);
+    setTxRunResult(null);
+    setTxRunLoading(true);
+    try {
+      const result = await runTransplantedExperiment(engineUrl, engineToken, {
+        path: scanPath,
+        repository_id: bundle.repository_id,
+        defect_id: txDefect.defectId,
+        test_file_path: txTestFilePath,
+        source_revision: txDefect.issueRef,
+        target_revision: activeTxTargetRev,
+        adaptation_mode: txMode,
+        human_approved: true,
+      });
+      setTxRunResult(result);
+
+      // Update the real Detectability Matrix cell for this defect & target revision
+      const nextStatus = mapOutcomeToCellStatus(result.outcome);
+      setBundle((prev) => ({
+        ...prev,
+        matrix: prev.matrix.map((row) =>
+          row.defectId === txDefect.defectId
+            ? {
+                ...row,
+                cells: {
+                  ...row.cells,
+                  [activeTxTargetRev]: {
+                    status: nextStatus,
+                    evidenceId: result.plan_id,
+                    note: `Executed in ${result.runtime} (${result.container_image}): ${result.outcome} (exit ${result.exit_code ?? "timeout"}). Digest ${result.raw_output_digest.slice(0, 12)}.`,
+                  },
+                },
+              }
+            : row
+        ),
+      }));
+    } catch (err) {
+      setTxRunError(err instanceof Error ? err.message : "Failed to run container experiment.");
+    } finally {
+      setTxRunLoading(false);
     }
   };
   const inspectedDefect: DefectSummary | undefined =
@@ -1655,7 +1730,11 @@ export function App() {
                       checked={humanApproved}
                       onChange={(e) => {
                         setHumanApproved(e.target.checked);
-                        if (!e.target.checked) setTxPlan(null);
+                        if (!e.target.checked) {
+                          setTxPlan(null);
+                          setTxRunResult(null);
+                          setTxRunError(null);
+                        }
                       }}
                     />
                     <span>
@@ -1676,8 +1755,78 @@ export function App() {
                           ? "Create approved experiment plan"
                           : "Preview immutable plan digest"}
                     </button>
+                    {engineCaps && scannedRepo && txTestFilePath && (
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!humanApproved || !engineCaps.isolation_ready || txRunLoading}
+                        onClick={handleRunExperiment}
+                      >
+                        {txRunLoading ? "Running in Docker..." : "Run in isolated Docker"}
+                      </button>
+                    )}
                   </div>
+                  {engineCaps && scannedRepo && !txTestFilePath && (
+                    <p className="field-hint" style={{ marginTop: "8px" }}>
+                      To execute this commit in Docker, run <strong>Analyze bug</strong> first in{" "}
+                      <strong>Engine and settings</strong> so BugRewind knows which test file to
+                      transplant.
+                    </p>
+                  )}
                   {txPlanError && <div className="error-banner">{txPlanError}</div>}
+                  {txRunError && <div className="error-banner">{txRunError}</div>}
+                  {txRunResult && (
+                    <div className="info-box" style={{ marginTop: "16px", background: "var(--workspace-bg)" }}>
+                      <div className="section-header" style={{ marginBottom: "8px" }}>
+                        <h3 className="detail-heading">
+                          Container execution result: <code>{txRunResult.outcome}</code>
+                        </h3>
+                        <span className="epistemic-tag">{txRunResult.epistemic_category}</span>
+                      </div>
+                      <dl className="summary-strip" style={{ marginBottom: "10px" }}>
+                        <div className="summary-item">
+                          <dt>Exit code</dt>
+                          <dd>
+                            <code>{txRunResult.exit_code ?? "timeout"}</code>
+                          </dd>
+                        </div>
+                        <div className="summary-item">
+                          <dt>Runtime / image</dt>
+                          <dd>
+                            <code>
+                              {txRunResult.runtime} · {txRunResult.container_image}
+                            </code>
+                          </dd>
+                        </div>
+                        <div className="summary-item">
+                          <dt>Output digest</dt>
+                          <dd>
+                            <code>{txRunResult.raw_output_digest.slice(0, 16)}</code>
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="cli-block" style={{ marginBottom: "10px" }}>
+                        <div className="cli-block-head">
+                          <span className="cli-label">Captured container output</span>
+                        </div>
+                        <code className="cli-cmd">{txRunResult.output_excerpt}</code>
+                      </div>
+                      {txRunResult.notes.map((note) => (
+                        <p key={note} className="field-hint" style={{ margin: "4px 0" }}>
+                          {note}
+                        </p>
+                      ))}
+                      <div className="btn-row" style={{ marginTop: "10px" }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigate("matrix")}
+                        >
+                          View updated Detectability matrix
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {txPlan && (
                     <div style={{ marginTop: "16px" }}>
                       <div className="section-header" style={{ marginBottom: "8px" }}>
@@ -1707,7 +1856,7 @@ export function App() {
                         </div>
                       </dl>
                       <CopyCommand
-                        label="Hardened container command preview"
+                        label="Security blueprint (read-only preview, do not run manually)"
                         command={txPlan.command_preview.join(" ")}
                         hint={txPlan.epistemic_note}
                       />
