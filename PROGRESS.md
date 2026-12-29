@@ -19,3 +19,7 @@ The score falls 12 dB during the stare and recovers by 5.24 seconds. The clock a
 ## M58 • Closing credit
 
 The MIT license line sits directly below BugRewind. The smaller repository URL follows the developer credit.
+
+## M59 • README trailer
+
+Linked the 30-second film, captions and animation source below the project introduction. The poster and MP4 live in docs/media.

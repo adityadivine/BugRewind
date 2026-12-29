@@ -6,6 +6,10 @@ An open-source software archaeology and retrospective defect detection laborator
 
 BugRewind combines Git history analysis, regression test transplantation, controlled experiments, and local AI to reconstruct defect lifecycles and uncover missed detection opportunities.
 
+[![Watch the BugRewind trailer. A detective confronts a bug holding a “Definitely not a bug” sign.](docs/media/bugrewind.png)](https://raw.githubusercontent.com/adityadivine/BugRewind/main/docs/media/bugrewind.mp4)
+
+**[Watch the 30-second trailer](https://raw.githubusercontent.com/adityadivine/BugRewind/main/docs/media/bugrewind.mp4)** · [Captions](promo/Silent.srt) · [Animation source](promo/README.md)
+
 ## The Problem
 
 Software bugs can remain undetected for days, months, or even years.
