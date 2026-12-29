@@ -588,19 +588,17 @@ export function App() {
     <div>
       <header className="topbar">
         <div className="topbar-left">
-          {!showLanding && (
-            <button
-              type="button"
-              className="mobile-menu-btn"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((v) => !v)}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
-              </svg>
-            </button>
-          )}
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
+            </svg>
+          </button>
           <button type="button" className="brand-btn" onClick={goHome}>
             <BrandIcon size={18} />
             <span>BugRewind</span>
@@ -637,7 +635,7 @@ export function App() {
           )}
           <button
             type="button"
-            className="topbar-link"
+            className="topbar-link topbar-desktop-link"
             aria-current={!showLanding && activeTab === "docs" ? "page" : undefined}
             onClick={() => navigate("docs")}
           >
@@ -646,7 +644,7 @@ export function App() {
           </button>
           <button
             type="button"
-            className="topbar-link"
+            className="topbar-link topbar-desktop-link"
             aria-current={!showLanding && activeTab === "product" ? "page" : undefined}
             onClick={() => navigate("product")}
           >
@@ -654,7 +652,7 @@ export function App() {
           </button>
           <button
             type="button"
-            className="topbar-link"
+            className="topbar-link topbar-desktop-link"
             aria-current={!showLanding && activeTab === "contact" ? "page" : undefined}
             onClick={() => navigate("contact")}
           >
@@ -663,8 +661,7 @@ export function App() {
           {showLanding && (
             <button
               type="button"
-              className="btn btn-primary"
-              style={{ height: "30px", fontSize: "13px" }}
+              className="btn btn-primary topbar-cta"
               onClick={() => navigate("overview")}
             >
               Open workspace
@@ -703,6 +700,31 @@ export function App() {
           <CrawlingBug />
         </div>
       </header>
+
+      {showLanding && mobileMenuOpen && (
+        <nav className="mobile-landing-menu" aria-label="Mobile navigation">
+          <button type="button" className="mobile-landing-link" onClick={() => navigate("overview")}>
+            Open workspace
+          </button>
+          <button type="button" className="mobile-landing-link" onClick={() => navigate("docs")}>
+            Docs
+          </button>
+          <button type="button" className="mobile-landing-link" onClick={() => navigate("product")}>
+            About
+          </button>
+          <button type="button" className="mobile-landing-link" onClick={() => navigate("contact")}>
+            Contact us
+          </button>
+          <a
+            href="https://github.com/adityadivine/BugRewind"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mobile-landing-link"
+          >
+            GitHub
+          </a>
+        </nav>
+      )}
 
       {showLanding ? (
         <div className="landing-shell">
