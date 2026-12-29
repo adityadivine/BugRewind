@@ -49,7 +49,7 @@ def mux(name, audio, duration, filters="fps=30"):
 mux("BugRewind", "score", 30)
 mux("Hammer", "opening", 8)
 # Select exact frames on the doubled 30fps timeline.
-cuts = [(72, 207), (222, 282), (375, 435), (549, 654), (810, 900)]
+cuts = [(72, 207), (222, 267), (366, 426), (564, 628), (673, 729), (810, 900)]
 sel = "+".join(f"between(n,{a},{b - 1})" for a, b in cuts)
 mux("Teaser", "short", 15, "fps=30,select='" + sel + "',setpts=N/(30*TB)")
 run(

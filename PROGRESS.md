@@ -23,3 +23,7 @@ The MIT license line sits directly below BugRewind. The smaller repository URL f
 ## M59 • README trailer
 
 Linked the 30-second film, captions and animation source below the project introduction. The poster and MP4 live in docs/media.
+
+## M90 • Cartoon chase and live demo refresh
+
+The [30-second trailer](docs/media/bugrewind.mp4) follows the updated public demo into case #42 at v1.1. The revised [shot list](promo/STORYBOARD.md) includes the duel, loop, spring and paper avalanche. The capture script verifies ev-a2 and its failure signature. The local build includes five new sound effects and a revised 15-second cut.

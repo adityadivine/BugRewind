@@ -1,3 +1,4 @@
+import { Demo } from "./demo";
 import React from "react";
 import {
   Composition,
@@ -6,7 +7,6 @@ import {
   useVideoConfig,
   AbsoluteFill,
   Audio,
-  Img,
   staticFile,
 } from "remotion";
 import "@fontsource/kalam/latin-700.css";
@@ -21,16 +21,11 @@ function Frame() {
   const f = useCurrentFrame(),
     { fps } = useVideoConfig();
   const t = Math.floor((15 * f) / fps) / 15;
-  const demo = t >= 21.8 && t < 24.3;
+  const demo = t >= 20.93 && t < 24.3;
   return (
     <AbsoluteFill style={{ background: t >= 5.33 && t < 5.45 ? R : "white" }}>
       {fps === 30 && <Audio src={staticFile("score.wav")} />}
-      {demo && (
-        <Img
-          src={staticFile(t < 22.47 ? "matrix.png" : "evidence.png")}
-          style={{ width: "100%" }}
-        />
-      )}
+      {demo && <Demo t={t} />}
       <svg
         width="1920"
         height="1080"
@@ -49,18 +44,10 @@ function Frame() {
                 ? rail(t)
                 : t < 18.3
                   ? outcomes(t)
-                  : t < 21.8
+                  : t < 20.93
                     ? finding(t)
                     : demo
-                      ? line(
-                          t < 23.1
-                            ? "M522 193C521 168 606 169 613 190S532 222 522 193"
-                            : "M735 286Q814 290 885 284",
-                          R,
-                          3,
-                          "none",
-                          t < 23.1 ? (t - 22) * 3 : (t - 23.1) * 3,
-                        )
+                      ? null
                       : t < 27
                         ? paperwork(t)
                         : title(t)}

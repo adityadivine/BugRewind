@@ -39,6 +39,69 @@ def cue(at, a, b, v, step=1):
     mix[start : start + len(sample)] += sample * v / max(0.001, np.max(abs(sample)))
 
 
+# Place Foley at its recorded transient. Pitch changes also change duration.
+takes = {n: read(n) for n in (1.5, 2, 5, 6, 8)}
+
+
+def effect(at, take, a, b, gain, speed=1, pan=(0, 0)):
+    cut = trim(takes[take], a, b)
+    ix = np.arange(0, len(cut) - 1, speed)
+    arr = np.column_stack(
+        [np.interp(ix, np.arange(len(cut)), channel) for channel in cut.T]
+    )
+    arr *= gain / max(0.0001, np.max(abs(arr)))
+    placement = np.linspace(pan[0], pan[1], len(arr))
+    arr *= np.sqrt(np.column_stack((1 - placement, 1 + placement)))
+    start = round(at * rate)
+    mix[start : start + len(arr)] += arr
+
+
+# Brief dips leave headroom for the louder stunts. The stare keeps its 12 dB duck.
+for hit, duration in [
+    (5.2, 0.56),
+    (7.18, 0.32),
+    (11.5, 2.65),
+    (16.02, 0.95),
+    (24.77, 1.13),
+    (29, 0.59),
+]:
+    curve = np.interp(
+        np.arange(len(mix)) / rate,
+        [hit - 0.1, hit, hit + duration, hit + duration + 0.14],
+        [1, 0.67, 0.67, 1],
+    )
+    mix *= curve[:, None]
+effect(1.25, 2, 0, 0.72, 0.21, 1.76)
+effect(2.28, 6, 3.41, 3.95, 0.38, 1.38, (0.27, 0.27))
+effect(2.88, 1.5, 0.14, 0.98, 0.31, 2.3)
+effect(4.17, 6, 3.49, 3.97, 0.23, 0.95, (0.45, 0.45))
+effect(4.82, 1.5, 0.12, 1.19, 0.67, 1.28, (-0.38, 0.38))
+effect(5.24, 8, 4.73, 6.03, 0.49, 0.79)
+effect(5.83, 6, 0.05, 1.58, 0.41, 1.44, (0.18, 0.7))
+effect(7.08, 2, 0, 1.2, 0.58, 0.86, (-0.5, -0.5))
+effect(8.53, 5, 0.67, 1.34, 0.28, 1.45)
+effect(8.88, 2, 0, 0.9, 0.38, 1.65)
+effect(9.4, 8, 0.2, 4.79, 0.55, 1.98)
+effect(11.13, 1.5, 0, 1.11, 0.58, 1.34, (-0.44, 0.72))
+effect(11.65, 8, 4.77, 6.84, 0.62, 1.23)
+effect(12.66, 1.5, 0.1, 1.2, 0.68, 1.02, (0.86, -0.86))
+effect(13.21, 6, 0.02, 1.52, 0.6, 1.68, (-0.65, 0.69))
+effect(13.7, 8, 4.13, 5.77, 0.67, 1.38, (0.44, -0.56))
+effect(14.46, 6, 3.42, 4.1, 0.41, 0.83, (0.35, 0.35))
+effect(16.01, 2, 0, 1.38, 0.71, 0.91)
+effect(16.54, 6, 0.15, 1.48, 0.49, 1.68, (0.24, 0.89))
+effect(18.89, 8, 4.74, 5.89, 0.65, 0.78)
+effect(19.22, 6, 0.01, 1.58, 0.38, 1.35, (0.5, 0.78))
+effect(20.68, 1.5, 0.04, 1, 0.42, 2.1)
+cue(21.92, 11.86, 12.08, 0.32)
+cue(22.81, 7.53, 7.77, 0.36)
+effect(24.73, 5, 0.0, 2.8, 0.88, 1.08, (0.21, -0.09))
+effect(25.28, 1.5, 0.12, 1, 0.25, 1.59, (0.72, -0.8))
+effect(26.18, 2, 0, 1, 0.48, 1.7)
+effect(28.61, 6, 3.42, 4.12, 0.45, 1.64, (0.65, 0.92))
+effect(28.99, 1.5, 0.04, 1.12, 0.58, 1.39, (0.91, -0.31))
+
+
 for i in range(5):
     cue(0.24 + 0.19 * i, 5.36, 5.55, 0.09)
 cue(1.26, 18.5, 18.8, 0.28)
@@ -73,7 +136,7 @@ cue(8.92, 9.77, 10.1, 0.32)
 for i in range(5):
     cue(9.54 + 0.2 * i, 7.53, 7.7, 0.18)
 cue(11.23, 18.49, 18.88, 0.56)
-cue(11.66, 13.7, 16.85, 0.51)
+cue(11.66, 13.7, 16.04, 0.26)
 for i in range(12):
     cue(11.8 + i * 0.29, 5.35, 5.52, 0.18)
 cue(15.6, 22.61, 23.88, 0.24)
@@ -81,12 +144,14 @@ cue(16.08, 20.57, 21, 0.56)
 cue(16.48, 7.45, 7.78, 0.3, -1)
 cue(18.26, 13.8, 14.52, 0.46)
 slam(18.99, 0.55)
-cue(22.41, 11.86, 12.1, 0.4)
-slam(24.91, 0.83)
+
+slam(24.91, 0.42)
 cue(25.58, 3.15, 3.6, 0.43)
 cue(26.28, 9.77, 10, 0.44)
 cue(27, 22.6, 23.7, 0.4)
 cue(29.04, 14.3, 15.23, 0.42, -1)
+cue(14.65, 9.8, 10.0, 0.48)
+cue(19.51, 22.6, 23.74, 0.39)
 save("opening", trim(mix, 0, 8))
 save("score", mix)
 save(
@@ -94,7 +159,14 @@ save(
     np.concatenate(
         [
             trim(mix, a, b)
-            for a, b in [(2.4, 6.9), (7.4, 9.4), (12.5, 14.5), (18.3, 21.8), (27, 30)]
+            for a, b in [
+                (2.4, 6.9),
+                (7.4, 8.9),
+                (12.2, 14.2),
+                (18.8, 628 / 30),
+                (673 / 30, 24.3),
+                (27, 30),
+            ]
         ]
     ),
 )

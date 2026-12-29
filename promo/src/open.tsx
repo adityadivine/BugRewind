@@ -1,3 +1,4 @@
+import { duel, ghost } from "./stunts";
 import { splat } from "./splat";
 import React from "react";
 import { actor } from "./cast";
@@ -25,6 +26,7 @@ export function desk() {
   );
 }
 export function opening(t: number) {
+  if (t >= 3.07 && t < 4.8) return duel(t);
   if (t < 0.23) return null;
   const walk = t < 1.25,
     leave = t > 6.89,
@@ -112,6 +114,7 @@ export function opening(t: number) {
           3,
         )}
       {hit && splat(t)}
+      {t > 5.86 && ghost(t)}
       {t > 5.88 && tick(606, 249, (t - 5.88) * 6)}
       {t > 6.15 && note(615, 144, "Problem solved.", 39, K, -4, true)}
     </>

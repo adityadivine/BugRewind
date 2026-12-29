@@ -21,8 +21,10 @@ Adjust the Chrome path on other systems. Run npm run studio after mixing to prev
 
 Edit the poses in src/cast.tsx, ink and props in src/ink.tsx, and shot boundaries in src/index.tsx. Recut audio in sound.py alongside the frame ranges in deliver.py. Silent.srt supplies accessibility captions.
 
-The optional capture.mjs uses the parent repository's Vite installation and Chrome. With the web workspace installed, run node capture.mjs from promo to refresh the six local views. It opens only the synthetic demo on loopback. The short uses the matrix and selected evidence pair. No investigation runs during capture.
+Run `node capture.mjs` to refresh the captures. This optional step uses Chrome and the [deployed site](https://adityadivine.github.io/BugRewind/). It opens the public synthetic demo, selects the v1.1 cell and verifies evidence ev-a2 and its assertion text. It saves eight high-resolution screenshots and measured target positions. No experiment runs. The film shows the landing page, Observatory and evidence inspector. The pointer and underline in src/demo.tsx follow the recorded targets. Review the crops whenever the layout changes.
+
+The showdown, ghost and flying paper are in src/stunts.tsx. The cart and spring are in src/loop.tsx. In sound.py each effect has a start time, take length, cut points, gain, playback rate and optional stereo pan. The WAV filenames identify their original durations in seconds.
 
 ## Credits
 
-Aditya Raj created BugRewind. Original vector drawings and scripts are included under the repository MIT license. UI captures come from BugRewind at fa5c9a8. The three original WAV takes in audio were generated with OpenAI Sound for this production. No external recordings or character assets were used. Kalam and Patrick Hand are distributed via Fontsource under the SIL Open Font License. Remotion and other build dependencies keep their own licenses. Check Remotion's license for your organization before using its renderer.
+Aditya Raj created BugRewind. Original vector drawings and scripts are included under the repository MIT license. UI captures come from the live BugRewind demo. The eight original WAV takes in audio were generated with OpenAI Sound for this production. No external recordings or character assets were used. Kalam and Patrick Hand are distributed via Fontsource under the SIL Open Font License. Remotion and other build dependencies keep their own licenses. Check Remotion's license for your organization before using its renderer.

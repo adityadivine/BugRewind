@@ -1,3 +1,4 @@
+import { paperStorm } from "./stunts";
 import React from "react";
 import { actor } from "./cast";
 import { line as l, tr, note, bug, book, W, K, B, A, ease } from "./ink";
@@ -33,7 +34,13 @@ export function paperwork(t: number) {
         {Array.from({ length: 18 }, (_, i) => (
           <g
             key={i}
-            transform={tr(9 * Math.sin(i * 4), -12 * i, 1, 3 * Math.cos(i * 3))}
+            transform={tr(
+              9 * Math.sin(i * 4) +
+                i * 1.6 * Math.sin(u * 14 - 0.13 * i) * Math.max(0, 1.2 - u),
+              -12 * i,
+              1,
+              3 * Math.cos(i * 3),
+            )}
           >
             {l("M-81 0l1 -14 162 -2 -1 15Z", K, 2.6, W)}
             {l("M-76 -5h28M46 -8h31", A, 1.7)}
@@ -41,6 +48,7 @@ export function paperwork(t: number) {
         ))}
         {note(0, -226, "Appendix A", 25, K, -5, true)}
       </g>
+      {paperStorm(t)}
       {note(242, 96, "One bug.", 44, K, -4, true)}
       {u > 0.6 && note(261, 150, "156 days of history.", 35, K, -4, true)}
       {u > 1.32 && bug(699 - 152 * (u - 1.32), 439, t, 1.2, "case")}
