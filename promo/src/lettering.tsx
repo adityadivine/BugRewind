@@ -91,40 +91,144 @@ function pen(x: number, y: number, a: number) {
     </g>
   );
 }
+const carmine = "#AE1530";
+// Dry spots stay registered to the page after the rubber lifts.
+const worn = Array.from({ length: 480 }, (_, i) => {
+  const n = (k: number) => Math.abs(Math.sin((i + 1) * k) * 9347.2) % 1;
+  const x = 230 * (2 * n(1.41) - 1),
+    y = 47 * (2 * n(2.71) - 1);
+  if ((x * x) / 52900 + (y * y) / 2209 > 1) return "";
+  return (
+    "M" +
+    x.toFixed(1) +
+    " " +
+    y.toFixed(1) +
+    "l" +
+    (0.16 + n(3.17) ** 5 * 3.8).toFixed(1) +
+    " -.2"
+  );
+}).join("");
+function impression() {
+  return (
+    <g transform={tr(480, 345, 1, -3)}>
+      {ink(
+        "M-234 1C-236 -63 227 -65 234 -2C235 61 -229 66 -234 1Z",
+        carmine,
+        3.5,
+        W,
+      )}
+      {ink(
+        "M-225 0C-220 -53 220 -56 225 0C225 52 -220 56 -225 0Z",
+        carmine,
+        2,
+        carmine,
+      )}
+      {note(0, 11, "Developed by ADITYA RAJ", 30, W, 0, true)}
+      {[-199, 199].map((x) => (
+        <g key={x} transform={tr(x, 0)}>
+          {ink("M0 -8L2 -2L8 -2L3 2L5 8L0 4L-5 8L-3 2L-8 -2L-2 -2Z", W, 0.6, W)}
+        </g>
+      ))}
+      <path d={worn} stroke={W} opacity=".65" strokeWidth=".95" />
+      {ink(
+        "M-182 -29l9 -.8m12 -2l3 -.6M-98 39l11 1M84 -44l6 .3M152 33l8 -1M191 -26l4 1",
+        W,
+        3,
+      )}
+    </g>
+  );
+}
 function stamp(t: number) {
-  const fall = ease((t - 1.28) / 0.26),
-    rise = ease((t - 1.55) / 0.27);
+  const f = Math.round(t * 30);
+  // Arrive, cock back, strike on frame 948, compress, then peel off.
+  const enter = ease((f - 32) / 14),
+    pull = ease((f - 46) / 8);
+  const strike = clamp((f - 54) / 6) ** 2,
+    lift = ease((f - 67) / 9),
+    exit = ease((f - 71) / 12);
+  const compression = [0.28, 0.17, 0.04, 0, 0.06, 0.04, 0.02][f - 60] ?? 0;
+  const burst = clamp((f - 60) / 10);
   return (
     <>
-      {t >= 1.54 && (
-        <g transform={tr(480, 345, 1, -2)}>
-          {ink("M-205 -32Q-59 -35 204 -32L202 29 -205 31Z", K, 2.8)}
-          {note(0, 12, "Developed by ADITYA RAJ", 31, K, 0, true)}
-        </g>
-      )}
-      {t > 1.28 && t < 1.82 && (
+      {f > 67 && impression()}
+      {f > 32 && f < 83 && (
         <g
           transform={tr(
-            480 + 800 * (1 - fall) + 795 * rise,
-            348 - 134 * (1 - fall) + 79 * rise,
-            1,
-            13 - 15 * fall + 15 * rise,
+            480 + 770 * (1 - enter) + 730 * exit,
+            345 - 23 * enter - 36 * pull + 59 * strike - 80 * lift - 20 * exit,
+            1 + 0.055 * (1 - strike) + 0.09 * lift,
+            -3 + 16 * (1 - enter) - 6 * (pull - strike) + 17 * lift,
           )}
         >
-          {ink("M-214 -29H214V30H-214Z", K, 5, W)}
-          {ink("M-207 13H209V25H-208Z", K, 3, K)}
-          {ink(
-            "M-76 -30Q-34 -37 -33 -62Q-98 -111 0 -112Q96 -111 33 -62Q33 -42 76 -30Z",
-            K,
-            4,
-            W,
-          )}
-          {ink("M-43 -87Q-34 -102 9 -101 M-30 -57H29 M-182 -13H183", K, 3)}
+          <g
+            transform={
+              "translate(0 " +
+              compression * 42 +
+              ") scale(1 " +
+              (0.9 - compression) +
+              ")"
+            }
+          >
+            {/* Rubber pad, shaped wood base, brass ferrule and lacquered handle. */}
+            {ink("M-236 -6V14C-229 59 229 55 236 13V-6Z", K, 4, "#421623")}
+            {ink("M-231 18C-190 51 180 50 230 17", carmine, 6)}
+            {ink("M-238 -24V-5C-232 44 227 40 238 -6V-24Z", K, 4, "#B05F34")}
+            {ink(
+              "M-238 -24C-234 -74 231 -74 238 -24C233 22 -235 24 -238 -24Z",
+              K,
+              4,
+              "#F2BD77",
+            )}
+            {ink(
+              "M-210 0Q-185 10 -99 15M76 16Q171 13 193 4M-199 -24Q-170 -34 -116 -36M105 -20Q162 -19 179 -26",
+              "#864022",
+              2,
+            )}
+            {ink(
+              "M-70 -31Q-73 -8 0 -9Q72 -9 70 -31L61 -42H-61Z",
+              K,
+              4,
+              "#C78B31",
+            )}
+            {ink("M-46 -26Q-21 -20 33 -23", "#FFDD89", 4)}
+            {ink(
+              "M-53 -38C-45 -59 -22 -62 -42 -80C-95 -126 -53 -158 -1 -159C57 -159 89 -124 44 -82C20 -60 46 -54 53 -38Q10 -27 -53 -38Z",
+              K,
+              4,
+              "#DA2336",
+            )}
+            {ink(
+              "M-43 -87Q-4 -66 54 -101Q26 -76 33 -61L46 -41Q9 -34 -48 -40Q-17 -65 -43 -87Z",
+              "#89172A",
+              1,
+              "#89172A",
+            )}
+            {ink("M-45 -116Q-44 -134 -15 -139M-8 -140h5", "#FFE3C5", 6)}
+            {ink("M-24 -49l4 -6", "#F46B58", 4)}
+          </g>
         </g>
       )}
-      {t > 1.52 &&
-        t < 1.71 &&
-        ink("M248 337l-35 -15M245 355l-19 3M716 328l32 -18M718 347l24 4", K, 4)}
+      {f >= 60 &&
+        f < 70 &&
+        [-1, 1].map((side) => (
+          <g
+            key={side}
+            transform={
+              "translate(480 345) scale(" +
+              side +
+              " 1) translate(" +
+              (245 + burst * 37) +
+              " " +
+              -side * 12 +
+              ")"
+            }
+            opacity={1 - burst ** 2}
+          >
+            {ink("M5 -8l26 -17M9 4l43 -1M6 13l19 13", K, 5 - 3 * burst)}
+            {dot(46, -23, 4, carmine)}
+            {dot(33, 18, 3, carmine)}
+          </g>
+        ))}
     </>
   );
 }
@@ -132,7 +236,7 @@ export function lettering(t: number) {
   const { d, tip } = trace(t / 0.97);
   const sweep = ease((t - 0.97) / 0.29);
   const link = "github.com/adityadivine/BugRewind";
-  const counter = clamp((t - 1.6) / 0.65);
+  const counter = clamp((t - 2.1) / 0.56);
   return (
     <g>
       <g transform="translate(186 52) skewX(-10) rotate(-1.2)">
@@ -185,7 +289,7 @@ export function lettering(t: number) {
       {counter > 0 && (
         <text
           x="480"
-          y="417"
+          y="423"
           textAnchor="middle"
           fontFamily="Patrick Hand"
           fontSize="23"

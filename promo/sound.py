@@ -194,6 +194,13 @@ bed = np.concatenate(
 # No music edits during the UI shot. Leave the extra 171 ms for the final gag.
 demo = 22 * rate
 assert np.array_equal(bed[demo : 26 * rate], score[demo - rate - bar : 25 * rate - bar])
+# Leave space for the contact and its short wooden resonance.
+contact = 948 / 30
+bed *= np.interp(
+    np.arange(len(bed)) / rate - contact,
+    [-0.15, -0.025, 0.16, 0.36],
+    [1, 0.28, 0.28, 1],
+)[:, None]
 mix[: len(bed)] += bed
 effect(7.34, 8, 4.12, 4.71, 0.29, 1.34, (0.8, 0.25))
 effect(8.03, 1.5, 0.1, 0.92, 0.28, 1.85)
@@ -205,10 +212,11 @@ cue(25.91, 22.59, 23.69, 0.25)
 # Nib strokes, rewind, rubber stamp and the address being keyed in.
 effect(29.61, 5, 0.82, 1.98, 0.13, 1.25, (-0.53, 0.49))
 effect(30.5, 1.5, 0.22, 0.98, 0.18, 2.36, (0.46, -0.45))
-cue(31.105, 3.17, 3.55, 0.58)
-cue(31.11, 20.57, 20.93, 0.31)
-cue(31.35, 0.14, 0.73, 0.17)
-cue(31.66, 7.53, 7.76, 0.34)
+stamp = read("stamp")
+onset = np.flatnonzero(np.max(abs(stamp), axis=1) > 0.03)[0]
+start = round(contact * rate) - onset
+mix[start : start + len(stamp)] += stamp * 1.65 / np.max(abs(stamp))
+cue(31.78, 0.14, 0.63, 0.14)
 effect(32.16, 2, 0, 1.2, 0.26, 1.96, (0.62, 0.62))
 for i in range(6):
     cue(32.92 + i * 0.102, 0.2, 0.29, 0.14)
