@@ -30,6 +30,7 @@ import {
   type HistoryScanResult,
   type RepositoryRecord,
 } from "../lib/engineClient";
+import { buildBundleFromRealScan } from "../lib/realBundle";
 import {
   exportDetectabilityCsv,
   exportMarkdownReport,
@@ -244,6 +245,7 @@ export function App() {
   const [analyzingSha, setAnalyzingSha] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [commitAnalysis, setCommitAnalysis] = useState<CommitAnalysisResult | null>(null);
+  const [commitAnalyses, setCommitAnalyses] = useState<Record<string, CommitAnalysisResult>>({});
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -389,6 +391,7 @@ export function App() {
     setScannedRepo(null);
     setScannedHistory(null);
     setCommitAnalysis(null);
+    setCommitAnalyses({});
     setAnalysisError(null);
     if (!scanPath.trim()) {
       setScanError("Enter a local folder path containing a .git directory.");
@@ -402,6 +405,18 @@ export function App() {
       ]);
       setScannedRepo(repoRec);
       setScannedHistory(historyRes);
+      const realBundle = buildBundleFromRealScan(repoRec, historyRes, {});
+      setBundle(realBundle);
+      if (realBundle.defects[0]) {
+        setSelectedDefectId(realBundle.defects[0].defectId);
+        setTxTestId(realBundle.defects[0].defectId);
+      }
+      if (realBundle.lifecycle[0]) {
+        setSelectedEventKey(
+          `${realBundle.lifecycle[0].eventType}-${realBundle.lifecycle[0].date ?? "unknown"}`
+        );
+      }
+      setSelectedCell(null);
     } catch (err) {
       setScanError(err instanceof Error ? err.message : "Failed to scan local repository.");
     } finally {
@@ -416,6 +431,11 @@ export function App() {
     try {
       const result = await analyzeLocalCommit(engineUrl, engineToken, scanPath, commitSha);
       setCommitAnalysis(result);
+      const nextAnalyses = { ...commitAnalyses, [result.commit_sha]: result };
+      setCommitAnalyses(nextAnalyses);
+      if (scannedRepo && scannedHistory) {
+        setBundle(buildBundleFromRealScan(scannedRepo, scannedHistory, nextAnalyses));
+      }
     } catch (err) {
       setAnalysisError(err instanceof Error ? err.message : "Failed to analyze commit.");
     } finally {
@@ -497,11 +517,13 @@ export function App() {
           )}
           {!showLanding && (
             <span className="topbar-status" data-testid="mode-badge">
-              {engineCaps
-                ? `Connected · Engine v${engineCaps.version}`
-                : bundle.sourceKind === "synthetic_demo"
-                  ? "Static mode · Synthetic demo"
-                  : "Static mode · Imported bundle"}
+              {scannedRepo
+                ? `Connected · ${scannedRepo.name} (${scannedHistory?.revisions.length ?? 0}${scannedHistory?.truncated ? "+" : ""} commits)`
+                : engineCaps
+                  ? `Connected · Engine v${engineCaps.version}`
+                  : bundle.sourceKind === "synthetic_demo"
+                    ? "Static mode · Synthetic demo"
+                    : "Static mode · Imported bundle"}
             </span>
           )}
           <button
@@ -1797,6 +1819,15 @@ export function App() {
                       >
                         {scanLoading ? "Scanning..." : "Scan local repository"}
                       </button>
+                      {scannedRepo && (
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => navigate("overview")}
+                        >
+                          Open {scannedRepo.name} in Observatory
+                        </button>
+                      )}
                     </div>
                     {scanError && <div className="error-banner">{scanError}</div>}
                     {scannedRepo && scannedHistory && (

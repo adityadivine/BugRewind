@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import { fetchEngineCapabilities } from "../lib/engineClient";
+import { buildBundleFromRealScan } from "../lib/realBundle";
 import {
   escapeHtml,
   exportDetectabilityCsv,
@@ -233,5 +234,87 @@ describe("BugRewind Workbench", () => {
       fetchEngineCapabilities("http://127.0.0.1:8765", "tok")
     ).rejects.toThrow(/localhost:5173/i);
     fetchSpy.mockRestore();
+  });
+
+  it("converts a real local scan into an honest InvestigationBundle with zero fabricated results", () => {
+    const real = buildBundleFromRealScan(
+      {
+        schema_version: "1.0.0",
+        repository_id: "repo-devtrack",
+        name: "DevTrack",
+        source_kind: "local",
+        origin_url: "https://github.com/adityadivine/DevTrack.git",
+        default_branch: "main",
+        head_commit: "09cf342c6b56ea4e7f17070d3225cb6d42ca5efb",
+        is_shallow: false,
+        acquisition_timestamp: "2026-12-29T13:00:00Z",
+      },
+      {
+        mode: "full",
+        ref: "HEAD",
+        max_commits: 50,
+        truncated: false,
+        scan_digest: "abc123def456",
+        revisions: [
+          {
+            sha: "70c493f600000000000000000000000000000000",
+            parents: ["5a4ffb1600000000000000000000000000000000"],
+            is_merge: false,
+            author_name: "Aditya",
+            author_email: "a@example.com",
+            author_timestamp: "2026-12-29T01:43:40+05:30",
+            committer_timestamp: "2026-12-29T01:43:40+05:30",
+            subject: "fix: exclude successful sign-ins from attempt budget",
+            body: "",
+            tags: [],
+          },
+        ],
+      },
+      {
+        "70c493f600000000000000000000000000000000": {
+          repository_id: "repo-devtrack",
+          repository_name: "DevTrack",
+          commit_sha: "70c493f600000000000000000000000000000000",
+          subject: "fix: exclude successful sign-ins from attempt budget",
+          author: "Aditya",
+          date: "2026-12-29T01:43:40+05:30",
+          changed_files: ["auth.ts", "auth.test.ts"],
+          production_files: ["auth.ts"],
+          test_files: ["auth.test.ts"],
+          introduction_candidates: [
+            {
+              candidate_id: "inc-1",
+              candidate_commit_sha: "ada2e47d00000000000000000000000000000000",
+              candidate_subject: "feat: limit authentication request rates",
+              candidate_date: "2026-12-29T01:33:10+05:30",
+              szz_variant: "conservative-blame-CMw",
+              blamed_line_count: 3,
+              blamed_files: ["auth.ts"],
+              epistemic_category: "STATIC_INFERENCE",
+              caveats: [],
+              is_verified_root_cause: false,
+            },
+          ],
+          discovered_tests: [
+            {
+              file_path: "auth.test.ts",
+              symbol_name: "excludes successful sign-ins",
+              framework: "vitest",
+              assertion_count: 2,
+              line_start: 10,
+            },
+          ],
+        },
+      }
+    );
+
+    expect(real.repository.name).toBe("DevTrack");
+    expect(real.defects).toHaveLength(1);
+    expect(real.defects[0].discoveryDate).toBeNull();
+    expect(real.defects[0].opportunityDays).toBeNull();
+    expect(real.defects[0].regressionTest).toBe("auth.test.ts::excludes successful sign-ins");
+    expect(real.matrix[0].cells["70c493f6"].status).toBe("UNTESTED");
+    expect(real.lifecycle.some((ev) => ev.eventType === "CANDIDATE_INTRODUCTION")).toBe(true);
+    expect(real.lifecycle.some((ev) => ev.eventType === "DISCOVERY" && ev.date === null)).toBe(true);
   });
 });
