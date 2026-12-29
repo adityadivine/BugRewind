@@ -237,6 +237,14 @@ const EPISTEMIC_CATEGORIES: Array<[string, string]> = [
 ];
 
 export function DocsView({ onNavigate }: DocsViewProps) {
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <>
       <div className="page-header">
@@ -290,27 +298,48 @@ export function DocsView({ onNavigate }: DocsViewProps) {
       <div className="docs-layout">
         <nav className="docs-toc" aria-label="Documentation sections">
           <div className="nav-group-label">Getting started</div>
-          <a className="docs-toc-link" href="#doc-modes">
+          <a
+            className="docs-toc-link"
+            href="#doc-modes"
+            onClick={(e) => scrollToSection(e, "doc-modes")}
+          >
             Static vs connected mode
           </a>
           <div className="nav-group-label" style={{ marginTop: "10px" }}>
             Features
           </div>
           {FEATURES.map((f) => (
-            <a key={f.id} className="docs-toc-link" href={`#doc-${f.id}`}>
+            <a
+              key={f.id}
+              className="docs-toc-link"
+              href={`#doc-${f.id}`}
+              onClick={(e) => scrollToSection(e, `doc-${f.id}`)}
+            >
               {f.title}
             </a>
           ))}
           <div className="nav-group-label" style={{ marginTop: "10px" }}>
             Reference
           </div>
-          <a className="docs-toc-link" href="#doc-outcomes">
+          <a
+            className="docs-toc-link"
+            href="#doc-outcomes"
+            onClick={(e) => scrollToSection(e, "doc-outcomes")}
+          >
             Outcome statuses
           </a>
-          <a className="docs-toc-link" href="#doc-epistemic">
+          <a
+            className="docs-toc-link"
+            href="#doc-epistemic"
+            onClick={(e) => scrollToSection(e, "doc-epistemic")}
+          >
             Epistemic categories
           </a>
-          <a className="docs-toc-link" href="#doc-cli">
+          <a
+            className="docs-toc-link"
+            href="#doc-cli"
+            onClick={(e) => scrollToSection(e, "doc-cli")}
+          >
             Local CLI reference
           </a>
         </nav>
