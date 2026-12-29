@@ -317,4 +317,133 @@ describe("BugRewind Workbench", () => {
     expect(real.lifecycle.some((ev) => ev.eventType === "CANDIDATE_INTRODUCTION")).toBe(true);
     expect(real.lifecycle.some((ev) => ev.eventType === "DISCOVERY" && ev.date === null)).toBe(true);
   });
+
+  it("connects, scans a repo, runs Analyze bug, and updates Defects and tests", async () => {
+    window.history.replaceState({ landing: false, tab: "settings", idx: 0 }, "", "#/settings");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/capabilities")) {
+        return new Response(
+          JSON.stringify({
+            engine_version: "0.1.0",
+            isolation_runtime: "docker",
+            isolation_available: true,
+            shell_endpoints: false,
+            local_only: true,
+            allowed_origins: ["http://localhost:5173"],
+            features: ["history_scan", "commit_analysis"],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/repositories/inspect")) {
+        return new Response(
+          JSON.stringify({
+            schema_version: "1.0.0",
+            repository_id: "repo-devtrack",
+            name: "DevTrack",
+            source_kind: "local",
+            origin_url: "https://github.com/adityadivine/DevTrack.git",
+            default_branch: "main",
+            head_commit: "70c493f600000000000000000000000000000000",
+            is_shallow: false,
+            acquisition_timestamp: "2026-12-29T13:00:00Z",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/history/scan")) {
+        return new Response(
+          JSON.stringify({
+            mode: "full",
+            ref: "HEAD",
+            max_commits: 50,
+            truncated: false,
+            scan_digest: "abc123def456",
+            revisions: [
+              {
+                sha: "70c493f600000000000000000000000000000000",
+                parents: ["5a4ffb1600000000000000000000000000000000"],
+                is_merge: false,
+                author_name: "Aditya",
+                author_email: "a@example.com",
+                author_timestamp: "2026-12-29T01:43:40+05:30",
+                committer_timestamp: "2026-12-29T01:43:40+05:30",
+                subject: "fix: exclude successful sign-ins from attempt budget",
+                body: "",
+                tags: [],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/commits/analyze")) {
+        return new Response(
+          JSON.stringify({
+            repository_id: "repo-devtrack",
+            repository_name: "DevTrack",
+            commit_sha: "70c493f600000000000000000000000000000000",
+            subject: "fix: exclude successful sign-ins from attempt budget",
+            author: "Aditya",
+            date: "2026-12-29T01:43:40+05:30",
+            changed_files: ["auth.ts", "auth.test.ts"],
+            production_files: ["auth.ts"],
+            test_files: ["auth.test.ts"],
+            introduction_candidates: [
+              {
+                candidate_id: "inc-1",
+                candidate_commit_sha: "ada2e47d00000000000000000000000000000000",
+                candidate_subject: "feat: limit authentication request rates",
+                candidate_date: "2026-12-29T01:33:10+05:30",
+                szz_variant: "conservative-blame-CMw",
+                blamed_line_count: 3,
+                blamed_files: ["auth.ts"],
+                epistemic_category: "STATIC_INFERENCE",
+                caveats: [],
+                is_verified_root_cause: false,
+              },
+            ],
+            discovered_tests: [
+              {
+                file_path: "auth.test.ts",
+                symbol_name: "excludes successful sign-ins",
+                framework: "vitest",
+                assertion_count: 2,
+                line_start: 10,
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Ephemeral bearer token"), {
+      target: { value: "tok-123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Connect local engine" }));
+
+    expect(await screen.findByText(/Scan a local Git repository/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Local repository path"), {
+      target: { value: "../DevTrack" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Scan local repository" }));
+
+    const analyzeBtn = await screen.findByRole("button", { name: "Analyze bug" });
+    fireEvent.click(analyzeBtn);
+
+    expect(await screen.findByRole("heading", { name: /Bug analysis:/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Re-analyze" })).toBeInTheDocument();
+    expect(screen.getByText(/1 SZZ · 1 test/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "View updated Defects and tests" }));
+    expect(screen.getByRole("heading", { name: "Defects and tests" })).toBeInTheDocument();
+    expect(screen.getAllByText("vitest").length).toBeGreaterThan(0);
+    expect(screen.getByText("auth.test.ts::excludes successful sign-ins")).toBeInTheDocument();
+
+    fetchSpy.mockRestore();
+  });
 });
