@@ -1,20 +1,13 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M27 — Final audit remediation & release readiness
-- **Branch**: `fix/m27-audit-remediation`
-- **Base `main` Commit**: `58962d2` (M25 squash commit)
-- **PR Status**: Ready to open PR #26
-- **CI Status on `main`**: All 3 checks passing (`Python Engine`, `Frontend Web`, `Contracts Validation`)
+- **Current Milestone**: M31 — Live GitHub Pages Playwright verification & final release readiness
+- **Branch**: `test/m31-playwright-pages-screenshots`
+- **Base `main` Commit**: `3d78f88` (M30 squash commit)
+- **Live Pages URL**: `https://adityadivine.github.io/BugRewind/` (verified live)
 - **Known Blockers**: None.
 
-## Complete Squash-Merged PR Ledger
-- `#1`–`#19`: M00–M17, M19–M20 (Core deterministic engine, isolation, 20 schemas, SQLite, FastAPI SSE, React workbench, Ollama/FTS5 RAG)
-- `#20` (`a278d35`): M26 independent audit snapshot
-- `#21` (`405034e`): M18 connected engine client, Transplantation Lab UI, Cross-Repo, safe CSV/MD/HTML exports
-- `#22` (`f1f2ef1`): M21–M22 real `langchain-core` chain & `langgraph` `StateGraph` workflow
-- `#23` (`3d01ce6`): M23 grounded AI Assistant frontend workspace
-- `#24` (`d103f1f`): M24 reproducible synthetic evaluation harness (`SYNTHETIC_FIXTURE_ONLY`)
-- `#25` (`58962d2`): M25 GitHub Pages workflow & honest README roadmap
-
-## Exact Next Action
-Commit/push M27, open PR #26, verify exact-head CI, squash merge, and sync `main`.
+## Completed Deferred Enhancements
+- **M28 (`147e653`, PR #27)**: Hybrid FTS5 + vector RRF retrieval, explicit nonsemantic `HashEmbeddingProvider`, lazy `OptionalSentenceTransformerProvider` (`local_files_only=True`), dimension/model checks, strict temporal cutoff.
+- **M29 (`73a167c`, PR #28)**: Dedicated `Live Docker Isolation` CI job executing real hardened `python:3.12-slim` containers (caught and fixed real Linux `tmp_path` non-root UID `65534` permission issue!).
+- **M30 (`3d78f88`, PR #29)**: Read-only real-repository benchmark (`benchmarks/run_real_repo_eval.py`) executed on BugRewind's own 30-commit history (`benchmarks/results/bugrewind-self-eval.json`).
+- **M31**: Live browser verification of `https://adityadivine.github.io/BugRewind/` across `1440x900`, `1280x720`, `768x1024`, and `390x844` (zero console errors, zero page overflow) + reproducible `scripts/verify_pages_playwright.mjs`.

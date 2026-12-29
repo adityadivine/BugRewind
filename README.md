@@ -281,7 +281,7 @@ Local inference through Ollama will eliminate the requirement for paid AI APIs.
 - [x] Synthetic research evaluation harness (`M24`, PR #24) — real-repo evaluation pending
 - [x] GitHub Pages workflow & production hardening (`M25`)
 - [x] Comprehensive independent audit snapshot (`M26`, PR #20)
-- [ ] Real-repository benchmarks, FAISS embeddings, Playwright screenshots & final v1.0 release (`M27`)
+- [x] Real-repository read-only benchmark (`M30`, PR #29), optional hybrid RRF/embeddings (`M28`, PR #27), live Docker isolation CI (`M29`, PR #28), and live GitHub Pages browser verification (`M31`)
 
 ## Development Workflow
 
