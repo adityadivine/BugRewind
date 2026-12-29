@@ -30,17 +30,14 @@ export function rail(t: number) {
         {actor(225, 424, t, t < 14.86 ? "read" : "front", true, 1.23)}
         {l("M86 97h226M86 55h226", A, 1.8)}
         {note(201, 85, "SUSPECT  #42", 25, K, 0, true)}
-        {bug(535, 423, t, 3.1, "sign")}
-        {t > 14.47 && (
-          <g transform={tr(515, 356 - 81 * (1 - ease((t - 14.48) * 5)), 1, 4)}>
-            {l(
-              "M-67 -16H67L63 -4Q53 32 14 16L4 -6H-6L-15 14Q-57 32 -63 -6Z",
-              K,
-              4,
-              K,
-            )}
-            {l("M-49 6l12 -13M-40 7l12 -13M25 7l11 -13M34 7l11 -13", W, 3)}
-          </g>
+        {bug(
+          535,
+          423,
+          t,
+          3.1,
+          "sign",
+          -1,
+          t > 14.47 ? ease((t - 14.48) * 5) : undefined,
         )}
         {note(214, 487, "Exhibit B", 28, B)}
       </>

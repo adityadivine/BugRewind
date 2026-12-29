@@ -1,6 +1,6 @@
 import React from "react";
 export const K = "#171717",
-  R = "#C53D36",
+  R = "#D00824",
   B = "#3466A8",
   G = "#36834D",
   A = "#737373",
@@ -62,6 +62,7 @@ export function bug(
   s = 1,
   guise = "",
   look = -1,
+  shadesDrop?: number,
 ) {
   const k = Math.floor(t * 12),
     b = [0, 1, 0, -1][Math.abs(k) % 4];
@@ -105,6 +106,18 @@ export function bug(
             {dot(a + look * 2, -21, 2.6)}
           </g>
         ))}
+        {/* The bridge follows the midpoint of the eyes in head coordinates. */}
+        {shadesDrop !== undefined && (
+          <g transform={tr(-5, -21 - 26 * (1 - shadesDrop), 1, 2)}>
+            {line(
+              "M-20 -5 L20 -5 L18 -1 Q15 10 4 5 L1 -2 H-1 L-4 5 Q-16 10 -18 -1Z",
+              K,
+              1.5,
+              K,
+            )}
+            {line("M-15 2l4 -4M-12 3l4 -4M7 2l4 -4M10 3l4 -4", W, 1)}
+          </g>
+        )}
         {guise === "moustache" &&
           line(
             "M-6 -13 Q-17 -17 -25 -8 L-31 -11 Q-24 2 -6 -7 Q12 2 20 -11 L13 -8 Q4 -17 -6 -13",

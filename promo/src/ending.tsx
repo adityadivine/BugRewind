@@ -1,3 +1,4 @@
+import { lettering } from "./lettering";
 import { paperStorm } from "./stunts";
 import React from "react";
 import { actor } from "./cast";
@@ -62,7 +63,7 @@ export function paperwork(t: number) {
     </>
   );
 }
-export function title(t: number) {
+export function title(t: number, time: number) {
   const escape = ease((t - 29.74) * 3);
   const fall = clamp((t - 29.07) * 2.6);
   const awake = ease((t - 29.65) * 6);
@@ -73,18 +74,7 @@ export function title(t: number) {
     p = ease((u - 2.02) * 2.5);
   return (
     <>
-      {note(480, 139, "BUGREWIND", 104, K, -2, true)}
-      {l("M180 163Q431 138 761 150", K, 5, "none", u * 4)}
-      {note(480, 216, "An MIT-licensed software project", 34, K)}
-      {note(
-        480,
-        282,
-        "Rewind history. Rediscover bugs. Rethink detection.",
-        29,
-        A,
-      )}
-      {note(480, 357, "Developed by ADITYA RAJ", 33, K, 0, true)}
-      {note(480, 406, "github.com/adityadivine/BugRewind", 22, B)}
+      {lettering(time - 29.6)}
       {bug(
         692 + 209 * ease(u * 0.54) - 252 * p,
         504 + escape * 140,

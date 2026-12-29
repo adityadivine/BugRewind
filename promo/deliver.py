@@ -1,5 +1,6 @@
 """Render final HD cuts from Remotion exposures and the mixed score."""
 
+import itertools
 import subprocess
 
 import imageio_ffmpeg as video
@@ -48,6 +49,29 @@ def mux(name, audio, duration, filters="fps=30"):
     )
 
 
+def check_shades(path):
+    # Once the sunglasses land, their brow and the left antenna must have
+    # identical vertical travel. Measure decoded pixels, not rig coordinates.
+    frames = video.read_frames(
+        path,
+        pix_fmt="rgb24",
+        output_params=[
+            "-vf",
+            "trim=start_frame=472:end_frame=492,setpts=PTS-STARTPTS,crop=420:330:850:550",
+        ],
+    )
+    next(frames)
+    positions = []
+    for frame in frames:
+        rgb = np.frombuffer(frame, dtype=np.uint8).reshape(330, 420, 3)
+        red = (rgb[:110, :90, 0] > 145) & (rgb[:110, :90, 1] < 100)
+        black = np.max(rgb[90:220, 110:235], axis=2) < 65
+        positions.append((np.where(red)[0].min(), np.where(black)[0].min()))
+    antenna, glasses = np.asarray(positions).T
+    assert len(positions) == 20 and np.ptp(antenna) >= 10, path
+    assert np.ptp(antenna - glasses) <= 2, (path, positions)
+
+
 mux("BugRewind", "score", 34)
 mux("Hammer", "opening", 8)
 # Select exact frames on the doubled 30fps timeline.
@@ -68,6 +92,8 @@ for name, duration in [
     ("Hammer", 8),
 ]:
     path = "out/" + name + ".mp4"
+    if duration == 34:
+        check_shades(path)
     frames = video.read_frames(
         path, pix_fmt="rgb24", output_params=["-vf", "scale=160:90"]
     )
@@ -75,13 +101,33 @@ for name, duration in [
     assert meta["source_size"] == (1920, 1080) and meta["fps"] == 30, meta
     assert bool(meta.get("audio_codec")) == (name != "Silent"), meta
     red = []
+    spray = []
+    title_ink = []
+    address_ink = []
     for i, buf in enumerate(frames):
         rgb = np.frombuffer(buf, dtype=np.uint8).reshape(-1, 3)
+        if duration >= 15 and i >= duration * 30 - 132:
+            picture = rgb.reshape(90, 160, 3)
+            title_ink.append(np.count_nonzero(picture[6:25, 25:135, 0] < 110))
+            address_ink.append(np.count_nonzero(picture[66:72, 48:112, 0] < 205))
+        if name == "BugRewind" and i == 0:
+            # The bug's solid fill is crimson, not the earlier orange-red.
+            body = rgb[(rgb[:, 0] > 160) & (rgb[:, 1] < 85) & (rgb[:, 2] < 90)]
+            assert len(body) > 100 and np.median(body[:, 1]) < 30
+        if name == "BugRewind" and 164 <= i < 176:
+            spray.append((rgb[:, 0] > 150) & (rgb[:, 1] < 90))
         if i >= 8:
             assert rgb.min() < 150, (name, i)
         if ((rgb[:, 0] > 160) & (rgb[:, 1] < 100)).mean() > 0.45:
             red.append(i)
+    if name == "BugRewind":
+        # Motion must continue between paired character exposures.
+        assert all(np.count_nonzero(a != b) > 2 for a, b in itertools.pairwise(spray))
     assert i + 1 == duration * 30, (name, i)
+    if title_ink:
+        # All three edits start with a blank page, trace the title and hold the URL.
+        assert title_ink[0] < title_ink[14] < title_ink[30], name
+        assert address_ink[45] < address_ink[58] < min(address_ink[-60:]), name
     assert len(red) == 4 and red[-1] - red[0] == 3, (name, red)
     print(name, i + 1, "frames, impact at", red[0])
     if name != "Silent":

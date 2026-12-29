@@ -73,6 +73,9 @@ for hit, duration in [
         [1, 0.67, 0.67, 1],
     )
     mix *= curve[:, None]
+# Keep Foley on the picture clock, independent of musical edits.
+score = mix
+mix = np.zeros_like(score)
 effect(0, 6, 3.45, 3.96, 0.42, 1.07, (-0.3, -0.3))
 effect(0.4, 8, 4.74, 5.64, 0.61, 1.4)
 effect(0.56, 2, 0, 1.14, 0.45, 1.4)
@@ -157,18 +160,41 @@ cue(27, 22.6, 23.7, 0.4)
 cue(29.04, 14.3, 15.23, 0.42, -1)
 cue(14.65, 9.8, 10.0, 0.48)
 cue(19.51, 22.6, 23.74, 0.39)
-# Give the watch and the demo a beat each. Use the original percussion
-# break under both extensions, then leave room for the moustache solo.
+# Preserve both picture extensions and the final pause for the moustache.
 mix = np.concatenate(
     [
         trim(mix, 0, 8.3),
-        trim(music, 16.2, 17.2) * 0.56,
+        np.zeros((rate, 2)),
         trim(mix, 8.3, 21.6),
-        trim(music, 16.3, 17.9) * 0.56,
+        np.zeros((round(1.6 * rate), 2)),
         trim(mix, 21.6, 30),
         np.zeros((round(1.4 * rate), 2)),
     ]
 )
+
+# The percussion ostinato repeats every four beats at 168 BPM.
+# Blend aligned beats under the cart's aftermath, before the demo begins.
+bar = round(rate * 4 * 60 / 168)
+join = round(rate * 20.45)
+span = round(rate * 0.24)
+fade = np.sin(np.linspace(0, np.pi / 2, span)[:, None]) ** 2
+blend = (
+    score[join : join + span] * (1 - fade)
+    + score[join - bar : join - bar + span] * fade
+)
+bed = np.concatenate(
+    [
+        trim(score, 0, 8.3),
+        trim(music, 16.2, 17.2) * 0.56,
+        score[round(8.3 * rate) : join],
+        blend,
+        score[join - bar + span :],
+    ]
+)
+# No music edits during the UI shot. Leave the extra 171 ms for the final gag.
+demo = 22 * rate
+assert np.array_equal(bed[demo : 26 * rate], score[demo - rate - bar : 25 * rate - bar])
+mix[: len(bed)] += bed
 effect(7.34, 8, 4.12, 4.71, 0.29, 1.34, (0.8, 0.25))
 effect(8.03, 1.5, 0.1, 0.92, 0.28, 1.85)
 for j in range(6):
@@ -176,6 +202,12 @@ for j in range(6):
 cue(23.46, 11.86, 12.08, 0.36)
 cue(24.75, 7.53, 7.77, 0.39)
 cue(25.91, 22.59, 23.69, 0.25)
+# Nib strokes, rewind, rubber stamp and the address being keyed in.
+effect(29.61, 5, 0.82, 1.98, 0.13, 1.25, (-0.53, 0.49))
+effect(30.5, 1.5, 0.22, 0.98, 0.18, 2.36, (0.46, -0.45))
+cue(31.105, 3.17, 3.55, 0.58)
+cue(31.11, 20.57, 20.93, 0.31)
+cue(31.35, 0.14, 0.73, 0.17)
 cue(31.66, 7.53, 7.76, 0.34)
 effect(32.16, 2, 0, 1.2, 0.26, 1.96, (0.62, 0.62))
 for i in range(6):

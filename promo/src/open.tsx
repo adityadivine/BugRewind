@@ -26,7 +26,7 @@ export function desk() {
     </>
   );
 }
-export function opening(t: number) {
+export function opening(t: number, time: number) {
   if (t >= 3.07 && t < 4.8) return duel(t);
   if (t < 2) return escape(t);
   const leave = t > 6.89,
@@ -55,7 +55,7 @@ export function opening(t: number) {
   return (
     <>
       {l("M88 441Q386 438 843 441", K, 2.6, "none", (t - 0.2) * 1.5)}
-      {t > 0.43 && note(158, 105, "Tuesday.", 44, K, -7, true)}
+      {t > 0.43 && note(158, 105, "Friday.", 44, K, -7, true)}
       {t > 1.17 && desk()}
       {actor(
         x,
@@ -82,7 +82,6 @@ export function opening(t: number) {
           t < 2.83 ? 1 : -1,
         )}
       {t >= 3.83 && t < 4.62 && note(464, 176, "...", 43, A)}
-      {hit && l("M564 307q18 -6 31 0t31 -2m-40 0l-10 -7m34 6l11 -9", R, 3)}
       {hammer && (
         <g transform={tr(396, 245, 1, lift)}>
           {l("M-6 -7L216 -10 216 10 -6 7Z", K, 4, W)}
@@ -102,8 +101,8 @@ export function opening(t: number) {
           K,
           3,
         )}
-      {hit && splat(t)}
-      {t > 5.86 && ghost(t)}
+      {hit && splat(time)}
+      {t > 5.93 && ghost(t - 0.08)}
       {t > 5.88 && tick(606, 249, (t - 5.88) * 6)}
       {t > 6.15 && note(615, 144, "Problem solved.", 39, K, -4, true)}
     </>
