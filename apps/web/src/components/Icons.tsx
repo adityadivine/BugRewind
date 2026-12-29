@@ -6,9 +6,15 @@ interface IconProps {
 export function BrandIcon({ size = 18 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M4.5 3.5V12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path
-        d="M11.5 3.5L6.5 8L11.5 12.5"
+        d="M8.2 3.5L3.7 8L8.2 12.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.5 3.5L8 8L12.5 12.5"
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
