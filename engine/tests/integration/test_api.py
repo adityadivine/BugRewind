@@ -40,3 +40,39 @@ def test_api_enforces_auth_host_origin_and_streams_sse() -> None:
     cancelled = client.post("/jobs/job-1/cancel", headers=headers)
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "CANCELLED"
+
+
+def test_api_allows_cors_preflight_only_for_allowed_origins() -> None:
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+
+    preflight = client.options(
+        "/capabilities",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Authorization",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+    allowed_get = client.get(
+        "/capabilities",
+        headers={
+            "Authorization": "Bearer secret-ephemeral-token",
+            "Origin": "http://localhost:5173",
+        },
+    )
+    assert allowed_get.status_code == 200
+    assert allowed_get.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+    blocked_get = client.get(
+        "/capabilities",
+        headers={
+            "Authorization": "Bearer secret-ephemeral-token",
+            "Origin": "https://evil.example.com",
+        },
+    )
+    assert blocked_get.status_code == 403
+    assert "access-control-allow-origin" not in blocked_get.headers
