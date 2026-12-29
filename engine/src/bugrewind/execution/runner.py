@@ -6,6 +6,7 @@ import io
 import subprocess
 import tarfile
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 from bugrewind.contracts import content_digest
@@ -205,4 +206,98 @@ def run_transplanted_experiment(
         "output_excerpt": excerpt,
         "epistemic_category": "EXPERIMENTAL_FINDING",
         "notes": notes,
+    }
+
+
+def _get_commit_date(repo_path: Path, rev: str) -> str | None:
+    """Return ISO-8601 author date for a revision without modifying the repo."""
+    res = run_git(repo_path, ["show", "-s", "--format=%aI", rev], check=False)
+    if res.returncode != 0:
+        return None
+    line = res.stdout.strip().splitlines()
+    return line[0].strip() if line else None
+
+
+def _compute_span_days(earliest_iso: str | None, fix_iso: str | None) -> int | None:
+    """Return non-negative whole days between earliest failing date and fix date."""
+    if not earliest_iso or not fix_iso:
+        return None
+    try:
+        earliest_dt = datetime.fromisoformat(earliest_iso.replace("Z", "+00:00"))
+        fix_dt = datetime.fromisoformat(fix_iso.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    delta = (fix_dt - earliest_dt).days
+    return max(0, delta)
+
+
+def sweep_transplanted_experiment(
+    repo_path: Path,
+    *,
+    repository_id: str,
+    defect_id: str,
+    test_file_path: str,
+    source_revision: str,
+    target_revisions: list[str],
+    adaptation_mode: AdaptationMode = "EXACT",
+    human_approved: bool = False,
+    approved_by: str = "local-user",
+) -> dict[str, object]:
+    """Run a transplanted test across multiple revisions to localize detectability span."""
+    if not human_approved:
+        raise ApprovalError("Explicit human approval is required before executing untrusted code.")
+    if not target_revisions:
+        raise ValueError("At least one target revision is required for a sweep.")
+    if len(target_revisions) > 15:
+        raise ValueError("Revision sweep is bounded to at most 15 revisions per run.")
+
+    safe_src = validate_git_ref(source_revision)
+    fix_date = _get_commit_date(repo_path, safe_src)
+
+    results: list[dict[str, object]] = []
+    earliest_failing_rev: str | None = None
+    earliest_failing_date: str | None = None
+
+    for raw_rev in target_revisions:
+        safe_dst = validate_git_ref(raw_rev)
+        rev_date = _get_commit_date(repo_path, safe_dst)
+        run_res = run_transplanted_experiment(
+            repo_path,
+            repository_id=repository_id,
+            defect_id=defect_id,
+            test_file_path=test_file_path,
+            source_revision=safe_src,
+            target_revision=safe_dst,
+            adaptation_mode=adaptation_mode,
+            human_approved=True,
+            approved_by=approved_by,
+        )
+        run_res["revision_date"] = rev_date
+        results.append(run_res)
+
+        if earliest_failing_rev is None and run_res["outcome"] == "ASSERTION_FAILURE":
+            earliest_failing_rev = safe_dst
+            earliest_failing_date = rev_date
+
+    observed_span_days = _compute_span_days(earliest_failing_date, fix_date)
+    caveat = (
+        "Observed detectability span measures elapsed days between the earliest failing "
+        "tested revision and the fix commit. It is not proof of when a human first "
+        "discovered the bug or when the test could historically have been conceived."
+    )
+
+    return {
+        "status": "SWEEP_COMPLETED",
+        "repository_id": repository_id,
+        "defect_id": defect_id,
+        "test_file_path": _validate_relative_repo_path(test_file_path),
+        "source_revision": safe_src,
+        "fix_date": fix_date,
+        "earliest_failing_revision": earliest_failing_rev,
+        "earliest_failing_date": earliest_failing_date,
+        "observed_span_days": observed_span_days,
+        "tested_count": len(results),
+        "results": results,
+        "epistemic_category": "EXPERIMENTAL_FINDING",
+        "caveat": caveat,
     }

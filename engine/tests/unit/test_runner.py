@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from bugrewind.api import create_app
 from bugrewind.execution.runner import (
     _classify_combined_output,
+    _compute_span_days,
     _select_runner_command,
     _validate_relative_repo_path,
 )
@@ -69,3 +70,46 @@ def test_api_experiments_run_enforces_auth_and_human_approval(tmp_path: object) 
     res = client.post("/experiments/run", headers=headers, json=payload)
     assert res.status_code == 400
     assert "approval" in res.json()["detail"].lower()
+
+
+def test_compute_span_days_handles_valid_and_missing_dates() -> None:
+    assert _compute_span_days("2026-01-01T00:00:00Z", "2026-01-15T00:00:00Z") == 14
+    assert _compute_span_days("2026-01-15T00:00:00Z", "2026-01-10T00:00:00Z") == 0
+    assert _compute_span_days(None, "2026-01-15T00:00:00Z") is None
+    assert _compute_span_days("2026-01-01T00:00:00Z", None) is None
+    assert _compute_span_days("invalid", "2026-01-15T00:00:00Z") is None
+
+
+def test_api_experiments_sweep_enforces_approval_and_bounds(tmp_path: object) -> None:
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    base = {
+        "path": str(tmp_path),
+        "repository_id": "repo-1",
+        "defect_id": "bug-1",
+        "test_file_path": "tests/test_a.py",
+        "source_revision": "abcdef12",
+        "target_revisions": ["11111111", "22222222"],
+        "adaptation_mode": "EXACT",
+        "human_approved": False,
+    }
+
+    assert client.post("/experiments/sweep", json=base).status_code == 401
+    assert client.post("/experiments/sweep", headers=headers, json=base).status_code == 400
+
+    empty_res = client.post(
+        "/experiments/sweep",
+        headers=headers,
+        json={**base, "human_approved": True, "target_revisions": []},
+    )
+    assert empty_res.status_code == 400
+
+    too_many = [f"{i:08x}" for i in range(16)]
+    bound_res = client.post(
+        "/experiments/sweep",
+        headers=headers,
+        json={**base, "human_approved": True, "target_revisions": too_many},
+    )
+    assert bound_res.status_code == 400

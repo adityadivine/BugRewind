@@ -27,10 +27,12 @@ import {
   inspectLocalRepository,
   runTransplantedExperiment,
   scanLocalHistory,
+  sweepTransplantedExperiment,
   type CommitAnalysisResult,
   type EngineCapabilities,
   type ExperimentPlanResult,
   type ExperimentRunResult,
+  type ExperimentSweepResult,
   type HistoryScanResult,
   type RepositoryRecord,
 } from "../lib/engineClient";
@@ -240,6 +242,8 @@ export function App() {
   const [txRunResult, setTxRunResult] = useState<ExperimentRunResult | null>(null);
   const [txRunError, setTxRunError] = useState<string | null>(null);
   const [txRunLoading, setTxRunLoading] = useState<boolean>(false);
+  const [txSweepResult, setTxSweepResult] = useState<ExperimentSweepResult | null>(null);
+  const [txSweepLoading, setTxSweepLoading] = useState<boolean>(false);
 
   // Connected local engine state (token strictly in memory, never persisted)
   const [engineUrl, setEngineUrl] = useState<string>("http://127.0.0.1:8765");
@@ -626,6 +630,83 @@ export function App() {
       setTxRunError(err instanceof Error ? err.message : "Failed to run container experiment.");
     } finally {
       setTxRunLoading(false);
+    }
+  };
+
+  const handleSweepExperiment = async () => {
+    if (!txDefect || !humanApproved || !engineCaps?.isolation_ready || !txTestFilePath) return;
+    setTxRunError(null);
+    setTxSweepResult(null);
+    setTxRunResult(null);
+    setTxSweepLoading(true);
+    try {
+      const sweep = await sweepTransplantedExperiment(engineUrl, engineToken, {
+        path: scanPath,
+        repository_id: bundle.repository_id,
+        defect_id: txDefect.defectId,
+        test_file_path: txTestFilePath,
+        source_revision: txDefect.issueRef,
+        target_revisions: bundle.repository.sampledRevisions,
+        adaptation_mode: txMode,
+        human_approved: true,
+      });
+      setTxSweepResult(sweep);
+
+      setBundle((prev) => {
+        const nextMatrix = prev.matrix.map((row) => {
+          if (row.defectId !== txDefect.defectId) return row;
+          const nextCells = { ...row.cells };
+          for (const item of sweep.results) {
+            nextCells[item.target_revision] = {
+              status: mapOutcomeToCellStatus(item.outcome),
+              evidenceId: item.plan_id,
+              note: `Sweep (${item.runtime} / ${item.container_image}): ${item.outcome} (exit ${item.exit_code ?? "timeout"}). Digest ${item.raw_output_digest.slice(0, 12)}.`,
+            };
+          }
+          return { ...row, cells: nextCells };
+        });
+
+        const nextDefects = prev.defects.map((d) =>
+          d.defectId === txDefect.defectId
+            ? {
+                ...d,
+                earliestObservedRev: sweep.earliest_failing_revision,
+                opportunityDays: sweep.observed_span_days,
+              }
+            : d
+        );
+
+        const nextLifecycle = sweep.earliest_failing_revision
+          ? [
+              ...prev.lifecycle.filter(
+                (ev) =>
+                  !(
+                    ev.eventType === "OBSERVED_DETECTABILITY" &&
+                    ev.label.includes(txDefect.issueRef)
+                  )
+              ),
+              {
+                eventType: "OBSERVED_DETECTABILITY",
+                date: sweep.earliest_failing_date
+                  ? sweep.earliest_failing_date.slice(0, 10)
+                  : null,
+                label: `Earliest failing revision ${sweep.earliest_failing_revision} for ${txDefect.issueRef} (${sweep.observed_span_days ?? "unknown"} day span to fix)`,
+                epistemicCategory: "EXPERIMENTAL_FINDING" as const,
+              },
+            ]
+          : prev.lifecycle;
+
+        return {
+          ...prev,
+          matrix: nextMatrix,
+          defects: nextDefects,
+          lifecycle: nextLifecycle,
+        };
+      });
+    } catch (err) {
+      setTxRunError(err instanceof Error ? err.message : "Failed to sweep revisions.");
+    } finally {
+      setTxSweepLoading(false);
     }
   };
   const inspectedDefect: DefectSummary | undefined =
@@ -1733,6 +1814,7 @@ export function App() {
                         if (!e.target.checked) {
                           setTxPlan(null);
                           setTxRunResult(null);
+                          setTxSweepResult(null);
                           setTxRunError(null);
                         }
                       }}
@@ -1756,14 +1838,36 @@ export function App() {
                           : "Preview immutable plan digest"}
                     </button>
                     {engineCaps && scannedRepo && txTestFilePath && (
-                      <button
-                        type="button"
-                        className="btn"
-                        disabled={!humanApproved || !engineCaps.isolation_ready || txRunLoading}
-                        onClick={handleRunExperiment}
-                      >
-                        {txRunLoading ? "Running in Docker..." : "Run in isolated Docker"}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="btn"
+                          disabled={
+                            !humanApproved ||
+                            !engineCaps.isolation_ready ||
+                            txRunLoading ||
+                            txSweepLoading
+                          }
+                          onClick={handleRunExperiment}
+                        >
+                          {txRunLoading ? "Running in Docker..." : "Run in isolated Docker"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          disabled={
+                            !humanApproved ||
+                            !engineCaps.isolation_ready ||
+                            txRunLoading ||
+                            txSweepLoading
+                          }
+                          onClick={handleSweepExperiment}
+                        >
+                          {txSweepLoading
+                            ? `Sweeping ${bundle.repository.sampledRevisions.length} revisions...`
+                            : `Sweep all ${bundle.repository.sampledRevisions.length} revisions in Docker`}
+                        </button>
+                      </>
                     )}
                   </div>
                   {engineCaps && scannedRepo && !txTestFilePath && (
@@ -1775,6 +1879,88 @@ export function App() {
                   )}
                   {txPlanError && <div className="error-banner">{txPlanError}</div>}
                   {txRunError && <div className="error-banner">{txRunError}</div>}
+                  {txSweepResult && (
+                    <div
+                      className="info-box"
+                      style={{ marginTop: "16px", background: "var(--workspace-bg)" }}
+                    >
+                      <div className="section-header" style={{ marginBottom: "8px" }}>
+                        <h3 className="detail-heading">
+                          Revision sweep complete ({txSweepResult.tested_count} tested)
+                        </h3>
+                        <span className="epistemic-tag">{txSweepResult.epistemic_category}</span>
+                      </div>
+                      <dl className="summary-strip" style={{ marginBottom: "12px" }}>
+                        <div className="summary-item">
+                          <dt>Earliest failing commit</dt>
+                          <dd>
+                            <code>{txSweepResult.earliest_failing_revision ?? "None observed"}</code>
+                          </dd>
+                        </div>
+                        <div className="summary-item">
+                          <dt>Observed detectability span</dt>
+                          <dd>
+                            <strong>
+                              {txSweepResult.observed_span_days !== null
+                                ? `${txSweepResult.observed_span_days} day${txSweepResult.observed_span_days === 1 ? "" : "s"}`
+                                : "Unknown (no failing commit)"}
+                            </strong>
+                          </dd>
+                        </div>
+                        <div className="summary-item">
+                          <dt>Fix date</dt>
+                          <dd>
+                            {txSweepResult.fix_date
+                              ? txSweepResult.fix_date.slice(0, 10)
+                              : "UNKNOWN"}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="data-grid-wrap" style={{ marginBottom: "10px" }}>
+                        <table className="data-grid">
+                          <thead>
+                            <tr>
+                              <th>Revision</th>
+                              <th>Date</th>
+                              <th>Outcome</th>
+                              <th>Exit code</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {txSweepResult.results.map((r) => (
+                              <tr key={r.target_revision}>
+                                <td>
+                                  <code>{r.target_revision}</code>
+                                </td>
+                                <td>{r.revision_date ? r.revision_date.slice(0, 10) : "UNKNOWN"}</td>
+                                <td>
+                                  <code>{r.outcome}</code>
+                                </td>
+                                <td>{r.exit_code ?? "timeout"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="field-hint">{txSweepResult.caveat}</p>
+                      <div className="btn-row" style={{ marginTop: "10px" }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigate("matrix")}
+                        >
+                          View updated Detectability matrix
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => navigate("debt")}
+                        >
+                          View Detection debt
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {txRunResult && (
                     <div className="info-box" style={{ marginTop: "16px", background: "var(--workspace-bg)" }}>
                       <div className="section-header" style={{ marginBottom: "8px" }}>
