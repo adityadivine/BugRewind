@@ -181,3 +181,41 @@ export async function analyzeLocalCommit(
     body: JSON.stringify({ path: repoPath.trim(), commit_sha: commitSha }),
   });
 }
+
+export interface ExperimentPlanResult {
+  status: string;
+  plan_digest: string;
+  isolation_runtime: string | null;
+  isolation_ready: boolean;
+  spec: {
+    repository_id: string;
+    defect_id: string;
+    test_label: string;
+    target_revision: string;
+    adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    network_policy: string;
+    root_filesystem: string;
+    container_user: string;
+    human_approved: boolean;
+  };
+  command_preview: string[];
+  epistemic_note: string;
+}
+
+export async function createExperimentPlan(
+  baseUrl: string,
+  bearerToken: string,
+  payload: {
+    repository_id: string;
+    defect_id: string;
+    test_label: string;
+    target_revision: string;
+    adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    human_approved: boolean;
+  }
+): Promise<ExperimentPlanResult> {
+  return engineFetch<ExperimentPlanResult>(baseUrl, bearerToken, "/experiments/plan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

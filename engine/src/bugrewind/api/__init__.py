@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
+import json
 import secrets
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,7 +18,11 @@ from bugrewind import __tagline__, __version__
 from bugrewind.git import GitCommandError, run_git, validate_git_ref
 from bugrewind.history import TraversalMode, scan_history
 from bugrewind.introduction import find_introduction_candidates
-from bugrewind.isolation import detect_container_runtime
+from bugrewind.isolation import (
+    ResourceLimits,
+    build_hardened_container_command,
+    detect_container_runtime,
+)
 from bugrewind.jobs import JobManager
 from bugrewind.repositories import inspect_local_repository
 from bugrewind.tests import extract_test_units, is_test_file_path
@@ -50,6 +56,17 @@ class AnalyzeCommitRequest(BaseModel):
 
     path: str
     commit_sha: str
+
+
+class CreateExperimentPlanRequest(BaseModel):
+    """Request body for building an immutable, digest-verified experiment plan."""
+
+    repository_id: str
+    defect_id: str
+    test_label: str
+    target_revision: str
+    adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
+    human_approved: bool = False
 
 
 def generate_ephemeral_token() -> str:
@@ -205,6 +222,50 @@ def create_app(
             "test_files": test_files,
             "introduction_candidates": candidates,
             "discovered_tests": discovered_tests,
+        }
+
+    @app.post("/experiments/plan", dependencies=[Depends(require_auth)])
+    def create_experiment_plan(body: CreateExperimentPlanRequest) -> dict[str, Any]:
+        if not body.human_approved:
+            raise HTTPException(
+                status_code=400,
+                detail="Explicit human approval is required before creating an experiment plan.",
+            )
+        safe_rev = validate_git_ref(body.target_revision)
+        runtime = detect_container_runtime()
+        canonical_spec = {
+            "repository_id": body.repository_id,
+            "defect_id": body.defect_id,
+            "test_label": body.test_label,
+            "target_revision": safe_rev,
+            "adaptation_mode": body.adaptation_mode,
+            "network_policy": "none",
+            "root_filesystem": "read-only",
+            "container_user": "65534:65534",
+            "human_approved": True,
+        }
+        digest = hashlib.sha256(
+            json.dumps(canonical_spec, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        effective_runtime = runtime or "docker"
+        command_preview = build_hardened_container_command(
+            effective_runtime,
+            image="python:3.12-slim",
+            workspace_dir=Path("/workspace-export"),
+            command=["pytest", "-q"],
+            limits=ResourceLimits(),
+        )
+        return {
+            "status": "PLANNED_AWAITING_CONTAINER_RUN",
+            "plan_digest": digest,
+            "isolation_runtime": runtime,
+            "isolation_ready": runtime is not None,
+            "spec": canonical_spec,
+            "command_preview": command_preview,
+            "epistemic_note": (
+                "Immutable plan created with human approval. No untrusted repository code "
+                "was executed and no PASS/FAIL outcome has been fabricated."
+            ),
         }
 
     @app.get("/jobs", dependencies=[Depends(require_auth)])

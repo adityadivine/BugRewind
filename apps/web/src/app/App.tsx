@@ -22,11 +22,13 @@ import { DocsView } from "../features/docs/DocsView";
 import { LandingPage } from "../features/landing/LandingPage";
 import {
   analyzeLocalCommit,
+  createExperimentPlan,
   fetchEngineCapabilities,
   inspectLocalRepository,
   scanLocalHistory,
   type CommitAnalysisResult,
   type EngineCapabilities,
+  type ExperimentPlanResult,
   type HistoryScanResult,
   type RepositoryRecord,
 } from "../lib/engineClient";
@@ -230,6 +232,9 @@ export function App() {
     "EXACT"
   );
   const [humanApproved, setHumanApproved] = useState<boolean>(false);
+  const [txPlan, setTxPlan] = useState<ExperimentPlanResult | null>(null);
+  const [txPlanError, setTxPlanError] = useState<string | null>(null);
+  const [txPlanLoading, setTxPlanLoading] = useState<boolean>(false);
 
   // Connected local engine state (token strictly in memory, never persisted)
   const [engineUrl, setEngineUrl] = useState<string>("http://127.0.0.1:8765");
@@ -411,6 +416,12 @@ export function App() {
         setSelectedDefectId(realBundle.defects[0].defectId);
         setTxTestId(realBundle.defects[0].defectId);
       }
+      if (realBundle.repository.sampledRevisions[0]) {
+        setTxTargetRev(realBundle.repository.sampledRevisions[0]);
+      }
+      setTxPlan(null);
+      setTxPlanError(null);
+      setHumanApproved(false);
       if (realBundle.lifecycle[0]) {
         setSelectedEventKey(
           `${realBundle.lifecycle[0].eventType}-${realBundle.lifecycle[0].date ?? "unknown"}`
@@ -452,6 +463,96 @@ export function App() {
   };
 
   const txDefect = bundle.defects.find((d) => d.defectId === txTestId) ?? bundle.defects[0];
+  const activeTxTargetRev = bundle.repository.sampledRevisions.includes(txTargetRev)
+    ? txTargetRev
+    : (bundle.repository.sampledRevisions[0] ?? txTargetRev);
+
+  const handleCreateExperimentPlan = async () => {
+    if (!txDefect || !humanApproved) return;
+    setTxPlanError(null);
+    setTxPlan(null);
+    setTxPlanLoading(true);
+    try {
+      if (engineCaps) {
+        const result = await createExperimentPlan(engineUrl, engineToken, {
+          repository_id: bundle.repository_id,
+          defect_id: txDefect.defectId,
+          test_label: txDefect.regressionTest,
+          target_revision: activeTxTargetRev,
+          adaptation_mode: txMode,
+          human_approved: true,
+        });
+        setTxPlan(result);
+      } else {
+        const canonicalSpec = {
+          repository_id: bundle.repository_id,
+          defect_id: txDefect.defectId,
+          test_label: txDefect.regressionTest,
+          target_revision: activeTxTargetRev,
+          adaptation_mode: txMode,
+          network_policy: "none",
+          root_filesystem: "read-only",
+          container_user: "65534:65534",
+          human_approved: true,
+        };
+        const raw = JSON.stringify(canonicalSpec);
+        let digest = "";
+        if (globalThis.crypto?.subtle) {
+          const buf = await globalThis.crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(raw)
+          );
+          digest = Array.from(new Uint8Array(buf))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+        } else {
+          // Deterministic fallback digest for environments without WebCrypto
+          let h = 2166136261;
+          for (let i = 0; i < raw.length; i += 1) {
+            h ^= raw.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          digest = (h >>> 0).toString(16).padStart(8, "0").repeat(8);
+        }
+        setTxPlan({
+          status: "STATIC_PREVIEW_PLAN",
+          plan_digest: digest,
+          isolation_runtime: null,
+          isolation_ready: false,
+          spec: canonicalSpec,
+          command_preview: [
+            "docker",
+            "run",
+            "--rm",
+            "--user",
+            "65534:65534",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--network=none",
+            "--read-only",
+            "--tmpfs",
+            "/tmp:rw,noexec,nosuid,size=64m",
+            "--cpus=1.0",
+            "--memory=512m",
+            "--pids-limit=128",
+            "-v",
+            "/workspace-export:/workspace:ro",
+            "-w",
+            "/workspace",
+            "python:3.12-slim",
+            "pytest",
+            "-q",
+          ],
+          epistemic_note:
+            "Static preview only. Connect the local Python engine to verify the plan server-side and run inside an isolated container. No test was executed and no outcome was fabricated.",
+        });
+      }
+    } catch (err) {
+      setTxPlanError(err instanceof Error ? err.message : "Failed to create experiment plan.");
+    } finally {
+      setTxPlanLoading(false);
+    }
+  };
   const inspectedDefect: DefectSummary | undefined =
     bundle.defects.find((d) => d.defectId === selectedDefectId) ?? bundle.defects[0];
   const inspectedEvent: LifecycleItem | undefined =
@@ -1428,6 +1529,8 @@ export function App() {
                       onChange={(e) => {
                         setTxTestId(e.target.value);
                         setHumanApproved(false);
+                        setTxPlan(null);
+                        setTxPlanError(null);
                       }}
                     >
                       {bundle.defects.map((d) => (
@@ -1441,10 +1544,12 @@ export function App() {
                     <span className="field-label">Target revision</span>
                     <select
                       aria-label="Select target revision"
-                      value={txTargetRev}
+                      value={activeTxTargetRev}
                       onChange={(e) => {
                         setTxTargetRev(e.target.value);
                         setHumanApproved(false);
+                        setTxPlan(null);
+                        setTxPlanError(null);
                       }}
                     >
                       {bundle.repository.sampledRevisions.map((r) => (
@@ -1467,6 +1572,8 @@ export function App() {
                             | "ASSISTED_ADAPTATION"
                         );
                         setHumanApproved(false);
+                        setTxPlan(null);
+                        setTxPlanError(null);
                       }}
                     >
                       <option value="EXACT">EXACT (assertions untouched)</option>
@@ -1488,7 +1595,7 @@ export function App() {
                     <div className="summary-item">
                       <dt>Target revision</dt>
                       <dd>
-                        <code>{txTargetRev}</code>
+                        <code>{activeTxTargetRev}</code>
                       </dd>
                     </div>
                     <div className="summary-item">
@@ -1520,7 +1627,10 @@ export function App() {
                     <input
                       type="checkbox"
                       checked={humanApproved}
-                      onChange={(e) => setHumanApproved(e.target.checked)}
+                      onChange={(e) => {
+                        setHumanApproved(e.target.checked);
+                        if (!e.target.checked) setTxPlan(null);
+                      }}
                     />
                     <span>
                       I confirm explicit human review of this immutable experiment plan. Automated
@@ -1531,13 +1641,52 @@ export function App() {
                     <button
                       type="button"
                       className="btn btn-primary"
-                      disabled={!humanApproved || !engineCaps?.isolation_ready}
+                      disabled={!humanApproved || txPlanLoading}
+                      onClick={handleCreateExperimentPlan}
                     >
-                      {engineCaps?.isolation_ready
-                        ? "Run isolated experiment"
-                        : "Requires connected engine + isolation"}
+                      {txPlanLoading
+                        ? "Creating plan..."
+                        : engineCaps
+                          ? "Create approved experiment plan"
+                          : "Preview immutable plan digest"}
                     </button>
                   </div>
+                  {txPlanError && <div className="error-banner">{txPlanError}</div>}
+                  {txPlan && (
+                    <div style={{ marginTop: "16px" }}>
+                      <div className="section-header" style={{ marginBottom: "8px" }}>
+                        <h3 className="detail-heading">
+                          {txPlan.status === "PLANNED_AWAITING_CONTAINER_RUN"
+                            ? "Approved experiment plan (server-verified)"
+                            : "Immutable plan preview (static mode)"}
+                        </h3>
+                        <span className="epistemic-tag">{txPlan.status}</span>
+                      </div>
+                      <dl className="summary-strip" style={{ marginBottom: "12px", background: "var(--workspace-bg)" }}>
+                        <div className="summary-item">
+                          <dt>SHA-256 plan digest</dt>
+                          <dd>
+                            <code>{txPlan.plan_digest.slice(0, 16)}</code>
+                          </dd>
+                        </div>
+                        <div className="summary-item">
+                          <dt>Container runtime</dt>
+                          <dd>
+                            <code>{txPlan.isolation_runtime ?? "not connected"}</code>
+                          </dd>
+                        </div>
+                        <div className="summary-item">
+                          <dt>Isolation ready</dt>
+                          <dd>{txPlan.isolation_ready ? "Yes" : "No"}</dd>
+                        </div>
+                      </dl>
+                      <CopyCommand
+                        label="Hardened container command preview"
+                        command={txPlan.command_preview.join(" ")}
+                        hint={txPlan.epistemic_note}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </>
