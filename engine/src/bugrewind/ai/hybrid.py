@@ -9,8 +9,11 @@ explicitly labeled ``is_semantic=False``.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
+import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
@@ -110,12 +113,86 @@ class _StoredVector:
 
 
 class VectorStore:
-    """Lightweight cosine vector store validating embedding model & dimension consistency."""
+    """Cosine vector store with optional SQLite persistence and model/dimension validation."""
 
-    def __init__(self, *, model_name: str, dimension: int) -> None:
+    def __init__(
+        self,
+        *,
+        model_name: str,
+        dimension: int,
+        db_path: Path | None = None,
+    ) -> None:
         self.model_name = model_name
         self.dimension = dimension
         self._items: dict[str, _StoredVector] = {}
+        self._conn: sqlite3.Connection | None = None
+        if db_path is not None:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn = sqlite3.connect(str(db_path))
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS vector_meta (key TEXT PRIMARY KEY, value TEXT)"
+            )
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS vectors (
+                    chunk_id TEXT PRIMARY KEY,
+                    evidence_id TEXT NOT NULL,
+                    repository_id TEXT NOT NULL,
+                    defect_id TEXT,
+                    source_timestamp TEXT,
+                    content TEXT NOT NULL,
+                    content_digest TEXT NOT NULL,
+                    vector_json TEXT NOT NULL
+                )
+                """
+            )
+            meta = dict(self._conn.execute("SELECT key, value FROM vector_meta").fetchall())
+            if meta:
+                if meta.get("model_name") != model_name:
+                    self._conn.close()
+                    stored_model = meta.get("model_name")
+                    raise ValueError(
+                        f"Persisted vector model mismatch: {stored_model!r} != {model_name!r}"
+                    )
+                if int(meta.get("dimension", "-1")) != dimension:
+                    self._conn.close()
+                    stored_dim = meta.get("dimension")
+                    raise ValueError(
+                        f"Persisted vector dimension mismatch: {stored_dim} != {dimension}"
+                    )
+            else:
+                with self._conn:
+                    self._conn.execute(
+                        "INSERT INTO vector_meta (key, value) VALUES ('model_name', ?)",
+                        (model_name,),
+                    )
+                    self._conn.execute(
+                        "INSERT INTO vector_meta (key, value) VALUES ('dimension', ?)",
+                        (str(dimension),),
+                    )
+            rows = self._conn.execute(
+                """
+                SELECT chunk_id, evidence_id, repository_id, defect_id,
+                       source_timestamp, content, content_digest, vector_json
+                FROM vectors
+                """
+            ).fetchall()
+            for r in rows:
+                ch = IndexedChunk(
+                    chunk_id=r[0],
+                    evidence_id=r[1],
+                    repository_id=r[2],
+                    defect_id=r[3],
+                    source_timestamp=r[4],
+                    content=r[5],
+                    content_digest=r[6],
+                )
+                self._items[ch.chunk_id] = _StoredVector(chunk=ch, vector=json.loads(r[7]))
+
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
 
     def add(self, chunk: IndexedChunk, vector: list[float], *, model_name: str) -> None:
         if model_name != self.model_name:
@@ -126,7 +203,28 @@ class VectorStore:
             raise ValueError(
                 f"Embedding dimension mismatch: expected {self.dimension}, got {len(vector)}"
             )
-        self._items[chunk.chunk_id] = _StoredVector(chunk=chunk, vector=list(vector))
+        vec_list = list(vector)
+        self._items[chunk.chunk_id] = _StoredVector(chunk=chunk, vector=vec_list)
+        if self._conn is not None:
+            with self._conn:
+                self._conn.execute(
+                    """
+                    INSERT OR REPLACE INTO vectors
+                        (chunk_id, evidence_id, repository_id, defect_id,
+                         source_timestamp, content, content_digest, vector_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        chunk.chunk_id,
+                        chunk.evidence_id,
+                        chunk.repository_id,
+                        chunk.defect_id,
+                        chunk.source_timestamp,
+                        chunk.content,
+                        chunk.content_digest,
+                        json.dumps(vec_list),
+                    ),
+                )
 
     def search(
         self, query_vec: list[float], *, limit: int = 10

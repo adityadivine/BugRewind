@@ -34,6 +34,33 @@ def test_hash_provider_labeled_nonsemantic_and_dimension_checked() -> None:
         store.add(chunk, [0.0] * 16, model_name="other-model")
 
 
+def test_vector_store_persists_and_validates_on_reopen(tmp_path: Path) -> None:
+    db = tmp_path / "vectors.sqlite"
+    provider = HashEmbeddingProvider(dimension=16)
+    chunk = IndexedChunk(
+        chunk_id="c-persist",
+        evidence_id="ev-p1",
+        repository_id="r1",
+        content="cache invalidation bug",
+        content_digest="1" * 64,
+    )
+    store1 = VectorStore(model_name=provider.model_name, dimension=16, db_path=db)
+    vec = provider.embed([chunk.content])[0]
+    store1.add(chunk, vec, model_name=provider.model_name)
+    store1.close()
+
+    store2 = VectorStore(model_name=provider.model_name, dimension=16, db_path=db)
+    hits = store2.search(vec, limit=1)
+    assert len(hits) == 1
+    assert hits[0][0].evidence_id == "ev-p1"
+    store2.close()
+
+    with pytest.raises(ValueError, match="model mismatch"):
+        VectorStore(model_name="different-model", dimension=16, db_path=db)
+    with pytest.raises(ValueError, match="dimension mismatch"):
+        VectorStore(model_name=provider.model_name, dimension=32, db_path=db)
+
+
 def test_hybrid_retriever_fuses_and_blocks_future_evidence(tmp_path: Path) -> None:
     idx = EvidenceIndex(tmp_path / "hybrid.sqlite")
     provider = HashEmbeddingProvider(dimension=16)
