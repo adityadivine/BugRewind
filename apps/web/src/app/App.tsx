@@ -6,6 +6,7 @@ import {
   BugIcon,
   ClockIcon,
   CompareIcon,
+  CrawlingBug,
   FolderIcon,
   GridIcon,
   HomeIcon,
@@ -372,6 +373,7 @@ export function App() {
               height={28}
             />
           </a>
+          <CrawlingBug />
         </div>
       </header>
 
