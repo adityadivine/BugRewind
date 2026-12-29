@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import {
   escapeHtml,
@@ -11,6 +11,10 @@ import {
 import { SYNTHETIC_DEMO } from "../lib/syntheticData";
 
 describe("BugRewind Workbench", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "#/");
+  });
+
   it("renders Landing page in light mode by default and enters Observatory", () => {
     render(<App />);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");

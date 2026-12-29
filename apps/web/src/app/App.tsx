@@ -112,6 +112,34 @@ function downloadText(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+const VALID_TABS: TabId[] = [
+  "overview",
+  "defects",
+  "matrix",
+  "lifecycle",
+  "debt",
+  "transplant",
+  "crossrepo",
+  "library",
+  "ai",
+  "settings",
+  "docs",
+  "contact",
+  "product",
+];
+
+function parseHashRoute(): { landing: boolean; tab: TabId } {
+  try {
+    const raw = window.location.hash.replace(/^#\/?/, "").trim() as TabId;
+    if (VALID_TABS.includes(raw)) {
+      return { landing: false, tab: raw };
+    }
+  } catch {
+    // ignore
+  }
+  return { landing: true, tab: "overview" };
+}
+
 function getInitialTheme(): "light" | "dark" {
   try {
     const saved = window.localStorage.getItem("bugrewind-theme");
@@ -123,9 +151,10 @@ function getInitialTheme(): "light" | "dark" {
 }
 
 export function App() {
+  const initialRoute = parseHashRoute();
   const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
-  const [showLanding, setShowLanding] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [showLanding, setShowLanding] = useState(initialRoute.landing);
+  const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab);
   const [historyStack, setHistoryStack] = useState<Array<{ landing: boolean; tab: TabId }>>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
@@ -181,9 +210,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const initial = parseHashRoute();
     try {
-      window.history.replaceState({ landing: true, tab: "overview" }, "");
-      window.history.pushState({ landing: true, tab: "overview", guard: true }, "");
+      if (initial.landing) {
+        window.history.replaceState({ landing: true, tab: "overview" }, "", "#/");
+        window.history.pushState({ landing: true, tab: "overview", guard: true }, "", "#/");
+      } else {
+        window.history.replaceState({ landing: false, tab: initial.tab }, "", `#/${initial.tab}`);
+      }
     } catch {
       // ignore history errors in restricted contexts
     }
@@ -231,18 +265,20 @@ export function App() {
   };
 
   const goBack = () => {
-    setHistoryStack((prev) => {
-      if (prev.length === 0) {
-        setShowLanding(true);
-        setActiveTab("overview");
-        return prev;
-      }
-      const next = [...prev];
-      const last = next.pop()!;
-      setShowLanding(last.landing);
-      setActiveTab(last.tab);
-      return next;
-    });
+    if (historyStack.length === 0) {
+      setShowLanding(true);
+      setActiveTab("overview");
+      return;
+    }
+    const last = historyStack[historyStack.length - 1];
+    setHistoryStack((prev) => prev.slice(0, -1));
+    setShowLanding(last.landing);
+    setActiveTab(last.tab);
+    try {
+      window.history.back();
+    } catch {
+      // ignore
+    }
   };
 
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
