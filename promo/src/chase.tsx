@@ -19,49 +19,6 @@ import {
   clamp,
   ease,
 } from "./ink";
-export function question(t: number) {
-  const u = t - 7,
-    d = ease(u * 4);
-  return (
-    <>
-      {l("M84 442Q460 439 893 441", K, 3)}
-      {actor(
-        280 - 64 * ease(u * 3) + 67 * ease((u - 0.23) * 3),
-        438 - 59 * Math.sin(Math.PI * clamp((u - 0.24) * 2.3)),
-        t,
-        u < 0.24 ? "walk" : u < 0.69 ? "shock" : "shrug",
-        false,
-        1,
-        -1,
-        17 * Math.sin(Math.PI * clamp((u - 0.24) * 2.3)),
-      )}
-      {note(112, -200 + 631 * d, "?", 224, K, -9, true)}
-      {d === 1 && l("M54 420l-20 -16 M52 435l-24 -2 M155 427l23 -13")}
-      {actor(
-        1030 - 352 * ease(u * 1.6),
-        440,
-        t,
-        u < 0.6 ? "run" : u < 1.9 ? "point" : "read",
-        true,
-        1,
-        -1,
-      )}
-      {u > 0.4 && (
-        <>
-          {l(
-            "M588 151C236 178 218 44 523 39S865 141 670 148L655 187Z",
-            K,
-            3,
-            W,
-          )}
-          {note(544, 110, "How long was it in there?", 38, K, -2, true)}
-        </>
-      )}
-      {u > 1.36 && book(576, 337, u < 1.77 ? 1 : u < 1.94 ? 2.2 : 4.1, -6)}
-      {u > 1.95 && note(560, 475, "VOL. 1", 25, K, -5, true)}
-    </>
-  );
-}
 export function rail(t: number) {
   const u = t - 11.7,
     offset = 655 * u - 1950;

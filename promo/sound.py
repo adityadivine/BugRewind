@@ -3,6 +3,8 @@ from pathlib import Path
 
 import numpy as np
 
+from cuts import TEASER
+
 rate = 48000
 
 
@@ -71,7 +73,10 @@ for hit, duration in [
         [1, 0.67, 0.67, 1],
     )
     mix *= curve[:, None]
-effect(1.25, 2, 0, 0.72, 0.21, 1.76)
+effect(0, 6, 3.45, 3.96, 0.42, 1.07, (-0.3, -0.3))
+effect(0.4, 8, 4.74, 5.64, 0.61, 1.4)
+effect(0.56, 2, 0, 1.14, 0.45, 1.4)
+effect(1.42, 1.5, 0, 1.14, 0.72, 1.38, (0.8, -0.12))
 effect(2.28, 6, 3.41, 3.95, 0.38, 1.38, (0.27, 0.27))
 effect(2.88, 1.5, 0.14, 0.98, 0.31, 2.3)
 effect(4.17, 6, 3.49, 3.97, 0.23, 0.95, (0.45, 0.45))
@@ -93,8 +98,8 @@ effect(16.54, 6, 0.15, 1.48, 0.49, 1.68, (0.24, 0.89))
 effect(18.89, 8, 4.74, 5.89, 0.65, 0.78)
 effect(19.22, 6, 0.01, 1.58, 0.38, 1.35, (0.5, 0.78))
 effect(20.68, 1.5, 0.04, 1, 0.42, 2.1)
-cue(21.92, 11.86, 12.08, 0.32)
-cue(22.81, 7.53, 7.77, 0.36)
+
+
 effect(24.73, 5, 0.0, 2.8, 0.88, 1.08, (0.21, -0.09))
 effect(25.28, 1.5, 0.12, 1, 0.25, 1.59, (0.72, -0.8))
 effect(26.18, 2, 0, 1, 0.48, 1.7)
@@ -104,7 +109,7 @@ effect(28.99, 1.5, 0.04, 1.12, 0.58, 1.39, (0.91, -0.31))
 
 for i in range(5):
     cue(0.24 + 0.19 * i, 5.36, 5.55, 0.09)
-cue(1.26, 18.5, 18.8, 0.28)
+cue(0.39, 18.5, 18.8, 0.61)
 cue(1.79, 0.16, 0.63, 0.35)
 # Maintain the chase motif under the stare, with a dry alternating tick.
 for i in range(5):
@@ -152,23 +157,32 @@ cue(27, 22.6, 23.7, 0.4)
 cue(29.04, 14.3, 15.23, 0.42, -1)
 cue(14.65, 9.8, 10.0, 0.48)
 cue(19.51, 22.6, 23.74, 0.39)
+# Give the watch and the demo a beat each. Use the original percussion
+# break under both extensions, then leave room for the moustache solo.
+mix = np.concatenate(
+    [
+        trim(mix, 0, 8.3),
+        trim(music, 16.2, 17.2) * 0.56,
+        trim(mix, 8.3, 21.6),
+        trim(music, 16.3, 17.9) * 0.56,
+        trim(mix, 21.6, 30),
+        np.zeros((round(1.4 * rate), 2)),
+    ]
+)
+effect(7.34, 8, 4.12, 4.71, 0.29, 1.34, (0.8, 0.25))
+effect(8.03, 1.5, 0.1, 0.92, 0.28, 1.85)
+for j in range(6):
+    cue(8.4 + 0.132 * j, 5.37, 5.5, 0.21)
+cue(23.46, 11.86, 12.08, 0.36)
+cue(24.75, 7.53, 7.77, 0.39)
+cue(25.91, 22.59, 23.69, 0.25)
+cue(31.66, 7.53, 7.76, 0.34)
+effect(32.16, 2, 0, 1.2, 0.26, 1.96, (0.62, 0.62))
+for i in range(6):
+    cue(32.92 + i * 0.102, 0.2, 0.29, 0.14)
+effect(33.03, 6, 3.41, 4.29, 0.43, 1.4, (0.51, 0.98))
 save("opening", trim(mix, 0, 8))
 save("score", mix)
-save(
-    "short",
-    np.concatenate(
-        [
-            trim(mix, a, b)
-            for a, b in [
-                (2.4, 6.9),
-                (7.4, 8.9),
-                (12.2, 14.2),
-                (18.8, 628 / 30),
-                (673 / 30, 24.3),
-                (27, 30),
-            ]
-        ]
-    ),
-)
 
+save("short", np.concatenate([trim(mix, a / 30, b / 30) for a, b in TEASER]))
 Path("public/score.wav").write_bytes(Path("out/score.wav").read_bytes())

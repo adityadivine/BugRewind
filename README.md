@@ -8,7 +8,7 @@ BugRewind combines Git history analysis, regression test transplantation, contro
 
 [![Watch the BugRewind trailer. A detective confronts a bug holding a “Definitely not a bug” sign.](docs/media/bugrewind.png)](https://raw.githubusercontent.com/adityadivine/BugRewind/main/docs/media/bugrewind.mp4)
 
-**[Watch the 30-second trailer](https://raw.githubusercontent.com/adityadivine/BugRewind/main/docs/media/bugrewind.mp4)** · [Captions](promo/Silent.srt) · [Animation source](promo/README.md)
+**[Watch the 34-second trailer](https://raw.githubusercontent.com/adityadivine/BugRewind/main/docs/media/bugrewind.mp4)** · [Captions](promo/Silent.srt) · [Animation source](promo/README.md)
 
 ## The Problem
 

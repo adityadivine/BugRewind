@@ -1,3 +1,4 @@
+import { escape } from "./escape";
 import { duel, ghost } from "./stunts";
 import { splat } from "./splat";
 import React from "react";
@@ -27,29 +28,20 @@ export function desk() {
 }
 export function opening(t: number) {
   if (t >= 3.07 && t < 4.8) return duel(t);
-  if (t < 0.23) return null;
-  const walk = t < 1.25,
-    leave = t > 6.89,
+  if (t < 2) return escape(t);
+  const leave = t > 6.89,
     hit = t >= 5.33,
     hammer = t > 4.83 && t < 5.93;
-  const x = walk
-    ? -185 + 490 * clamp((t - 0.16) / 1.09)
-    : leave
-      ? 305 - 320 * (t - 6.89)
-      : 305;
-  const pose = walk
-    ? "carry"
-    : leave
-      ? "walk"
-      : hammer
-        ? "hammer"
-        : t >= 5.93
-          ? "cheer"
-          : t > 2.73
-            ? "stare"
-            : t > 1.76
-              ? "type"
-              : "sit";
+  const x = leave ? 305 - 320 * (t - 6.89) : 305;
+  const pose = leave
+    ? "walk"
+    : hammer
+      ? "hammer"
+      : t >= 5.93
+        ? "cheer"
+        : t > 2.73
+          ? "stare"
+          : "type";
   const lift = hammer
     ? t < 5.1
       ? -44 - 6 * ease((t - 4.83) / 0.27)
@@ -77,16 +69,13 @@ export function opening(t: number) {
         0,
         phase,
       )}
-      {t < 4.83 &&
-        laptop(walk ? x + 56 : 365, walk ? 327 : 309, ease((t - 1.37) * 3))}
-      {t > 1.8 &&
-        t < 2.65 &&
-        note(441, 218, "...".slice(0, Math.floor((t - 1.8) * 5) + 1), 42)}
-      {t >= 2.33 &&
-        !hit &&
+      {t < 4.83 && laptop(365, 309, 1)}
+      {!hit &&
         bug(
-          514 + 88 * ease((t - 2.33) / 0.5),
-          309 - 58 * (1 - ease((t - 2.33) / 0.5)),
+          476 + 126 * ease((t - 2) / 0.8),
+          305 -
+            113 * Math.sin(Math.PI * clamp((t - 2) / 0.78)) +
+            4 * ease((t - 2) * 1.3),
           Math.min(t, 2.9),
           1.25,
           "",
