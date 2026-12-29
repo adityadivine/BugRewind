@@ -1,6 +1,6 @@
 # BugRewind
 
-> Rewind history. Rediscover bugs. Rethink detection.
+Rewind history. Rediscover bugs. Rethink detection.
 
 An open-source software archaeology and retrospective defect detection laboratory that investigates how much earlier historical software bugs could have been detected.
 
