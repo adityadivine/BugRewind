@@ -255,7 +255,7 @@ export function DocsView({ onNavigate }: DocsViewProps) {
             <div className="quickstart-commands" style={{ marginTop: "14px" }}>
               <CopyCommand
                 label="Step 1 · Clone and enter repo"
-                command="git clone https://github.com/adityadivine/BugRewind.git && cd BugRewind"
+                command={"git clone https://github.com/adityadivine/BugRewind.git\ncd BugRewind"}
               />
               <CopyCommand
                 label="Step 2 · Install Python engine dependencies"
@@ -280,7 +280,7 @@ export function DocsView({ onNavigate }: DocsViewProps) {
               />
               <CopyCommand
                 label="Step 7 · Run the web UI locally (second terminal)"
-                command="npm ci && npm --workspace apps/web run dev"
+                command={"npm ci\nnpm --workspace apps/web run dev"}
                 hint="Open http://localhost:5173/#/settings and paste the bearer token to connect."
               />
             </div>

@@ -105,7 +105,7 @@ export function LandingPage({
             <div className="quickstart-commands">
               <CopyCommand
                 label="1. Clone the repository"
-                command="git clone https://github.com/adityadivine/BugRewind.git && cd BugRewind"
+                command={"git clone https://github.com/adityadivine/BugRewind.git\ncd BugRewind"}
               />
               <CopyCommand
                 label="2. Install engine dependencies (with uv)"
