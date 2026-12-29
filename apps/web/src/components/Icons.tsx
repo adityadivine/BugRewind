@@ -132,3 +132,29 @@ export function BookIcon({ size = 16 }: IconProps) {
     </svg>
   );
 }
+
+export function CrawlingBug() {
+  return (
+    <span className="crawling-bug-track" aria-hidden="true">
+      <svg
+        className="crawling-bug"
+        width="18"
+        height="18"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      >
+        <ellipse cx="8" cy="8.5" rx="2.6" ry="3.6" />
+        <path d="M6.6 5.4V4.2a1.4 1.4 0 0 1 2.8 0v1.2" strokeLinecap="round" />
+        <path d="M6.8 3.8L5.4 2.4M9.2 3.8l1.4-1.4" strokeLinecap="round" />
+        <g className="bug-legs-a">
+          <path d="M5.4 7L3 6.2M10.6 8.5L13 8.5M5.6 10.6L3.2 11.8" strokeLinecap="round" />
+        </g>
+        <g className="bug-legs-b">
+          <path d="M10.6 7L13 6.2M5.4 8.5L3 8.5M10.4 10.6l2.4 1.2" strokeLinecap="round" />
+        </g>
+      </svg>
+    </span>
+  );
+}
