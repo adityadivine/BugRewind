@@ -29,7 +29,6 @@ export function LandingPage({
   return (
     <div className="landing-page">
       <section className="landing-hero">
-        <p className="landing-kicker">Open-source · local-first · zero paid APIs</p>
         <h1 className="landing-title">
           Investigate bugs across the history of software.
         </h1>

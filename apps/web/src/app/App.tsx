@@ -1520,7 +1520,7 @@ export function App() {
                 </div>
               </div>
               <div className="workspace-body" style={{ maxWidth: "960px" }}>
-                <div className="form-grid">
+                <div className="form-grid form-grid-transplant">
                   <label className="field">
                     <span className="field-label">Regression test</span>
                     <select
@@ -1533,11 +1533,15 @@ export function App() {
                         setTxPlanError(null);
                       }}
                     >
-                      {bundle.defects.map((d) => (
-                        <option key={d.defectId} value={d.defectId}>
-                          {d.issueRef}: {d.regressionTest}
-                        </option>
-                      ))}
+                      {bundle.defects.map((d) => {
+                        const raw = `${d.issueRef}: ${d.regressionTest}`;
+                        const label = raw.length > 52 ? `${raw.slice(0, 49)}...` : raw;
+                        return (
+                          <option key={d.defectId} value={d.defectId} title={raw}>
+                            {label}
+                          </option>
+                        );
+                      })}
                     </select>
                   </label>
                   <label className="field">
