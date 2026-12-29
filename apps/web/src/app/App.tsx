@@ -126,6 +126,7 @@ export function App() {
   const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
   const [showLanding, setShowLanding] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [historyStack, setHistoryStack] = useState<Array<{ landing: boolean; tab: TabId }>>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
 
@@ -179,14 +180,51 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const state = e.state as { landing?: boolean; tab?: TabId } | null;
+      if (state && typeof state.landing === "boolean" && state.tab) {
+        setShowLanding(state.landing);
+        setActiveTab(state.tab);
+      } else {
+        setShowLanding(true);
+        setActiveTab("overview");
+      }
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
 
   const navigate = (tab: TabId) => {
+    setHistoryStack((prev) => [...prev, { landing: showLanding, tab: activeTab }]);
     setShowLanding(false);
     setActiveTab(tab);
     setMobileMenuOpen(false);
+    try {
+      window.history.pushState({ landing: false, tab }, "", `#/${tab}`);
+    } catch {
+      // ignore history errors in restricted contexts
+    }
+  };
+
+  const goBack = () => {
+    setHistoryStack((prev) => {
+      if (prev.length === 0) {
+        setShowLanding(true);
+        setActiveTab("overview");
+        return prev;
+      }
+      const next = [...prev];
+      const last = next.pop()!;
+      setShowLanding(last.landing);
+      setActiveTab(last.tab);
+      return next;
+    });
   };
 
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -299,6 +337,16 @@ export function App() {
         </div>
 
         <div className="topbar-right">
+          {!showLanding && historyStack.length > 0 && (
+            <button
+              type="button"
+              className="topbar-link"
+              onClick={goBack}
+              aria-label="Go back"
+            >
+              <span>← Back</span>
+            </button>
+          )}
           {!showLanding && (
             <span className="topbar-status" data-testid="mode-badge">
               {engineCaps
