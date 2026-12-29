@@ -283,8 +283,49 @@ export function DocsView({ onNavigate }: DocsViewProps) {
               <CopyCommand
                 label="Step 7 · Run the web UI locally (second terminal)"
                 command={"npm ci\nnpm --workspace apps/web run dev"}
-                hint="Open http://localhost:5173/#/settings and paste the bearer token to connect."
+                hint="Leave Terminal 1 running and open a second terminal in the BugRewind folder."
               />
+              <div className="info-box" style={{ marginTop: "6px" }}>
+                <div className="cli-label" style={{ marginBottom: "6px" }}>
+                  Step 8 · Connect the UI to your local engine
+                </div>
+                <ol className="docs-steps">
+                  <li>
+                    Open <code>http://localhost:5173/#/settings</code> (not GitHub Pages, because
+                    the engine restricts CORS to loopback origins).
+                  </li>
+                  <li>
+                    Keep <strong>Engine URL</strong> as <code>http://127.0.0.1:8765</code>.
+                  </li>
+                  <li>
+                    Paste the <strong>ephemeral bearer token</strong> printed in Terminal 1 and
+                    click <strong>Connect local engine</strong>.
+                  </li>
+                  <li>
+                    Confirm the top bar changes from <code>Static mode</code> to{" "}
+                    <code>Connected · Engine v0.1.0</code>.
+                  </li>
+                </ol>
+              </div>
+              <div className="info-box" style={{ marginTop: "6px" }}>
+                <div className="cli-label" style={{ marginBottom: "6px" }}>
+                  Step 9 · Explore what unlocks
+                </div>
+                <ol className="docs-steps">
+                  <li>
+                    Verify Docker/Podman isolation status appears under{" "}
+                    <strong>Connected engine capabilities</strong>.
+                  </li>
+                  <li>
+                    Use the CLI commands in Steps 4 and 5 against any local Git repository
+                    (read-only, your repo is never modified).
+                  </li>
+                  <li>
+                    When finished, press <code>Ctrl+C</code> in both terminals — the ephemeral
+                    session token is automatically invalidated.
+                  </li>
+                </ol>
+              </div>
             </div>
           </section>
 
