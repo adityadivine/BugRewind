@@ -291,38 +291,47 @@ export function DocsView({ onNavigate }: DocsViewProps) {
                 </div>
                 <ol className="docs-steps">
                   <li>
-                    Open <code>http://localhost:5173/#/settings</code> (not GitHub Pages, because
-                    the engine restricts CORS to loopback origins).
+                    Open <code>http://localhost:5173/</code> (it goes straight to{" "}
+                    <strong>Engine and settings</strong>).
                   </li>
                   <li>
-                    Keep <strong>Engine URL</strong> as <code>http://127.0.0.1:8765</code>.
+                    Copy the highlighted <strong>Session Token</strong> from the terminal box,
+                    paste it into <strong>Ephemeral bearer token</strong>, and click{" "}
+                    <strong>Connect local engine</strong>.
                   </li>
                   <li>
-                    Paste the <strong>ephemeral bearer token</strong> printed in Terminal 1 and
-                    click <strong>Connect local engine</strong>.
-                  </li>
-                  <li>
-                    Confirm the top bar changes from <code>Static mode</code> to{" "}
-                    <code>Connected · Engine v0.1.0</code>.
+                    The top bar switches to <code>Connected · Engine v0.1.0</code> and unlocks the{" "}
+                    <strong>Scan a local Git repository</strong> panel right below.
                   </li>
                 </ol>
               </div>
               <div className="info-box" style={{ marginTop: "6px" }}>
                 <div className="cli-label" style={{ marginBottom: "6px" }}>
-                  Step 9 · Explore what unlocks
+                  Step 9 · Scan your repo and explore (all pages update automatically)
                 </div>
                 <ol className="docs-steps">
                   <li>
-                    Verify Docker/Podman isolation status appears under{" "}
-                    <strong>Connected engine capabilities</strong>.
+                    Enter your local Git repo path (for example <code>..\DevTrack</code> or a full
+                    path like <code>C:\path\to\repo</code>) and click{" "}
+                    <strong>Scan local repository</strong>.
                   </li>
                   <li>
-                    Use the CLI commands in Steps 4 and 5 against any local Git repository
-                    (read-only, your repo is never modified).
+                    <strong>Every page updates automatically</strong> with your real repo:
+                    Observatory, Detectability matrix, Defects and tests, Lifecycle timeline,
+                    Detection debt, Transplantation lab, AI assistant, Reports and library, and the
+                    top bar.
                   </li>
                   <li>
-                    When finished, press <code>Ctrl+C</code> in both terminals — the ephemeral
-                    session token is automatically invalidated.
+                    Click <strong>Analyze bug</strong> on any <code>FIX</code> commit to run real
+                    SZZ blame (shows earlier commits likely introducing the bug) and real test
+                    discovery (Python/JS/TS tests in that commit). Those findings also update{" "}
+                    <strong>Defects and tests</strong> and <strong>Lifecycle timeline</strong>{" "}
+                    automatically.
+                  </li>
+                  <li>
+                    Click <strong>Open &lt;repo&gt; in Observatory</strong> to jump straight in.
+                    Press <code>Ctrl+C</code> in both terminals when finished to stop the engine and
+                    invalidate the token.
                   </li>
                 </ol>
               </div>
