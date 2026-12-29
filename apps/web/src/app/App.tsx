@@ -21,15 +21,15 @@ type TabId =
   | "settings";
 
 const STATUS_SHORT: Record<CellStatus, string> = {
-  PASS: "PASS",
-  MATCHING_REGRESSION_FAILURE: "FAIL",
-  OTHER_ASSERTION_FAILURE: "OTHER",
-  INCOMPATIBLE: "API-",
-  INFRASTRUCTURE_FAILURE: "INFRA",
-  FLAKY: "FLAKY",
-  SKIPPED: "SKIP",
-  UNTESTED: "?",
-  UNKNOWN: "?",
+  PASS: "Pass",
+  MATCHING_REGRESSION_FAILURE: "Defect Fail",
+  OTHER_ASSERTION_FAILURE: "Other Fail",
+  INCOMPATIBLE: "API Missing",
+  INFRASTRUCTURE_FAILURE: "Infra Error",
+  FLAKY: "Flaky",
+  SKIPPED: "Skipped",
+  UNTESTED: "Untested",
+  UNKNOWN: "Unknown",
 };
 
 function downloadText(filename: string, content: string, mimeType: string) {
@@ -261,59 +261,110 @@ export function App() {
                 </div>
               </div>
 
-              <div className="grid-2">
-                <section className="panel">
-                  <div className="panel-head">
-                    <h2>Investigation Workspaces</h2>
-                    <span className="meta-text">offline-ready</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="action-row"
-                    onClick={() => setActiveTab("defects")}
-                  >
-                    <span>Defect &amp; Regression Test Explorer</span>
-                    <span className="meta-text">→</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="action-row"
-                    onClick={() => setActiveTab("lifecycle")}
-                  >
-                    <span>Lifecycle Timeline &amp; Hindsight</span>
-                    <span className="meta-text">→</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="action-row"
-                    onClick={() => setActiveTab("debt")}
-                  >
-                    <span>Detection Debt Observatory</span>
-                    <span className="meta-text">→</span>
-                  </button>
-                </section>
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Historical Defect Landscape</h2>
+                  <span className="meta-text">
+                    {bundle.repository.historyScope} · click any cell to inspect evidence
+                  </span>
+                </div>
+                <div className="matrix-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Defect / Test</th>
+                        {bundle.repository.sampledRevisions.map((rev) => (
+                          <th key={rev}>{rev}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bundle.matrix.map((row) => (
+                        <tr key={row.testId}>
+                          <td>
+                            <strong>{row.label}</strong>
+                          </td>
+                          {bundle.repository.sampledRevisions.map((rev) => {
+                            const cell = row.cells[rev] ?? {
+                              status: "UNTESTED" as CellStatus,
+                              note: "Not executed — never interpolated.",
+                            };
+                            return (
+                              <td key={rev}>
+                                <button
+                                  type="button"
+                                  className={`cell-btn cell-${cell.status}`}
+                                  onClick={() => {
+                                    setSelectedCell({
+                                      testLabel: row.label,
+                                      rev,
+                                      status: cell.status,
+                                      evidenceId: cell.evidenceId,
+                                      note: cell.note,
+                                    });
+                                    setActiveTab("matrix");
+                                  }}
+                                >
+                                  {STATUS_SHORT[cell.status]}
+                                </button>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="legend-row">
+                  <span className="legend-item">
+                    <span className="legend-dot" style={{ background: "var(--pass)" }} /> Pass
+                  </span>
+                  <span className="legend-item">
+                    <span className="legend-dot" style={{ background: "var(--fail)" }} /> Defect Fail
+                  </span>
+                  <span className="legend-item">
+                    <span className="legend-dot" style={{ background: "var(--warn)" }} /> API Missing / Other Fail
+                  </span>
+                  <span className="legend-item">
+                    <span className="legend-dot" style={{ background: "var(--unknown)" }} /> Untested (never interpolated)
+                  </span>
+                </div>
+              </section>
 
-                <section className="panel">
-                  <div className="panel-head">
-                    <h2>Local Engine Commands</h2>
-                    <span className="meta-text">python · docker</span>
-                  </div>
-                  <div className="grid-3" style={{ gridTemplateColumns: "1fr" }}>
-                    <div className="cli-card">
-                      <div className="cli-card-label">Environment Check</div>
-                      <code className="cli-cmd">bugrewind doctor</code>
-                    </div>
-                    <div className="cli-card">
-                      <div className="cli-card-label">Read-Only History Scan</div>
-                      <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
-                    </div>
-                    <div className="cli-card">
-                      <div className="cli-card-label">Loopback API Server</div>
-                      <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
-                    </div>
-                  </div>
-                </section>
-              </div>
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Defects Under Investigation</h2>
+                  <span className="meta-text">
+                    {bundle.defects.length} defects · unknown discovery dates preserved
+                  </span>
+                </div>
+                <div className="matrix-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Defect</th>
+                        <th>Fix Association</th>
+                        <th>Earliest Observed</th>
+                        <th>Observed Opportunity</th>
+                        <th>Discovery Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bundle.defects.map((d) => (
+                        <tr key={d.defectId}>
+                          <td>
+                            <strong>{d.issueRef}</strong> {d.title}
+                          </td>
+                          <td><code>{d.fixClass}</code></td>
+                          <td><code>{d.earliestObservedRev ?? "Unknown"}</code></td>
+                          <td>{d.opportunityDays !== null ? `${d.opportunityDays} days` : "Unknown"}</td>
+                          <td>{d.discoveryDate ?? "Unknown"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </>
           )}
 
@@ -701,14 +752,14 @@ export function App() {
               Loopback only (<code>127.0.0.1</code> / <code>localhost</code>). Ephemeral bearer
               tokens remain in memory and are never written to browser storage.
             </p>
-            <div className="kv-grid">
+            <div className="kv-grid" style={{ marginTop: "0.9rem" }}>
               <label className="kv-item">
                 <div className="kv-label">Engine URL</div>
                 <input
                   type="url"
                   value={engineUrl}
                   onChange={(e) => setEngineUrl(e.target.value)}
-                  style={{ width: "100%", marginTop: "0.25rem" }}
+                  style={{ width: "100%", marginTop: "0.35rem" }}
                 />
               </label>
               <label className="kv-item">
@@ -718,14 +769,28 @@ export function App() {
                   value={engineToken}
                   onChange={(e) => setEngineToken(e.target.value)}
                   placeholder="Paste session token"
-                  style={{ width: "100%", marginTop: "0.25rem" }}
+                  style={{ width: "100%", marginTop: "0.35rem" }}
                 />
               </label>
             </div>
-            <div className="btn-row" style={{ marginTop: "0.75rem" }}>
+            <div className="btn-row" style={{ marginTop: "0.9rem" }}>
               <button type="button" className="btn btn-primary" onClick={handleConnectEngine}>
                 Connect Local Engine
               </button>
+            </div>
+            <div className="grid-3" style={{ marginTop: "1.25rem" }}>
+              <div className="cli-card">
+                <div className="cli-card-label">1. Check Environment</div>
+                <code className="cli-cmd">bugrewind doctor</code>
+              </div>
+              <div className="cli-card">
+                <div className="cli-card-label">2. Read-Only History Scan</div>
+                <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
+              </div>
+              <div className="cli-card">
+                <div className="cli-card-label">3. Start Loopback API</div>
+                <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
+              </div>
             </div>
             {engineError && <div className="error-banner">{engineError}</div>}
             {engineCaps && (
