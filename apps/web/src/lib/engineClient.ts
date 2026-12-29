@@ -359,3 +359,42 @@ export async function fetchEngineJobs(
 ): Promise<EngineJobRecord[]> {
   return engineFetch<EngineJobRecord[]>(baseUrl, bearerToken, "/jobs");
 }
+
+export async function cancelEngineJob(
+  baseUrl: string,
+  bearerToken: string,
+  jobId: string
+): Promise<EngineJobRecord> {
+  return engineFetch<EngineJobRecord>(
+    baseUrl,
+    bearerToken,
+    `/jobs/${encodeURIComponent(jobId)}/cancel`,
+    { method: "POST" }
+  );
+}
+
+export async function fetchJobEvents(
+  baseUrl: string,
+  bearerToken: string,
+  jobId: string
+): Promise<string> {
+  const origin = validateLoopbackUrl(baseUrl, bearerToken);
+  const resp = await fetch(`${origin}/jobs/${encodeURIComponent(jobId)}/events`, {
+    headers: { Authorization: `Bearer ${bearerToken.trim()}` },
+  });
+  if (!resp.ok) {
+    throw new Error(`Could not load job events (HTTP ${resp.status}).`);
+  }
+  return resp.text();
+}
+
+export async function fetchEngineHealth(
+  baseUrl: string
+): Promise<{ status: string; version: string; tagline: string }> {
+  const origin = baseUrl.replace(/\/$/, "");
+  const resp = await fetch(`${origin}/health`);
+  if (!resp.ok) {
+    throw new Error(`Engine health check failed (HTTP ${resp.status}).`);
+  }
+  return resp.json() as Promise<{ status: string; version: string; tagline: string }>;
+}

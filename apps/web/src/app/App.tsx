@@ -23,8 +23,10 @@ import { LandingPage } from "../features/landing/LandingPage";
 import {
   analyzeLocalCommit,
   createExperimentPlan,
+  cancelEngineJob,
   fetchEngineCapabilities,
   fetchEngineJobs,
+  fetchJobEvents,
   inspectLocalRepository,
   runTransplantedExperiment,
   scanLocalHistory,
@@ -244,6 +246,9 @@ export function App() {
   });
   const [txCustomImage, setTxCustomImage] = useState<string>("");
   const [engineJobs, setEngineJobs] = useState<EngineJobRecord[]>([]);
+  const [selectedJobLog, setSelectedJobLog] = useState<{ jobId: string; text: string } | null>(
+    null
+  );
 
   useEffect(() => {
     try {
@@ -251,6 +256,11 @@ export function App() {
         window.localStorage.removeItem(BUNDLE_STORAGE_KEY);
       } else {
         window.localStorage.setItem(BUNDLE_STORAGE_KEY, JSON.stringify(bundle));
+        setSavedBundles((prev) => {
+          const existing = prev.find((b) => b.repository_id === bundle.repository_id);
+          if (existing === bundle) return prev;
+          return [bundle, ...prev.filter((b) => b.repository_id !== bundle.repository_id)];
+        });
       }
     } catch {
       // ignore storage quota errors
@@ -2344,6 +2354,7 @@ export function App() {
                     className="btn btn-subtle"
                     onClick={() => {
                       setBundle(SYNTHETIC_DEMO);
+                      setSavedBundles([]);
                       setImportError(null);
                     }}
                   >
@@ -2758,6 +2769,7 @@ export function App() {
                               <th>Kind</th>
                               <th>Status</th>
                               <th>Created</th>
+                              <th>Actions</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2771,10 +2783,75 @@ export function App() {
                                 </td>
                                 <td>{j.status}</td>
                                 <td>{j.created_at.slice(0, 19).replace("T", " ")}</td>
+                                <td>
+                                  <div className="btn-row" style={{ gap: "6px" }}>
+                                    <button
+                                      type="button"
+                                      className="btn"
+                                      style={{ height: "24px", fontSize: "11.5px", padding: "0 8px" }}
+                                      onClick={() => {
+                                        fetchJobEvents(engineUrl, engineToken, j.job_id)
+                                          .then((text) =>
+                                            setSelectedJobLog({ jobId: j.job_id, text })
+                                          )
+                                          .catch((err) =>
+                                            setSelectedJobLog({
+                                              jobId: j.job_id,
+                                              text:
+                                                err instanceof Error
+                                                  ? err.message
+                                                  : "Failed to load events.",
+                                            })
+                                          );
+                                      }}
+                                    >
+                                      View log
+                                    </button>
+                                    {j.status !== "CANCELLED" && (
+                                      <button
+                                        type="button"
+                                        className="btn"
+                                        style={{
+                                          height: "24px",
+                                          fontSize: "11.5px",
+                                          padding: "0 8px",
+                                        }}
+                                        onClick={() => {
+                                          cancelEngineJob(engineUrl, engineToken, j.job_id)
+                                            .then(() =>
+                                              fetchEngineJobs(engineUrl, engineToken).then(
+                                                setEngineJobs
+                                              )
+                                            )
+                                            .catch(() => {});
+                                        }}
+                                      >
+                                        Cancel
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
+                      </div>
+                    )}
+                    {selectedJobLog && (
+                      <div className="cli-block" style={{ marginTop: "12px" }}>
+                        <div className="cli-block-head">
+                          <span className="cli-label">
+                            SSE event log: {selectedJobLog.jobId}
+                          </span>
+                          <button
+                            type="button"
+                            className="copy-btn"
+                            onClick={() => setSelectedJobLog(null)}
+                          >
+                            Close
+                          </button>
+                        </div>
+                        <code className="cli-cmd">{selectedJobLog.text}</code>
                       </div>
                     )}
                   </section>

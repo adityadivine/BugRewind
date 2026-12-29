@@ -286,6 +286,14 @@ def create_app(
         except (GitCommandError, FileNotFoundError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        job_id = f"anlz-{secrets.token_hex(4)}"
+        jobs.create_job(job_id, "commit_analysis")
+        jobs.emit(
+            job_id,
+            "completed",
+            f"Analyzed {full_sha[:8]}: {len(candidates)} SZZ, {len(discovered_tests)} tests.",
+        )
+
         return {
             "repository_id": repo_rec.repository_id,
             "repository_name": repo_rec.name,
