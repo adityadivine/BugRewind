@@ -3,7 +3,7 @@
 | Seconds | Blocking and sound |
 | --- | --- |
 | 0–2.8 | White page. Developer carries in a laptop. Three taps. A red insect answers. |
-| 2.8–4.8 | Hold eye contact. Keep the score running underneath a ticking clock. |
+| 2.8–4.8 | Hold eye contact. Lower the score by 12 dB under the clock and restore it before impact. |
 | 4.8–7 | Wind up, then a hammer impact at frame 160. Four frames of red. A checkmark and an unwarranted celebration. |
 | 7–9.4 | A question mark blocks the exit. The detective upgrades the notebook. |
 | 9.4–11.7 | A cable connects the gears. Pull the lever. The calendar jumps. |
