@@ -15,3 +15,7 @@ The isolated [Remotion project](promo/README.md) includes a 30-second synthetic 
 ## M57 • Clock mix
 
 The score falls 12 dB during the stare and recovers by 5.24 seconds. The clock and hammer retain their cue gains.
+
+## M58 • Closing credit
+
+The MIT license line sits directly below BugRewind. The smaller repository URL follows the developer credit.

@@ -60,23 +60,16 @@ export function title(t: number) {
     <>
       {note(480, 139, "BUGREWIND", 104, K, -2, true)}
       {l("M180 163Q431 138 761 150", K, 5, "none", u * 4)}
+      {note(480, 216, "An MIT-licensed software project", 34, K)}
       {note(
         480,
-        222,
+        282,
         "Rewind history. Rediscover bugs. Rethink detection.",
-        33,
-      )}
-      {note(480, 292, "Software archaeology  /  Research preview", 26, A)}
-      {note(480, 372, "github.com/adityadivine/BugRewind", 38, B, -1, true)}
-      {note(
-        480,
-        426,
-        "MIT licensed open source software, developed by ADITYA RAJ",
         29,
-        K,
-        0,
-        true,
+        A,
       )}
+      {note(480, 357, "Developed by ADITYA RAJ", 33, K, 0, true)}
+      {note(480, 406, "github.com/adityadivine/BugRewind", 22, B)}
       {bug(692 + 209 * ease(u * 0.54) - 252 * p, 504, t, 1.15, "moustache", 1)}
       {u > 1.68 && (
         <g transform={tr(1096 - 189 * ease((u - 1.68) * 3) - 252 * p, 468)}>
