@@ -28,9 +28,9 @@ export function LandingPage({
           Investigate bugs across the history of software.
         </h1>
         <p className="landing-lead">
-          BugRewind reconstructs historical defects, transplants later regression tests into
-          earlier revisions inside isolated containers, and builds evidence-backed detectability
-          timelines without conflating heuristics with facts.
+          When developers fix a bug today, they write a test for it. BugRewind takes that test
+          back in time to older versions of the software to see when the bug first appeared,
+          whether the old code can run the test, and how long the bug went unnoticed.
         </p>
         <div className="btn-row">
           <button type="button" className="btn btn-primary" onClick={onOpenWorkspace}>

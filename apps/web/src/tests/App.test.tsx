@@ -143,4 +143,14 @@ describe("BugRewind Workbench", () => {
     );
     openSpy.mockRestore();
   });
+
+  it("supports in-app Back button after navigating to a detail view", () => {
+    render(<App />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
+    expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Detectability matrix" }));
+    expect(screen.getByRole("heading", { name: "Detectability matrix" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+    expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
+  });
 });
