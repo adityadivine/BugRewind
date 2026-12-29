@@ -162,6 +162,17 @@ export function App() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setTheme((prev) => (prev === "light" ? "dark" : "light"));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
@@ -290,7 +301,12 @@ export function App() {
             <BookIcon size={15} />
             <span>Docs</span>
           </button>
-          <button type="button" className="theme-btn" onClick={toggleTheme}>
+          <button
+            type="button"
+            className="theme-btn"
+            title="Toggle theme (Ctrl+B)"
+            onClick={toggleTheme}
+          >
             {theme === "light" ? "Dark" : "Light"}
           </button>
           <a
