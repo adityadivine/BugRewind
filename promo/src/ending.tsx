@@ -66,15 +66,17 @@ export function title(t: number) {
         "Rewind history. Rediscover bugs. Rethink detection.",
         33,
       )}
+      {note(480, 292, "Software archaeology  /  Research preview", 26, A)}
+      {note(480, 372, "github.com/adityadivine/BugRewind", 38, B, -1, true)}
       {note(
         480,
-        292,
-        "Open source software archaeology  /  Research preview",
-        26,
-        A,
+        426,
+        "MIT licensed open source software, developed by ADITYA RAJ",
+        29,
+        K,
+        0,
+        true,
       )}
-      {note(480, 372, "github.com/adityadivine/BugRewind", 38, B, -1, true)}
-      {note(481, 425, "Created by Aditya Raj", 27)}
       {bug(692 + 209 * ease(u * 0.54) - 252 * p, 504, t, 1.15, "moustache", 1)}
       {u > 1.68 && (
         <g transform={tr(1096 - 189 * ease((u - 1.68) * 3) - 252 * p, 468)}>

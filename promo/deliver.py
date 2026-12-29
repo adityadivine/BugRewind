@@ -83,3 +83,29 @@ for name, duration in [
     assert i + 1 == duration * 30, (name, i)
     assert len(red) == 4 and red[-1] - red[0] == 3, (name, red)
     print(name, i + 1, "frames, impact at", red[0])
+    if name != "Silent":
+        # Verify the encoded stare, including its position in the shortened edit.
+        start, length = ("0", "2.6") if name == "Teaser" else ("2", "3")
+        pcm = subprocess.check_output(
+            [
+                video.get_ffmpeg_exe(),
+                "-loglevel",
+                "error",
+                "-i",
+                path,
+                "-ss",
+                start,
+                "-t",
+                length,
+                "-ac",
+                "1",
+                "-ar",
+                "16000",
+                "-f",
+                "s16le",
+                "-",
+            ]
+        )
+        windows = np.frombuffer(pcm, "<i2").astype(float).reshape(-1, 1600)
+        assert len(windows) == round(float(length) * 10)
+        assert np.min(np.sqrt(np.mean(windows**2, axis=1))) > 100, name

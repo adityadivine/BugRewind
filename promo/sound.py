@@ -36,7 +36,10 @@ for i in range(5):
     cue(0.24 + 0.19 * i, 5.36, 5.55, 0.09)
 cue(1.26, 18.5, 18.8, 0.28)
 cue(1.79, 0.16, 0.63, 0.35)
-mix[int(2.8 * rate) : int(4.8 * rate)] = 0
+# Maintain the chase motif under the stare, with a dry alternating tick.
+for i in range(5):
+    start = 5.35 if i % 2 else 7.51
+    cue(2.72 + 0.5 * i, start, start + 0.22, 0.31)
 cue(5.3, 3.17, 3.65, 0.85)
 cue(5.31, 20.57, 20.89, 0.52)
 cue(5.9, 22.59, 23.9, 0.36)
