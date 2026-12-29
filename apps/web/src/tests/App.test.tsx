@@ -79,4 +79,17 @@ describe("BugRewind Workbench", () => {
     expect(exportMarkdownReport(SYNTHETIC_DEMO)).toContain("## Detectability Matrix");
     expect(exportSafeHtmlReport(SYNTHETIC_DEMO)).not.toContain("<script>");
   });
+
+  it("renders footer with LinkedIn, GitHub, and Gmail contact links", () => {
+    render(<App />);
+    const linkedin = screen.getByRole("link", { name: "LinkedIn" });
+    const github = screen.getByRole("link", { name: "GitHub" });
+    const email = screen.getByRole("link", { name: "aditya.swe.work@gmail.com" });
+    expect(linkedin).toHaveAttribute("href", "https://www.linkedin.com/in/adityadivine/");
+    expect(github).toHaveAttribute("href", "https://github.com/adityadivine");
+    expect(email).toHaveAttribute(
+      "href",
+      "https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
+    );
+  });
 });
