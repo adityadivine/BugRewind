@@ -329,6 +329,10 @@ body {
 }
 
 .sidebar {
+  position: sticky;
+  top: var(--topbar-h);
+  align-self: start;
+  height: calc(100vh - var(--topbar-h));
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border-subtle);
   padding: 12px 8px 20px;
@@ -1175,6 +1179,8 @@ tr:focus-visible {
   }
 
   .sidebar {
+    position: static;
+    height: auto;
     display: none;
     border-right: none;
     border-bottom: 1px solid var(--border-subtle);
