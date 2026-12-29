@@ -5,16 +5,15 @@ interface IconProps {
 
 export function BrandIcon({ size = 18 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="2" y="2" width="20" height="20" rx="3" stroke="var(--brand-primary)" strokeWidth="1.8" />
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M4.5 3.5V12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path
-        d="M15 7.5L10 12L15 16.5"
+        d="M11.5 3.5L6.5 8L11.5 12.5"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M8.5 7.5V16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
