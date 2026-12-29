@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
-  <path d="M8.2 3.5L3.7 8L8.2 12.5" stroke="#242424" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M12.5 3.5L8 8L12.5 12.5" stroke="#242424" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <style>
+    path { stroke: #242424; }
+    @media (prefers-color-scheme: dark) {
+      path { stroke: #f5f5f5; }
+    }
+  </style>
+  <path d="M8.2 3.5L3.7 8L8.2 12.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M12.5 3.5L8 8L12.5 12.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
