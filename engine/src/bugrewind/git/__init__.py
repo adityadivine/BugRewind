@@ -15,6 +15,8 @@ SAFE_GIT_CONFIG: tuple[str, ...] = (
     "-c",
     "core.fsmonitor=false",
     "-c",
+    "core.pager=cat",
+    "-c",
     "credential.helper=",
     "-c",
     "protocol.ext.allow=never",
@@ -63,6 +65,7 @@ def run_git(
     cmd = ["git", *SAFE_GIT_CONFIG, "-C", str(repo_path), *args]
     env = {
         **os.environ,
+        "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_ASKPASS": "",
         "LC_ALL": "C",

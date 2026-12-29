@@ -188,10 +188,12 @@ def classify_execution_outcome(
         return "TIMEOUT"
     if exit_code is None:
         return "NOT_EXECUTED"
+    lower = output.lower()
     if exit_code == 0:
+        if "collected 0 items" in lower or "no tests ran" in lower:
+            return "COLLECTION_FAILURE"
         return "PASS"
 
-    lower = output.lower()
     if "modulenotfounderror" in lower or "importerror" in lower:
         return "IMPORT_FAILURE"
     if "attributeerror" in lower and "has no attribute" in lower:
