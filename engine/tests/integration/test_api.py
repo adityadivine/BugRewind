@@ -134,3 +134,82 @@ def test_api_inspects_and_scans_local_git_repository(tmp_path: Path) -> None:
         json={"path": str(tmp_path / "does-not-exist")},
     )
     assert missing_dir.status_code == 400
+
+
+def test_api_analyzes_fix_commit_with_szz_and_test_discovery(tmp_path: Path) -> None:
+    repo = tmp_path / "buggy-repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", str(repo)], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "test@example.com"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.name", "Tester"],
+        check=True,
+        capture_output=True,
+    )
+
+    # Commit 1: introduces buggy line
+    (repo / "auth.py").write_text("def is_valid(age):\n    return age >= 0\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "auth.py"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-m", "feat: add token validator"],
+        check=True,
+        capture_output=True,
+    )
+    intro_sha = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+    # Commit 2: fixes buggy line and adds regression test
+    (repo / "auth.py").write_text("def is_valid(age):\n    return age > 0\n", encoding="utf-8")
+    (repo / "test_auth.py").write_text(
+        "from auth import is_valid\n\ndef test_rejects_zero():\n    assert not is_valid(0)\n",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "add", "auth.py", "test_auth.py"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-m", "fix: reject zero age token"],
+        check=True,
+        capture_output=True,
+    )
+    fix_sha = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    assert (
+        client.post("/commits/analyze", json={"path": str(repo), "commit_sha": fix_sha}).status_code
+        == 401
+    )
+
+    res = client.post(
+        "/commits/analyze",
+        headers=headers,
+        json={"path": str(repo), "commit_sha": fix_sha},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["commit_sha"] == fix_sha
+    assert "auth.py" in data["production_files"]
+    assert "test_auth.py" in data["test_files"]
+    assert len(data["introduction_candidates"]) == 1
+    assert data["introduction_candidates"][0]["candidate_commit_sha"] == intro_sha
+    assert data["introduction_candidates"][0]["candidate_subject"] == "feat: add token validator"
+    assert len(data["discovered_tests"]) == 1
+    assert data["discovered_tests"][0]["symbol_name"] == "test_rejects_zero"

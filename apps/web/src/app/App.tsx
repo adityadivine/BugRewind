@@ -21,9 +21,11 @@ import { ContactView } from "../features/contact/ContactView";
 import { DocsView } from "../features/docs/DocsView";
 import { LandingPage } from "../features/landing/LandingPage";
 import {
+  analyzeLocalCommit,
   fetchEngineCapabilities,
   inspectLocalRepository,
   scanLocalHistory,
+  type CommitAnalysisResult,
   type EngineCapabilities,
   type HistoryScanResult,
   type RepositoryRecord,
@@ -239,6 +241,9 @@ export function App() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [scannedRepo, setScannedRepo] = useState<RepositoryRecord | null>(null);
   const [scannedHistory, setScannedHistory] = useState<HistoryScanResult | null>(null);
+  const [analyzingSha, setAnalyzingSha] = useState<string | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [commitAnalysis, setCommitAnalysis] = useState<CommitAnalysisResult | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -383,6 +388,8 @@ export function App() {
     setScanError(null);
     setScannedRepo(null);
     setScannedHistory(null);
+    setCommitAnalysis(null);
+    setAnalysisError(null);
     if (!scanPath.trim()) {
       setScanError("Enter a local folder path containing a .git directory.");
       return;
@@ -399,6 +406,20 @@ export function App() {
       setScanError(err instanceof Error ? err.message : "Failed to scan local repository.");
     } finally {
       setScanLoading(false);
+    }
+  };
+
+  const handleAnalyzeCommit = async (commitSha: string) => {
+    setAnalysisError(null);
+    setCommitAnalysis(null);
+    setAnalyzingSha(commitSha);
+    try {
+      const result = await analyzeLocalCommit(engineUrl, engineToken, scanPath, commitSha);
+      setCommitAnalysis(result);
+    } catch (err) {
+      setAnalysisError(err instanceof Error ? err.message : "Failed to analyze commit.");
+    } finally {
+      setAnalyzingSha(null);
     }
   };
 
@@ -1819,22 +1840,151 @@ export function App() {
                                 <th>Date</th>
                                 <th>Author</th>
                                 <th>Subject</th>
+                                <th>Analyze</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {scannedHistory.revisions.map((rev) => (
-                                <tr key={rev.sha}>
-                                  <td>
-                                    <code>{rev.sha.slice(0, 8)}</code>
-                                  </td>
-                                  <td>{rev.author_timestamp.slice(0, 10)}</td>
-                                  <td>{rev.author_name}</td>
-                                  <td>{rev.subject}</td>
-                                </tr>
-                              ))}
+                              {scannedHistory.revisions.map((rev) => {
+                                const isFix = /^fix(?:\([^)]+\))?:/i.test(rev.subject);
+                                return (
+                                  <tr
+                                    key={rev.sha}
+                                    className={
+                                      commitAnalysis?.commit_sha === rev.sha ? "row-selected" : ""
+                                    }
+                                  >
+                                    <td>
+                                      <code>{rev.sha.slice(0, 8)}</code>
+                                    </td>
+                                    <td>{rev.author_timestamp.slice(0, 10)}</td>
+                                    <td>{rev.author_name}</td>
+                                    <td>
+                                      {isFix && (
+                                        <code style={{ marginRight: "6px" }}>FIX</code>
+                                      )}
+                                      {rev.subject}
+                                    </td>
+                                    <td>
+                                      <button
+                                        type="button"
+                                        className={isFix ? "btn btn-primary" : "btn"}
+                                        style={{ height: "26px", fontSize: "12px", padding: "0 8px" }}
+                                        disabled={analyzingSha === rev.sha}
+                                        onClick={() => handleAnalyzeCommit(rev.sha)}
+                                      >
+                                        {analyzingSha === rev.sha ? "Analyzing..." : "Analyze bug"}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
                             </tbody>
                           </table>
                         </div>
+
+                        {analysisError && <div className="error-banner">{analysisError}</div>}
+
+                        {commitAnalysis && (
+                          <div className="info-box" style={{ marginTop: "16px" }}>
+                            <div className="section-header">
+                              <h3 className="detail-heading">
+                                Bug analysis: <code>{commitAnalysis.commit_sha.slice(0, 8)}</code>{" "}
+                                {commitAnalysis.subject}
+                              </h3>
+                              <span className="section-meta">
+                                {commitAnalysis.author} · {commitAnalysis.date.slice(0, 10)}
+                              </span>
+                            </div>
+
+                            <h4 className="docs-subheading">
+                              Candidate bug-introducing commits (real SZZ blame)
+                            </h4>
+                            {commitAnalysis.introduction_candidates.length === 0 ? (
+                              <p className="prose">
+                                No SZZ blame candidates found (for example: added-only commit,
+                                comment/whitespace-only change, or initial commit). BugRewind never
+                                fabricates a root cause.
+                              </p>
+                            ) : (
+                              <div className="data-grid-wrap" style={{ marginTop: "8px" }}>
+                                <table className="data-grid">
+                                  <thead>
+                                    <tr>
+                                      <th>Earlier commit</th>
+                                      <th>Date</th>
+                                      <th>Subject</th>
+                                      <th>Blamed lines</th>
+                                      <th>Files</th>
+                                      <th>Epistemic</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {commitAnalysis.introduction_candidates.map((cand) => (
+                                      <tr key={cand.candidate_id}>
+                                        <td>
+                                          <code>{cand.candidate_commit_sha.slice(0, 8)}</code>
+                                        </td>
+                                        <td>
+                                          {cand.candidate_date
+                                            ? cand.candidate_date.slice(0, 10)
+                                            : "UNKNOWN"}
+                                        </td>
+                                        <td>{cand.candidate_subject || "(no subject)"}</td>
+                                        <td>{cand.blamed_line_count}</td>
+                                        <td>
+                                          <code>{cand.blamed_files.join(", ")}</code>
+                                        </td>
+                                        <td>
+                                          <span className="epistemic-tag">
+                                            {cand.epistemic_category}
+                                          </span>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+
+                            <h4 className="docs-subheading" style={{ marginTop: "16px" }}>
+                              Discovered tests in this commit ({commitAnalysis.discovered_tests.length})
+                            </h4>
+                            {commitAnalysis.discovered_tests.length === 0 ? (
+                              <p className="prose">
+                                No Python or JS/TS test files were modified in this commit.
+                              </p>
+                            ) : (
+                              <div className="data-grid-wrap" style={{ marginTop: "8px" }}>
+                                <table className="data-grid">
+                                  <thead>
+                                    <tr>
+                                      <th>Test name</th>
+                                      <th>Framework</th>
+                                      <th>Assertions</th>
+                                      <th>Location</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {commitAnalysis.discovered_tests.map((t) => (
+                                      <tr key={`${t.file_path}:${t.line_start}:${t.symbol_name}`}>
+                                        <td>{t.symbol_name}</td>
+                                        <td>
+                                          <code>{t.framework}</code>
+                                        </td>
+                                        <td>{t.assertion_count}</td>
+                                        <td>
+                                          <code>
+                                            {t.file_path}:{t.line_start}
+                                          </code>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </section>
