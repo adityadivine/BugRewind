@@ -114,75 +114,115 @@ export function App() {
   return (
     <div>
       <header className="topbar">
-        <div className="topbar-inner">
+        <div className="topbar-left">
           <div className="brand-mark">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <rect x="1.5" y="1.5" width="17" height="17" rx="4" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M12.5 6.5L8.5 10L12.5 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M7.5 6.5V13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="4" stroke="var(--accent)" strokeWidth="1.6" />
+              <path d="M15 7.5L10 12L15 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M8.5 7.5V16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
-            <h1>BugRewind</h1>
+            <span>BugRewind</span>
           </div>
+          <span className="topbar-sep" aria-hidden="true">/</span>
+          <span className="topbar-context">{bundle.repository.name}</span>
+        </div>
 
-          <nav className="nav-tabs" role="tablist" aria-label="Workbench sections">
-            {(
-              [
-                ["overview", "Observatory"],
-                ["defects", "Defects & Tests"],
-                ["transplant", "Transplantation Lab"],
-                ["matrix", "Detectability Matrix"],
-                ["lifecycle", "Lifecycle Timeline"],
-                ["debt", "Detection Debt"],
-                ["crossrepo", "Cross-Repository"],
-                ["ai", "AI Assistant"],
-                ["library", "Reports & Library"],
-                ["settings", "Engine & Settings"],
-              ] as Array<[TabId, string]>
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                role="tab"
-                type="button"
-                aria-selected={activeTab === id}
-                className="nav-tab"
-                onClick={() => setActiveTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-            <span className="badge" data-testid="mode-badge">
-              {engineCaps
-                ? `Connected v${engineCaps.version}`
-                : bundle.sourceKind === "synthetic_demo"
-                  ? "Static Mode — Synthetic Demo"
-                  : "Static Mode — Imported"}
-            </span>
-            <button type="button" className="theme-btn" onClick={toggleTheme}>
-              {theme === "dark" ? "Light" : "Dark"}
-            </button>
-          </div>
+        <div className="topbar-right">
+          <span className="mode-label" data-testid="mode-badge">
+            {engineCaps
+              ? `Connected v${engineCaps.version}`
+              : bundle.sourceKind === "synthetic_demo"
+                ? "Static Mode — Synthetic Demo"
+                : "Static Mode — Imported"}
+          </span>
+          <button type="button" className="theme-btn" onClick={toggleTheme}>
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+          <a
+            href="https://github.com/adityadivine/BugRewind"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="github-cat-link"
+            aria-label="BugRewind repository on GitHub"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}github-dark.gif`}
+              alt=""
+              className="hero-mark-dark"
+              width={32}
+              height={32}
+            />
+            <img
+              src={`${import.meta.env.BASE_URL}github-light.gif`}
+              alt=""
+              className="hero-mark-light"
+              width={32}
+              height={32}
+            />
+          </a>
         </div>
       </header>
 
-      <div className="app-shell">
-      <main>
-        {activeTab === "overview" && (
-          <>
-            <section className="hero" aria-labelledby="obs-heading">
-              <div className="hero-copy">
-                <p className="eyebrow">Git · Docker · Retrospective Defect Lab</p>
-                <h2 id="obs-heading" className="hero-title">
-                  Repository Observatory
-                </h2>
-                <p className="hero-desc">
-                  Rewind history. Rediscover bugs. Rethink detection. Transplant later regression
-                  tests into earlier revisions under controlled isolation to measure observable
-                  detection opportunities without conflating heuristics with facts.
-                </p>
-                <div className="chip-row">
+      <div className="workspace-layout">
+        <aside className="sidebar" aria-label="Workspace navigation">
+          {(
+            [
+              ["Workspace", [["overview", "Observatory"]]],
+              [
+                "Analysis",
+                [
+                  ["defects", "Defects & Tests"],
+                  ["matrix", "Detectability Matrix"],
+                  ["lifecycle", "Lifecycle Timeline"],
+                  ["debt", "Detection Debt"],
+                ],
+              ],
+              ["Experiments", [["transplant", "Transplantation Lab"]]],
+              [
+                "Research",
+                [
+                  ["crossrepo", "Cross-Repository"],
+                  ["library", "Reports & Library"],
+                ],
+              ],
+              ["Assistant", [["ai", "AI Assistant"]]],
+              ["System", [["settings", "Engine & Settings"]]],
+            ] as Array<[string, Array<[TabId, string]>]>
+          ).map(([group, items]) => (
+            <div key={group} className="nav-group" role="tablist" aria-label={group}>
+              <div className="nav-group-label">{group}</div>
+              {items.map(([id, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  type="button"
+                  aria-selected={activeTab === id}
+                  className="nav-tab"
+                  onClick={() => setActiveTab(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </aside>
+
+        <main className="workspace-main">
+          {activeTab === "overview" && (
+            <>
+              <section className="page-head" aria-labelledby="obs-heading">
+                <div>
+                  <p className="eyebrow">Software Archaeology · Retrospective Defect Lab</p>
+                  <h1 id="obs-heading" className="page-title">
+                    Investigate bugs across the history of software.
+                  </h1>
+                  <p className="page-desc">
+                    Reconstruct historical defects, transplant later regression tests into earlier
+                    revisions under controlled isolation, and inspect evidence-backed detectability
+                    without conflating heuristics with facts.
+                  </p>
+                </div>
+                <div className="btn-row">
                   <button
                     type="button"
                     className="btn btn-primary"
@@ -190,123 +230,92 @@ export function App() {
                   >
                     Open Detectability Matrix →
                   </button>
-                  <button type="button" className="chip" onClick={() => setActiveTab("lifecycle")}>
-                    lifecycle
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setActiveTab("transplant")}
+                  >
+                    Transplantation Lab
                   </button>
-                  <button type="button" className="chip" onClick={() => setActiveTab("transplant")}>
-                    transplantation
-                  </button>
-                  <button type="button" className="chip" onClick={() => setActiveTab("ai")}>
-                    ai-cutoff
-                  </button>
+                </div>
+              </section>
+
+              <div className="metric-strip" aria-label="Investigation summary">
+                <div className="metric-cell">
+                  <div className="metric-label">Sampled Revisions</div>
+                  <div className="metric-value">{bundle.repository.sampledRevisions.length}</div>
+                </div>
+                <div className="metric-cell">
+                  <div className="metric-label">Candidate Defects</div>
+                  <div className="metric-value">{bundle.defects.length}</div>
+                </div>
+                <div className="metric-cell">
+                  <div className="metric-label">Stack</div>
+                  <div className="metric-value">
+                    {bundle.repository.language} / {bundle.repository.framework}
+                  </div>
+                </div>
+                <div className="metric-cell">
+                  <div className="metric-label">Execution Mode</div>
+                  <div className="metric-value">{engineCaps ? "Connected" : "Static"}</div>
                 </div>
               </div>
-              <a
-                href="https://github.com/adityadivine/BugRewind"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero-github-link"
-                aria-label="BugRewind repository on GitHub"
-              >
-                <img
-                  src={`${import.meta.env.BASE_URL}github-dark.gif`}
-                  alt=""
-                  className="hero-mark-dark"
-                  width={96}
-                  height={96}
-                />
-                <img
-                  src={`${import.meta.env.BASE_URL}github-light.gif`}
-                  alt=""
-                  className="hero-mark-light"
-                  width={96}
-                  height={96}
-                />
-              </a>
-            </section>
 
-            <div className="grid-2">
-              <section className="panel">
-                <div className="panel-head">
-                  <h2>Active Investigation</h2>
-                  <span className="badge">No key required</span>
-                </div>
-                <div className="kv-grid">
-                  <div className="kv-item">
-                    <div className="kv-label">Repository</div>
-                    <div className="kv-value">{bundle.repository.name}</div>
+              <div className="grid-2">
+                <section className="panel">
+                  <div className="panel-head">
+                    <h2>Investigation Workspaces</h2>
+                    <span className="meta-text">offline-ready</span>
                   </div>
-                  <div className="kv-item">
-                    <div className="kv-label">Stack</div>
-                    <div className="kv-value">
-                      {bundle.repository.language} / {bundle.repository.framework}
+                  <button
+                    type="button"
+                    className="action-row"
+                    onClick={() => setActiveTab("defects")}
+                  >
+                    <span>Defect &amp; Regression Test Explorer</span>
+                    <span className="meta-text">→</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="action-row"
+                    onClick={() => setActiveTab("lifecycle")}
+                  >
+                    <span>Lifecycle Timeline &amp; Hindsight</span>
+                    <span className="meta-text">→</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="action-row"
+                    onClick={() => setActiveTab("debt")}
+                  >
+                    <span>Detection Debt Observatory</span>
+                    <span className="meta-text">→</span>
+                  </button>
+                </section>
+
+                <section className="panel">
+                  <div className="panel-head">
+                    <h2>Local Engine Commands</h2>
+                    <span className="meta-text">python · docker</span>
+                  </div>
+                  <div className="grid-3" style={{ gridTemplateColumns: "1fr" }}>
+                    <div className="cli-card">
+                      <div className="cli-card-label">Environment Check</div>
+                      <code className="cli-cmd">bugrewind doctor</code>
+                    </div>
+                    <div className="cli-card">
+                      <div className="cli-card-label">Read-Only History Scan</div>
+                      <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
+                    </div>
+                    <div className="cli-card">
+                      <div className="cli-card-label">Loopback API Server</div>
+                      <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
                     </div>
                   </div>
-                  <div className="kv-item">
-                    <div className="kv-label">Scope</div>
-                    <div className="kv-value">{bundle.repository.historyScope}</div>
-                  </div>
-                  <div className="kv-item">
-                    <div className="kv-label">Defects</div>
-                    <div className="kv-value">{bundle.defects.length}</div>
-                  </div>
-                </div>
-              </section>
-
-              <section className="panel">
-                <div className="panel-head">
-                  <h2>Jump to Workspace</h2>
-                  <span className="badge">Indexed &amp; Offline</span>
-                </div>
-                <button
-                  type="button"
-                  className="action-row"
-                  onClick={() => setActiveTab("defects")}
-                >
-                  <span>Defect &amp; Regression Test Explorer</span>
-                  <span className="badge">→</span>
-                </button>
-                <button
-                  type="button"
-                  className="action-row"
-                  onClick={() => setActiveTab("debt")}
-                >
-                  <span>Detection Debt Observatory</span>
-                  <span className="badge">→</span>
-                </button>
-                <button
-                  type="button"
-                  className="action-row"
-                  onClick={() => setActiveTab("library")}
-                >
-                  <span>Safe CSV / Markdown / HTML Reports</span>
-                  <span className="badge">→</span>
-                </button>
-              </section>
-            </div>
-
-            <section className="panel">
-              <div className="panel-head">
-                <h2>Local Engine &amp; Isolated Verification</h2>
-                <span className="badge">Python · Docker · Optional AI</span>
+                </section>
               </div>
-              <div className="grid-3">
-                <div className="cli-card">
-                  <div className="cli-card-label">1. Check Environment</div>
-                  <code className="cli-cmd">bugrewind doctor</code>
-                </div>
-                <div className="cli-card">
-                  <div className="cli-card-label">2. Inspect History</div>
-                  <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
-                </div>
-                <div className="cli-card">
-                  <div className="cli-card-label">3. Start Loopback API</div>
-                  <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
-                </div>
-              </div>
-            </section>
-          </>
-        )}
+            </>
+          )}
 
         {activeTab === "defects" && (
           <section className="panel" aria-labelledby="def-heading">
