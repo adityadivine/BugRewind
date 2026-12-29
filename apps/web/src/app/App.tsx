@@ -138,10 +138,26 @@ interface RouteState {
   idx: number;
 }
 
+function isLocalDevHost(): boolean {
+  try {
+    return (
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function parseHashRoute(hash: string): { landing: boolean; tab: TabId } {
   const raw = hash.replace(/^#\/?/, "").trim() as TabId;
   if (VALID_TABS.includes(raw)) {
     return { landing: false, tab: raw };
+  }
+  // When opening a fresh local dev URL (no explicit hash), go straight to
+  // Engine and settings so terminal users skip the static demo landing page.
+  if (hash === "" && isLocalDevHost()) {
+    return { landing: false, tab: "settings" };
   }
   return { landing: true, tab: "overview" };
 }
