@@ -44,7 +44,7 @@ def _is_non_semantic_line(line: str) -> bool:
 
 def _extract_deleted_lines(repo_path: Path, fix_sha: str) -> dict[str, list[int]]:
     """Return mapping of old file path -> deleted semantic line numbers in fix commit."""
-    res = run_git(repo_path, ["diff", "-U0", f"{fix_sha}^", fix_sha])
+    res = run_git(repo_path, ["diff", "--no-ext-diff", "-U0", f"{fix_sha}^", fix_sha])
     deleted: dict[str, list[int]] = {}
     current_file: str | None = None
     old_line = 0

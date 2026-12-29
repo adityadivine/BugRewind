@@ -84,7 +84,7 @@ def classify_fix_commit(
     elif looks_noise or not touches_production_code:
         classification = "UNRELATED_CHANGE"
         epistemic = EpistemicCategory.HEURISTIC_ASSOCIATION
-    elif has_fix_word or has_mention:
+    elif has_fix_word:
         classification = "CANDIDATE_FIX"
         epistemic = EpistemicCategory.HEURISTIC_ASSOCIATION
     else:
