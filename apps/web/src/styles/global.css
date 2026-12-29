@@ -1399,6 +1399,16 @@ tr:focus-visible {
   }
 }
 
+.topbar-cta {
+  height: 30px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.mobile-landing-menu {
+  display: none;
+}
+
 @media (max-width: 860px) {
   .topbar {
     padding: 0 12px;
@@ -1407,14 +1417,93 @@ tr:focus-visible {
 
   .mobile-menu-btn {
     display: inline-flex;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
   }
 
   .topbar-breadcrumb,
   .topbar-sep,
-  .topbar-status {
+  .topbar-status,
+  .topbar-desktop-link,
+  .crawling-bug-track {
     display: none;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .topbar-cta {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  .mobile-landing-menu {
+    display: flex;
+    flex-direction: column;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 8px 12px 12px;
+    gap: 2px;
+  }
+
+  .mobile-landing-link {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .mobile-landing-link:hover {
+    background: var(--surface-hover);
+  }
+
+  .landing-page {
+    padding: 18px 14px 40px;
+  }
+
+  .landing-hero {
+    padding: 24px 20px;
+    margin-bottom: 24px;
+  }
+
+  .landing-title {
+    font-size: 29px;
+    line-height: 1.12;
+  }
+
+  .landing-lead {
+    font-size: 14.5px;
+    margin-bottom: 20px;
+  }
+
+  .quickstart-card {
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .cli-block {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 
   .app-shell {
@@ -1510,6 +1599,11 @@ tr:focus-visible {
 }
 
 @media (max-width: 520px) {
+  .topbar-cta,
+  .github-cat-link {
+    display: none;
+  }
+
   .walkthrough-bar {
     grid-template-columns: 1fr;
   }
