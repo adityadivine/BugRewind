@@ -55,67 +55,93 @@ export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
   };
 
   return (
-    <section className="panel" aria-labelledby="ai-heading">
-      <h2 id="ai-heading">Grounded Local AI Research Assistant</h2>
-      <p className="tagline">
-        {engineConnected
-          ? "Connected to local engine. Select an Ollama model in Settings for live synthesis."
-          : "Offline / Static preview: runs deterministic cutoff-filtered evidence retrieval locally with zero cloud APIs."}
-        {" "}AI cannot approve or execute experiments.
-      </p>
-
-      <div className="kv-grid" style={{ marginBottom: "0.75rem" }}>
-        <label className="kv-item">
-          <div className="kv-label">Investigation Query</div>
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="e.g. token, cache, report"
-            style={{ width: "100%", marginTop: "0.25rem" }}
-          />
-        </label>
-        <label className="kv-item">
-          <div className="kv-label">Historical Knowledge Cutoff Date</div>
-          <input
-            type="date"
-            value={cutoffDate}
-            onChange={(e) => setCutoffDate(e.target.value)}
-            style={{ width: "100%", marginTop: "0.25rem" }}
-          />
-        </label>
-      </div>
-
-      <div className="btn-row">
-        <button type="button" className="btn btn-primary" onClick={handleSearch}>
-          Retrieve Grounded Evidence
-        </button>
-      </div>
-
-      {results !== null && (
-        <div className="kv-item" style={{ marginTop: "0.9rem" }} data-testid="ai-results">
-          <div className="kv-label">
-            {results.length === 0
-              ? "Abstained — Insufficient Evidence Within Cutoff"
-              : `Retrieved ${results.length} Evidence Item(s) (≤ ${cutoffDate || "unbounded"})`}
-          </div>
-          {results.length === 0 ? (
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.85rem" }}>
-              No indexed evidence matched your query on or before {cutoffDate}. Future evidence is
-              excluded to prevent hindsight leakage.
-            </p>
-          ) : (
-            <ul className="timeline" style={{ marginTop: "0.4rem" }}>
-              {results.map((r) => (
-                <li key={r.id}>
-                  <code>[{r.id}]</code> <strong>{r.date ?? "UNKNOWN"}</strong> — {r.text}{" "}
-                  <span className="badge">{r.epistemic}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">AI assistant</h1>
+          <p className="page-subtitle">
+            {engineConnected
+              ? "Connected to local engine. Select a local Ollama model in settings for synthesis."
+              : "Offline preview: deterministic cutoff-filtered evidence retrieval with zero cloud APIs."}
+            {" "}AI cannot approve or execute experiments.
+          </p>
         </div>
-      )}
-    </section>
+      </div>
+
+      <div className="workspace-body" style={{ maxWidth: "960px" }}>
+        <div className="form-grid">
+          <label className="field">
+            <span className="field-label">Investigation query</span>
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. token, cache, report"
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Historical knowledge cutoff date</span>
+            <input
+              type="date"
+              value={cutoffDate}
+              onChange={(e) => setCutoffDate(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="btn-row" style={{ marginBottom: "18px" }}>
+          <button type="button" className="btn btn-primary" onClick={handleSearch}>
+            Retrieve grounded evidence
+          </button>
+        </div>
+
+        {results !== null && (
+          <div className="section" data-testid="ai-results">
+            <div className="section-header">
+              <h2 className="section-title">
+                {results.length === 0
+                  ? "Abstained — insufficient evidence within cutoff"
+                  : `Retrieved ${results.length} evidence item(s) (≤ ${cutoffDate || "unbounded"})`}
+              </h2>
+            </div>
+            {results.length === 0 ? (
+              <div className="info-box">
+                <p className="prose">
+                  No indexed evidence matched your query on or before {cutoffDate}. Future evidence
+                  is excluded to prevent hindsight leakage.
+                </p>
+              </div>
+            ) : (
+              <div className="data-grid-wrap">
+                <table className="data-grid">
+                  <thead>
+                    <tr>
+                      <th>Citation ID</th>
+                      <th>Date</th>
+                      <th>Evidence</th>
+                      <th>Epistemic category</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.map((r) => (
+                      <tr key={r.id}>
+                        <td>
+                          <code>[{r.id}]</code>
+                        </td>
+                        <td>{r.date ?? "UNKNOWN"}</td>
+                        <td>{r.text}</td>
+                        <td>
+                          <span className="epistemic-tag">{r.epistemic}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

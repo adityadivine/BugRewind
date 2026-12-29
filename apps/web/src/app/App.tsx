@@ -1,4 +1,19 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
+import {
+  BeakerIcon,
+  BrandIcon,
+  BugIcon,
+  ClockIcon,
+  CompareIcon,
+  FolderIcon,
+  GridIcon,
+  HomeIcon,
+  InfoIcon,
+  SearchIcon,
+  SettingsIcon,
+  TimelineIcon,
+} from "../components/Icons";
+import { STATUS_META, StatusIndicator } from "../components/StatusIndicator";
 import { AiWorkspace } from "../features/ai/AiWorkspace";
 import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
 import {
@@ -6,31 +21,77 @@ import {
   exportMarkdownReport,
   exportSafeHtmlReport,
 } from "../lib/reports";
-import { SYNTHETIC_DEMO, type CellStatus, type InvestigationBundle } from "../lib/syntheticData";
+import {
+  SYNTHETIC_DEMO,
+  type CellStatus,
+  type DefectSummary,
+  type InvestigationBundle,
+  type LifecycleItem,
+} from "../lib/syntheticData";
 
 type TabId =
   | "overview"
   | "defects"
-  | "transplant"
   | "matrix"
   | "lifecycle"
   | "debt"
+  | "transplant"
   | "crossrepo"
-  | "ai"
   | "library"
-  | "settings";
+  | "ai"
+  | "settings"
+  | "product";
 
-const STATUS_SHORT: Record<CellStatus, string> = {
-  PASS: "Pass",
-  MATCHING_REGRESSION_FAILURE: "Defect Fail",
-  OTHER_ASSERTION_FAILURE: "Other Fail",
-  INCOMPATIBLE: "API Missing",
-  INFRASTRUCTURE_FAILURE: "Infra Error",
-  FLAKY: "Flaky",
-  SKIPPED: "Skipped",
-  UNTESTED: "Untested",
-  UNKNOWN: "Unknown",
-};
+interface SelectedCell {
+  testId: string;
+  testLabel: string;
+  defectId: string;
+  rev: string;
+  status: CellStatus;
+  evidenceId?: string;
+  note: string;
+}
+
+const NAV_GROUPS: Array<[string, Array<[TabId, string, ReactNode]>]> = [
+  ["Workspace", [["overview", "Observatory", <HomeIcon key="i" />]]],
+  [
+    "Analysis",
+    [
+      ["defects", "Defects and tests", <BugIcon key="i" />],
+      ["matrix", "Detectability matrix", <GridIcon key="i" />],
+      ["lifecycle", "Lifecycle timeline", <TimelineIcon key="i" />],
+      ["debt", "Detection debt", <ClockIcon key="i" />],
+    ],
+  ],
+  ["Experiments", [["transplant", "Transplantation lab", <BeakerIcon key="i" />]]],
+  [
+    "Research",
+    [
+      ["crossrepo", "Cross-repository", <CompareIcon key="i" />],
+      ["library", "Reports and library", <FolderIcon key="i" />],
+    ],
+  ],
+  ["Assistant", [["ai", "AI assistant", <SearchIcon key="i" />]]],
+  [
+    "System",
+    [
+      ["settings", "Engine and settings", <SettingsIcon key="i" />],
+      ["product", "About BugRewind", <InfoIcon key="i" />],
+    ],
+  ],
+];
+
+const ALL_STATUSES: CellStatus[] = [
+  "PASS",
+  "MATCHING_REGRESSION_FAILURE",
+  "OTHER_ASSERTION_FAILURE",
+  "INCOMPATIBLE",
+  "INFRASTRUCTURE_FAILURE",
+  "FLAKY",
+  "SKIPPED",
+  "UNTESTED",
+  "UNKNOWN",
+];
 
 function downloadText(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -42,17 +103,36 @@ function downloadText(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+function getInitialTheme(): "light" | "dark" {
+  try {
+    const saved = window.localStorage.getItem("bugrewind-theme");
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "light";
+}
+
 export function App() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
-  const [selectedCell, setSelectedCell] = useState<{
-    testLabel: string;
-    rev: string;
-    status: CellStatus;
-    evidenceId?: string;
-    note: string;
-  } | null>(null);
+
+  // Matrix filters & selection
+  const [matrixQuery, setMatrixQuery] = useState("");
+  const [matrixStatusFilter, setMatrixStatusFilter] = useState<"ALL" | CellStatus>("ALL");
+  const [selectedCell, setSelectedCell] = useState<SelectedCell | null>(null);
+
+  // Defect & lifecycle selection for master-detail panes
+  const [selectedDefectId, setSelectedDefectId] = useState<string>(
+    SYNTHETIC_DEMO.defects[0].defectId
+  );
+  const [selectedEventKey, setSelectedEventKey] = useState<string>(
+    `${SYNTHETIC_DEMO.lifecycle[0].eventType}-${SYNTHETIC_DEMO.lifecycle[0].date ?? "unknown"}`
+  );
+
+  // Import error state
   const [importError, setImportError] = useState<string | null>(null);
 
   // Transplantation lab state (immutable preview + human approval gate)
@@ -69,6 +149,24 @@ export function App() {
   const [engineCaps, setEngineCaps] = useState<EngineCapabilities | null>(null);
   const [engineError, setEngineError] = useState<string | null>(null);
 
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      window.localStorage.setItem("bugrewind-theme", theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  };
+
+  const navigate = (tab: TabId) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
+
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
     setImportError(null);
     const file = event.target.files?.[0];
@@ -77,15 +175,21 @@ export function App() {
       const parsed = JSON.parse(await file.text()) as Partial<InvestigationBundle>;
       if (parsed.schema_version !== "1.0.0" || !parsed.investigation_id || !parsed.title) {
         throw new Error(
-          "Invalid investigation bundle: requires schema_version 1.0.0, investigation_id, title."
+          "Invalid investigation bundle: requires schema_version 1.0.0, investigation_id, and title."
         );
       }
-      setBundle({
+      const nextBundle: InvestigationBundle = {
         ...SYNTHETIC_DEMO,
         ...parsed,
         sourceKind: "imported",
-      });
-      setActiveTab("matrix");
+      };
+      setBundle(nextBundle);
+      if (nextBundle.defects[0]) {
+        setSelectedDefectId(nextBundle.defects[0].defectId);
+        setTxTestId(nextBundle.defects[0].defectId);
+      }
+      setSelectedCell(null);
+      navigate("matrix");
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Failed to import investigation JSON.");
     }
@@ -102,41 +206,71 @@ export function App() {
     }
   };
 
-  const selectedDefect =
-    bundle.defects.find((d) => d.defectId === txTestId) ?? bundle.defects[0];
+  const txDefect = bundle.defects.find((d) => d.defectId === txTestId) ?? bundle.defects[0];
+  const inspectedDefect: DefectSummary | undefined =
+    bundle.defects.find((d) => d.defectId === selectedDefectId) ?? bundle.defects[0];
+  const inspectedEvent: LifecycleItem | undefined =
+    bundle.lifecycle.find(
+      (ev) => `${ev.eventType}-${ev.date ?? "unknown"}` === selectedEventKey
+    ) ?? bundle.lifecycle[0];
 
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-  };
+  const filteredMatrix = bundle.matrix.filter((row) => {
+    const matchesQuery =
+      !matrixQuery.trim() ||
+      row.label.toLowerCase().includes(matrixQuery.trim().toLowerCase()) ||
+      row.defectId.toLowerCase().includes(matrixQuery.trim().toLowerCase());
+    if (!matchesQuery) return false;
+    if (matrixStatusFilter === "ALL") return true;
+    return bundle.repository.sampledRevisions.some((rev) => {
+      const status = row.cells[rev]?.status ?? "UNTESTED";
+      return status === matrixStatusFilter;
+    });
+  });
+
+  const observedCount = bundle.matrix.reduce((acc, row) => {
+    return (
+      acc +
+      bundle.repository.sampledRevisions.filter((rev) => {
+        const s = row.cells[rev]?.status ?? "UNTESTED";
+        return s !== "UNTESTED" && s !== "UNKNOWN";
+      }).length
+    );
+  }, 0);
+  const totalCells = bundle.matrix.length * bundle.repository.sampledRevisions.length;
 
   return (
     <div>
       <header className="topbar">
         <div className="topbar-left">
-          <div className="brand-mark">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" rx="4" stroke="var(--accent)" strokeWidth="1.6" />
-              <path d="M15 7.5L10 12L15 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M8.5 7.5V16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
             </svg>
+          </button>
+          <button type="button" className="brand-btn" onClick={() => navigate("overview")}>
+            <BrandIcon size={18} />
             <span>BugRewind</span>
-          </div>
+          </button>
           <span className="topbar-sep" aria-hidden="true">/</span>
-          <span className="topbar-context">{bundle.repository.name}</span>
+          <span className="topbar-breadcrumb">{bundle.repository.name}</span>
         </div>
 
         <div className="topbar-right">
-          <span className="mode-label" data-testid="mode-badge">
+          <span className="topbar-status" data-testid="mode-badge">
             {engineCaps
-              ? `Connected v${engineCaps.version}`
+              ? `Connected · Engine v${engineCaps.version}`
               : bundle.sourceKind === "synthetic_demo"
-                ? "Static Mode — Synthetic Demo"
-                : "Static Mode — Imported"}
+                ? "Static mode · Synthetic demo"
+                : "Static mode · Imported bundle"}
           </span>
           <button type="button" className="theme-btn" onClick={toggleTheme}>
-            {theme === "dark" ? "Light" : "Dark"}
+            {theme === "light" ? "Dark" : "Light"}
           </button>
           <a
             href="https://github.com/adityadivine/BugRewind"
@@ -146,61 +280,42 @@ export function App() {
             aria-label="BugRewind repository on GitHub"
           >
             <img
-              src={`${import.meta.env.BASE_URL}github-dark.gif`}
-              alt=""
-              className="hero-mark-dark"
-              width={32}
-              height={32}
-            />
-            <img
               src={`${import.meta.env.BASE_URL}github-light.gif`}
               alt=""
               className="hero-mark-light"
-              width={32}
-              height={32}
+              width={28}
+              height={28}
+            />
+            <img
+              src={`${import.meta.env.BASE_URL}github-dark.gif`}
+              alt=""
+              className="hero-mark-dark"
+              width={28}
+              height={28}
             />
           </a>
         </div>
       </header>
 
-      <div className="workspace-layout">
-        <aside className="sidebar" aria-label="Workspace navigation">
-          {(
-            [
-              ["Workspace", [["overview", "Observatory"]]],
-              [
-                "Analysis",
-                [
-                  ["defects", "Defects & Tests"],
-                  ["matrix", "Detectability Matrix"],
-                  ["lifecycle", "Lifecycle Timeline"],
-                  ["debt", "Detection Debt"],
-                ],
-              ],
-              ["Experiments", [["transplant", "Transplantation Lab"]]],
-              [
-                "Research",
-                [
-                  ["crossrepo", "Cross-Repository"],
-                  ["library", "Reports & Library"],
-                ],
-              ],
-              ["Assistant", [["ai", "AI Assistant"]]],
-              ["System", [["settings", "Engine & Settings"]]],
-            ] as Array<[string, Array<[TabId, string]>]>
-          ).map(([group, items]) => (
+      <div className="app-shell">
+        <aside
+          className={`sidebar${mobileMenuOpen ? " sidebar-open" : ""}`}
+          aria-label="Workspace navigation"
+        >
+          {NAV_GROUPS.map(([group, items]) => (
             <div key={group} className="nav-group" role="tablist" aria-label={group}>
               <div className="nav-group-label">{group}</div>
-              {items.map(([id, label]) => (
+              {items.map(([id, label, icon]) => (
                 <button
                   key={id}
                   role="tab"
                   type="button"
                   aria-selected={activeTab === id}
                   className="nav-tab"
-                  onClick={() => setActiveTab(id)}
+                  onClick={() => navigate(id)}
                 >
-                  {label}
+                  {icon}
+                  <span>{label}</span>
                 </button>
               ))}
             </div>
@@ -210,602 +325,1184 @@ export function App() {
         <main className="workspace-main">
           {activeTab === "overview" && (
             <>
-              <section className="page-head" aria-labelledby="obs-heading">
+              <div className="page-header">
                 <div>
-                  <p className="eyebrow">Software Archaeology · Retrospective Defect Lab</p>
-                  <h1 id="obs-heading" className="page-title">
-                    Investigate bugs across the history of software.
-                  </h1>
-                  <p className="page-desc">
-                    Reconstruct historical defects, transplant later regression tests into earlier
-                    revisions under controlled isolation, and inspect evidence-backed detectability
-                    without conflating heuristics with facts.
+                  <h1 className="page-title">Observatory</h1>
+                  <p className="page-subtitle">
+                    {bundle.title} — {bundle.repository.historyScope}
                   </p>
                 </div>
-                <div className="btn-row">
+                <span className="page-context">
+                  {bundle.sourceKind === "synthetic_demo"
+                    ? "Synthetic dataset (illustrative only)"
+                    : "Imported investigation artifact"}
+                </span>
+              </div>
+
+              <div className="command-bar" role="toolbar" aria-label="Observatory actions">
+                <div className="command-bar-left">
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => setActiveTab("matrix")}
+                    onClick={() => navigate("matrix")}
                   >
-                    Open Detectability Matrix →
+                    Open detectability matrix
                   </button>
                   <button
                     type="button"
                     className="btn"
-                    onClick={() => setActiveTab("transplant")}
+                    onClick={() => navigate("transplant")}
                   >
-                    Transplantation Lab
+                    Transplantation lab
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-subtle"
+                    onClick={() => navigate("library")}
+                  >
+                    Export report
                   </button>
                 </div>
-              </section>
-
-              <div className="metric-strip" aria-label="Investigation summary">
-                <div className="metric-cell">
-                  <div className="metric-label">Sampled Revisions</div>
-                  <div className="metric-value">{bundle.repository.sampledRevisions.length}</div>
-                </div>
-                <div className="metric-cell">
-                  <div className="metric-label">Candidate Defects</div>
-                  <div className="metric-value">{bundle.defects.length}</div>
-                </div>
-                <div className="metric-cell">
-                  <div className="metric-label">Stack</div>
-                  <div className="metric-value">
-                    {bundle.repository.language} / {bundle.repository.framework}
-                  </div>
-                </div>
-                <div className="metric-cell">
-                  <div className="metric-label">Execution Mode</div>
-                  <div className="metric-value">{engineCaps ? "Connected" : "Static"}</div>
+                <div className="command-bar-right">
+                  <button
+                    type="button"
+                    className="btn btn-subtle"
+                    onClick={() => navigate("settings")}
+                  >
+                    Engine settings
+                  </button>
                 </div>
               </div>
 
-              <section className="panel">
-                <div className="panel-head">
-                  <h2>Historical Defect Landscape</h2>
-                  <span className="meta-text">
-                    {bundle.repository.historyScope} · click any cell to inspect evidence
-                  </span>
-                </div>
-                <div className="matrix-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Defect / Test</th>
-                        {bundle.repository.sampledRevisions.map((rev) => (
-                          <th key={rev}>{rev}</th>
+              <div className="workspace-body">
+                <dl className="summary-strip" aria-label="Investigation context summary">
+                  <div className="summary-item">
+                    <dt>Repository</dt>
+                    <dd>{bundle.repository.name}</dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Stack</dt>
+                    <dd>
+                      {bundle.repository.language} / {bundle.repository.framework}
+                    </dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Sampled revisions</dt>
+                    <dd>{bundle.repository.sampledRevisions.length}</dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Observed cells</dt>
+                    <dd>
+                      {observedCount} / {totalCells}
+                    </dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Candidate defects</dt>
+                    <dd>{bundle.defects.length}</dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Engine state</dt>
+                    <dd>{engineCaps ? "Connected" : "Static mode"}</dd>
+                  </div>
+                </dl>
+
+                <section className="section" aria-labelledby="landscape-heading">
+                  <div className="section-header">
+                    <h2 id="landscape-heading" className="section-title">
+                      Historical defect landscape
+                    </h2>
+                    <span className="section-meta">
+                      Select any observation to open it in the Evidence Inspector
+                    </span>
+                  </div>
+                  <div className="data-grid-wrap">
+                    <table className="data-grid">
+                      <thead>
+                        <tr>
+                          <th>Regression test</th>
+                          {bundle.repository.sampledRevisions.map((rev) => (
+                            <th key={rev}>{rev}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bundle.matrix.map((row) => (
+                          <tr key={row.testId}>
+                            <td>
+                              <strong>{row.label}</strong>
+                            </td>
+                            {bundle.repository.sampledRevisions.map((rev) => {
+                              const cell = row.cells[rev] ?? {
+                                status: "UNTESTED" as CellStatus,
+                                note: "Not executed — never interpolated.",
+                              };
+                              return (
+                                <td key={rev} className="matrix-cell-td">
+                                  <button
+                                    type="button"
+                                    className="matrix-cell-btn"
+                                    aria-label={`${row.label} at ${rev}: ${STATUS_META[cell.status].label}`}
+                                    onClick={() => {
+                                      setSelectedCell({
+                                        testId: row.testId,
+                                        testLabel: row.label,
+                                        defectId: row.defectId,
+                                        rev,
+                                        status: cell.status,
+                                        evidenceId: cell.evidenceId,
+                                        note: cell.note,
+                                      });
+                                      navigate("matrix");
+                                    }}
+                                  >
+                                    <StatusIndicator status={cell.status} />
+                                  </button>
+                                </td>
+                              );
+                            })}
+                          </tr>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bundle.matrix.map((row) => (
-                        <tr key={row.testId}>
-                          <td>
-                            <strong>{row.label}</strong>
-                          </td>
-                          {bundle.repository.sampledRevisions.map((rev) => {
-                            const cell = row.cells[rev] ?? {
-                              status: "UNTESTED" as CellStatus,
-                              note: "Not executed — never interpolated.",
-                            };
-                            return (
-                              <td key={rev}>
-                                <button
-                                  type="button"
-                                  className={`cell-btn cell-${cell.status}`}
-                                  onClick={() => {
-                                    setSelectedCell({
-                                      testLabel: row.label,
-                                      rev,
-                                      status: cell.status,
-                                      evidenceId: cell.evidenceId,
-                                      note: cell.note,
-                                    });
-                                    setActiveTab("matrix");
-                                  }}
-                                >
-                                  {STATUS_SHORT[cell.status]}
-                                </button>
+                      </tbody>
+                    </table>
+                    <div className="legend-strip" aria-label="Status legend">
+                      <StatusIndicator status="PASS" />
+                      <StatusIndicator status="MATCHING_REGRESSION_FAILURE" />
+                      <StatusIndicator status="INCOMPATIBLE" />
+                      <StatusIndicator status="UNTESTED" />
+                      <StatusIndicator status="UNKNOWN" />
+                    </div>
+                  </div>
+                </section>
+
+                <section className="section" aria-labelledby="defects-summary-heading">
+                  <div className="section-header">
+                    <h2 id="defects-summary-heading" className="section-title">
+                      Defects under investigation
+                    </h2>
+                    <span className="section-meta">
+                      Retrospective detectability does not establish historical foreseeability
+                    </span>
+                  </div>
+                  <div className="data-grid-wrap">
+                    <table className="data-grid">
+                      <thead>
+                        <tr>
+                          <th>Issue</th>
+                          <th>Title</th>
+                          <th>Fix association</th>
+                          <th>Earliest observed</th>
+                          <th>Opportunity window</th>
+                          <th>Discovery date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bundle.defects.map((d) => (
+                          <tr
+                            key={d.defectId}
+                            className="row-click"
+                            onClick={() => {
+                              setSelectedDefectId(d.defectId);
+                              navigate("defects");
+                            }}
+                          >
+                            <td>
+                              <code>{d.issueRef}</code>
+                            </td>
+                            <td>{d.title}</td>
+                            <td>
+                              <span className="epistemic-tag">{d.fixClass}</span>
+                            </td>
+                            <td>
+                              <code>{d.earliestObservedRev ?? "Unknown"}</code>
+                            </td>
+                            <td>
+                              {d.opportunityDays !== null ? `${d.opportunityDays} days` : "Unknown"}
+                            </td>
+                            <td>{d.discoveryDate ?? "Unknown"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+            </>
+          )}
+
+          {activeTab === "defects" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Defects and tests</h1>
+                  <p className="page-subtitle">
+                    Review defect records, repair associations, regression test bindings, and
+                    epistemic classifications.
+                  </p>
+                </div>
+                <span className="page-context">{bundle.defects.length} records</span>
+              </div>
+
+              <div className="workspace-body-flush">
+                <div className="split-panel">
+                  <div className="split-main">
+                    <div className="data-grid-wrap">
+                      <table className="data-grid">
+                        <thead>
+                          <tr>
+                            <th>Issue</th>
+                            <th>Title</th>
+                            <th>Fix classification</th>
+                            <th>Framework</th>
+                            <th>Discovery date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bundle.defects.map((d) => (
+                            <tr
+                              key={d.defectId}
+                              className={`row-click${inspectedDefect?.defectId === d.defectId ? " row-selected" : ""}`}
+                              onClick={() => setSelectedDefectId(d.defectId)}
+                            >
+                              <td>
+                                <code>{d.issueRef}</code>
                               </td>
+                              <td>{d.title}</td>
+                              <td>
+                                <span className="epistemic-tag">{d.fixClass}</span>
+                              </td>
+                              <td>{d.framework}</td>
+                              <td>{d.discoveryDate ?? "UNKNOWN"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <aside className="split-detail" aria-label="Defect details">
+                    {inspectedDefect ? (
+                      <>
+                        <h2 className="detail-heading">
+                          {inspectedDefect.issueRef} — {inspectedDefect.title}
+                        </h2>
+                        <p className="detail-sub">Defect ID: {inspectedDefect.defectId}</p>
+                        <dl className="detail-list">
+                          <div>
+                            <dt>Regression test</dt>
+                            <dd>
+                              <code>{inspectedDefect.regressionTest}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Fix association</dt>
+                            <dd>
+                              <span className="epistemic-tag">{inspectedDefect.fixClass}</span>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Epistemic category</dt>
+                            <dd>
+                              <span className="epistemic-tag">
+                                {inspectedDefect.epistemicCategory}
+                              </span>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Earliest observed revision</dt>
+                            <dd>
+                              <code>{inspectedDefect.earliestObservedRev ?? "UNKNOWN"}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Reported date</dt>
+                            <dd>
+                              {inspectedDefect.reportDate
+                                ? inspectedDefect.reportDate.slice(0, 10)
+                                : "UNKNOWN"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Repair date</dt>
+                            <dd>
+                              {inspectedDefect.repairDate
+                                ? inspectedDefect.repairDate.slice(0, 10)
+                                : "UNKNOWN"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Actual discovery date</dt>
+                            <dd>{inspectedDefect.discoveryDate ?? "UNKNOWN (not fabricated)"}</dd>
+                          </div>
+                        </dl>
+                        <div className="btn-row" style={{ marginTop: "16px" }}>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                              setTxTestId(inspectedDefect.defectId);
+                              setHumanApproved(false);
+                              navigate("transplant");
+                            }}
+                          >
+                            Open in transplantation lab
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="empty-detail">Select a defect row to inspect its evidence.</p>
+                    )}
+                  </aside>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === "matrix" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Detectability matrix</h1>
+                  <p className="page-subtitle">
+                    {bundle.sourceKind === "synthetic_demo"
+                      ? "Synthetic preview only — select any cell to inspect its evidence record. Untested cells are never interpolated."
+                      : "Imported investigation artifact — untested cells remain explicitly marked Untested."}
+                  </p>
+                </div>
+                <span className="page-context">
+                  {observedCount} observed of {totalCells} cells
+                </span>
+              </div>
+
+              <div className="command-bar" role="toolbar" aria-label="Matrix filters">
+                <div className="command-bar-left">
+                  <input
+                    type="search"
+                    aria-label="Filter tests"
+                    placeholder="Filter tests..."
+                    value={matrixQuery}
+                    onChange={(e) => setMatrixQuery(e.target.value)}
+                    style={{ width: "210px" }}
+                  />
+                  <select
+                    aria-label="Filter by outcome"
+                    value={matrixStatusFilter}
+                    onChange={(e) => setMatrixStatusFilter(e.target.value as "ALL" | CellStatus)}
+                  >
+                    <option value="ALL">All outcomes</option>
+                    {ALL_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_META[s].label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="command-bar-right">
+                  {(matrixQuery || matrixStatusFilter !== "ALL") && (
+                    <button
+                      type="button"
+                      className="btn btn-subtle"
+                      onClick={() => {
+                        setMatrixQuery("");
+                        setMatrixStatusFilter("ALL");
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      downloadText(
+                        `${bundle.investigation_id}.csv`,
+                        exportDetectabilityCsv(bundle),
+                        "text/csv"
+                      )
+                    }
+                  >
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+
+              <div className="workspace-body-flush">
+                <div className="split-panel">
+                  <div className="split-main">
+                    <div className="data-grid-wrap">
+                      <table className="data-grid">
+                        <thead>
+                          <tr>
+                            <th>Regression test</th>
+                            {bundle.repository.sampledRevisions.map((rev) => (
+                              <th key={rev}>{rev}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredMatrix.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={bundle.repository.sampledRevisions.length + 1}
+                                style={{ color: "var(--text-secondary)", padding: "20px 12px" }}
+                              >
+                                No tests match the current filter.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredMatrix.map((row) => (
+                              <tr key={row.testId}>
+                                <td>
+                                  <strong>{row.label}</strong>
+                                </td>
+                                {bundle.repository.sampledRevisions.map((rev) => {
+                                  const cell = row.cells[rev] ?? {
+                                    status: "UNTESTED" as CellStatus,
+                                    note: "Not executed — never interpolated.",
+                                  };
+                                  const isSelected =
+                                    selectedCell?.testId === row.testId &&
+                                    selectedCell?.rev === rev;
+                                  return (
+                                    <td key={rev} className="matrix-cell-td">
+                                      <button
+                                        type="button"
+                                        className="matrix-cell-btn"
+                                        aria-pressed={isSelected}
+                                        aria-label={`${row.label} at ${rev}: ${STATUS_META[cell.status].label}`}
+                                        onClick={() =>
+                                          setSelectedCell({
+                                            testId: row.testId,
+                                            testLabel: row.label,
+                                            defectId: row.defectId,
+                                            rev,
+                                            status: cell.status,
+                                            evidenceId: cell.evidenceId,
+                                            note: cell.note,
+                                          })
+                                        }
+                                      >
+                                        <StatusIndicator status={cell.status} />
+                                      </button>
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                      <div className="legend-strip" aria-label="Matrix outcome legend">
+                        <StatusIndicator status="PASS" />
+                        <StatusIndicator status="MATCHING_REGRESSION_FAILURE" />
+                        <StatusIndicator status="OTHER_ASSERTION_FAILURE" />
+                        <StatusIndicator status="INCOMPATIBLE" />
+                        <StatusIndicator status="INFRASTRUCTURE_FAILURE" />
+                        <StatusIndicator status="UNTESTED" />
+                        <StatusIndicator status="UNKNOWN" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <aside
+                    className="split-detail"
+                    aria-label="Evidence inspector"
+                    data-testid="evidence-drawer"
+                  >
+                    <h2 className="detail-heading">Evidence inspector</h2>
+                    {selectedCell ? (
+                      <>
+                        <p className="detail-sub">
+                          {selectedCell.testLabel} · revision <code>{selectedCell.rev}</code>
+                        </p>
+                        <dl className="detail-list">
+                          <div>
+                            <dt>Observed outcome</dt>
+                            <dd>
+                              <StatusIndicator status={selectedCell.status} />
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Evidence record ID</dt>
+                            <dd>
+                              {selectedCell.evidenceId ? (
+                                <code>{selectedCell.evidenceId}</code>
+                              ) : (
+                                "None (not executed)"
+                              )}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Analysis note</dt>
+                            <dd>{selectedCell.note}</dd>
+                          </div>
+                          <div>
+                            <dt>Associated defect</dt>
+                            <dd>
+                              <code>{selectedCell.defectId}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Scientific constraint</dt>
+                            <dd>
+                              Retrospective execution observes behaviour in an earlier revision; it
+                              does not establish that the test was foreseeable at that date.
+                            </dd>
+                          </div>
+                        </dl>
+                      </>
+                    ) : (
+                      <p className="empty-detail">
+                        Select any observation cell in the matrix to inspect its evidence record,
+                        outcome classification, and scientific caveats.
+                      </p>
+                    )}
+                  </aside>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === "lifecycle" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Lifecycle timeline</h1>
+                  <p className="page-subtitle">
+                    Chronological sequence distinguishing candidate introduction, observed
+                    detectability, unknown discovery, reporting, repair, and regression test
+                    introduction.
+                  </p>
+                </div>
+              </div>
+
+              <div className="workspace-body-flush">
+                <div className="split-panel">
+                  <div className="split-main">
+                    <div className="data-grid-wrap">
+                      <table className="data-grid">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Event type</th>
+                            <th>Description</th>
+                            <th>Epistemic category</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bundle.lifecycle.map((ev) => {
+                            const key = `${ev.eventType}-${ev.date ?? "unknown"}`;
+                            return (
+                              <tr
+                                key={key}
+                                className={`row-click${selectedEventKey === key ? " row-selected" : ""}`}
+                                onClick={() => setSelectedEventKey(key)}
+                              >
+                                <td>
+                                  <strong>{ev.date ?? "UNKNOWN DATE"}</strong>
+                                </td>
+                                <td>
+                                  <code>{ev.eventType}</code>
+                                </td>
+                                <td>{ev.label}</td>
+                                <td>
+                                  <span className="epistemic-tag">{ev.epistemicCategory}</span>
+                                </td>
+                              </tr>
                             );
                           })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="legend-row">
-                  <span className="legend-item">
-                    <span className="legend-dot" style={{ background: "var(--pass)" }} /> Pass
-                  </span>
-                  <span className="legend-item">
-                    <span className="legend-dot" style={{ background: "var(--fail)" }} /> Defect Fail
-                  </span>
-                  <span className="legend-item">
-                    <span className="legend-dot" style={{ background: "var(--warn)" }} /> API Missing / Other Fail
-                  </span>
-                  <span className="legend-item">
-                    <span className="legend-dot" style={{ background: "var(--unknown)" }} /> Untested (never interpolated)
-                  </span>
-                </div>
-              </section>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
 
-              <section className="panel">
-                <div className="panel-head">
-                  <h2>Defects Under Investigation</h2>
-                  <span className="meta-text">
-                    {bundle.defects.length} defects · unknown discovery dates preserved
-                  </span>
+                  <aside className="split-detail" aria-label="Lifecycle event details">
+                    <h2 className="detail-heading">Event details</h2>
+                    {inspectedEvent ? (
+                      <dl className="detail-list" style={{ marginTop: "10px" }}>
+                        <div>
+                          <dt>Event type</dt>
+                          <dd>
+                            <code>{inspectedEvent.eventType}</code>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Recorded date</dt>
+                          <dd>{inspectedEvent.date ?? "UNKNOWN DATE (not fabricated)"}</dd>
+                        </div>
+                        <div>
+                          <dt>Epistemic category</dt>
+                          <dd>
+                            <span className="epistemic-tag">
+                              {inspectedEvent.epistemicCategory}
+                            </span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Summary</dt>
+                          <dd>{inspectedEvent.label}</dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="empty-detail">Select an event to inspect details.</p>
+                    )}
+                  </aside>
                 </div>
-                <div className="matrix-wrap">
-                  <table>
+              </div>
+            </>
+          )}
+
+          {activeTab === "debt" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Detection debt</h1>
+                  <p className="page-subtitle">
+                    Retrospective opportunity intervals measure elapsed time between earliest
+                    sampled failing revision and documented report or repair. Unknown discovery dates
+                    are never fabricated.
+                  </p>
+                </div>
+              </div>
+              <div className="workspace-body">
+                <div className="data-grid-wrap">
+                  <table className="data-grid">
                     <thead>
                       <tr>
+                        <th>Issue</th>
                         <th>Defect</th>
-                        <th>Fix Association</th>
-                        <th>Earliest Observed</th>
-                        <th>Observed Opportunity</th>
-                        <th>Discovery Date</th>
+                        <th>Observed opportunity (days)</th>
+                        <th>Earliest sampled rev</th>
+                        <th>Report date</th>
+                        <th>Repair date</th>
+                        <th>Discovery date</th>
                       </tr>
                     </thead>
                     <tbody>
                       {bundle.defects.map((d) => (
                         <tr key={d.defectId}>
                           <td>
-                            <strong>{d.issueRef}</strong> {d.title}
+                            <code>{d.issueRef}</code>
                           </td>
-                          <td><code>{d.fixClass}</code></td>
-                          <td><code>{d.earliestObservedRev ?? "Unknown"}</code></td>
-                          <td>{d.opportunityDays !== null ? `${d.opportunityDays} days` : "Unknown"}</td>
-                          <td>{d.discoveryDate ?? "Unknown"}</td>
+                          <td>{d.title}</td>
+                          <td>{d.opportunityDays ?? "UNKNOWN"}</td>
+                          <td>
+                            <code>{d.earliestObservedRev ?? "UNKNOWN"}</code>
+                          </td>
+                          <td>{d.reportDate ? d.reportDate.slice(0, 10) : "UNKNOWN"}</td>
+                          <td>{d.repairDate ? d.repairDate.slice(0, 10) : "UNKNOWN"}</td>
+                          <td>{d.discoveryDate ?? "UNKNOWN"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </section>
+              </div>
             </>
           )}
 
-        {activeTab === "defects" && (
-          <section className="panel" aria-labelledby="def-heading">
-            <h2 id="def-heading">Defect &amp; Regression Test Explorer</h2>
-            <div className="matrix-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Defect</th>
-                    <th>Fix Classification</th>
-                    <th>Regression Test</th>
-                    <th>Discovery Date</th>
-                    <th>Epistemic</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bundle.defects.map((d) => (
-                    <tr key={d.defectId}>
-                      <td>
-                        <strong>{d.issueRef}</strong> {d.title}
-                      </td>
-                      <td><code>{d.fixClass}</code></td>
-                      <td><code>{d.regressionTest}</code></td>
-                      <td>{d.discoveryDate ?? "UNKNOWN"}</td>
-                      <td><code>{d.epistemicCategory}</code></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {activeTab === "transplant" && (
-          <section className="panel" aria-labelledby="tx-heading">
-            <h2 id="tx-heading">Historical Transplantation Laboratory</h2>
-            <p className="tagline">
-              Preview an immutable experiment plan before execution. Static mode never executes
-              untrusted repository code; human approval is mandatory and AI cannot grant approval.
-            </p>
-            <div className="kv-grid" style={{ marginBottom: "0.9rem" }}>
-              <label className="kv-item">
-                <div className="kv-label">Regression Test</div>
-                <select
-                  aria-label="Select regression test"
-                  value={txTestId}
-                  onChange={(e) => {
-                    setTxTestId(e.target.value);
-                    setHumanApproved(false);
-                  }}
-                  style={{ width: "100%", marginTop: "0.25rem" }}
-                >
-                  {bundle.defects.map((d) => (
-                    <option key={d.defectId} value={d.defectId}>
-                      {d.issueRef} — {d.regressionTest}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="kv-item">
-                <div className="kv-label">Target Revision</div>
-                <select
-                  aria-label="Select target revision"
-                  value={txTargetRev}
-                  onChange={(e) => {
-                    setTxTargetRev(e.target.value);
-                    setHumanApproved(false);
-                  }}
-                  style={{ width: "100%", marginTop: "0.25rem" }}
-                >
-                  {bundle.repository.sampledRevisions.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="kv-item">
-                <div className="kv-label">Adaptation Mode</div>
-                <select
-                  aria-label="Select adaptation mode"
-                  value={txMode}
-                  onChange={(e) => {
-                    setTxMode(
-                      e.target.value as "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION"
-                    );
-                    setHumanApproved(false);
-                  }}
-                  style={{ width: "100%", marginTop: "0.25rem" }}
-                >
-                  <option value="EXACT">EXACT (assertions untouched)</option>
-                  <option value="MECHANICAL_ADAPTATION">MECHANICAL_ADAPTATION</option>
-                  <option value="ASSISTED_ADAPTATION">ASSISTED_ADAPTATION</option>
-                </select>
-              </label>
-            </div>
-            <div className="kv-item">
-              <div className="kv-label">Experiment Protocol Summary</div>
-              <p style={{ margin: "0.35rem 0", fontSize: "0.85rem" }}>
-                Test: <code>{selectedDefect.regressionTest}</code> → Target:{" "}
-                <code>{txTargetRev}</code> | Mode: <code>{txMode}</code> | Network:{" "}
-                <code>none</code> | Rootfs: <code>read-only</code> | User:{" "}
-                <code>65534:65534</code>
-              </p>
-              <label style={{ display: "flex", gap: "0.5rem", alignItems: "center", fontSize: "0.85rem" }}>
-                <input
-                  type="checkbox"
-                  checked={humanApproved}
-                  onChange={(e) => setHumanApproved(e.target.checked)}
-                />
-                I confirm explicit human review of this immutable plan (AI cannot approve).
-              </label>
-              <div className="btn-row" style={{ marginTop: "0.6rem" }}>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={!humanApproved || !engineCaps?.isolation_ready}
-                >
-                  {engineCaps?.isolation_ready
-                    ? "Run Isolated Experiment"
-                    : "Requires Connected Engine + Isolation"}
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {activeTab === "matrix" && (
-          <section className="panel" aria-labelledby="matrix-heading">
-            <h2 id="matrix-heading">Historical Detectability Matrix</h2>
-            <p className="tagline">
-              {bundle.sourceKind === "synthetic_demo"
-                ? "Synthetic preview only — select any cell to inspect its evidence record."
-                : "Imported investigation artifact — untested cells remain explicitly marked '?'."}
-            </p>
-            <div className="matrix-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Regression Test</th>
-                    {bundle.repository.sampledRevisions.map((rev) => (
-                      <th key={rev}>{rev}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {bundle.matrix.map((row) => (
-                    <tr key={row.testId}>
-                      <td>{row.label}</td>
-                      {bundle.repository.sampledRevisions.map((rev) => {
-                        const cell = row.cells[rev] ?? {
-                          status: "UNTESTED" as CellStatus,
-                          note: "Not executed — never interpolated.",
-                        };
-                        return (
-                          <td key={rev}>
-                            <button
-                              type="button"
-                              className={`cell-btn cell-${cell.status}`}
-                              aria-label={`${row.label} at ${rev}: ${cell.status}`}
-                              onClick={() =>
-                                setSelectedCell({
-                                  testLabel: row.label,
-                                  rev,
-                                  status: cell.status,
-                                  evidenceId: cell.evidenceId,
-                                  note: cell.note,
-                                })
-                              }
-                            >
-                              {STATUS_SHORT[cell.status]}
-                            </button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {selectedCell && (
-              <div className="kv-item" style={{ marginTop: "0.9rem" }} data-testid="evidence-drawer">
-                <div className="kv-label">Evidence Inspector — {selectedCell.rev}</div>
-                <div className="kv-value">
-                  {selectedCell.testLabel} → {selectedCell.status}
+          {activeTab === "transplant" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Transplantation lab</h1>
+                  <p className="page-subtitle">
+                    Preview an immutable experiment plan before execution. Static mode never
+                    executes untrusted repository code; explicit human approval is required and AI
+                    cannot grant approval.
+                  </p>
                 </div>
-                <p style={{ margin: "0.3rem 0 0", fontSize: "0.875rem" }}>
-                  {selectedCell.note}{" "}
-                  {selectedCell.evidenceId && <code>({selectedCell.evidenceId})</code>}
-                </p>
               </div>
-            )}
-          </section>
-        )}
+              <div className="workspace-body" style={{ maxWidth: "960px" }}>
+                <div className="form-grid">
+                  <label className="field">
+                    <span className="field-label">Regression test</span>
+                    <select
+                      aria-label="Select regression test"
+                      value={txTestId}
+                      onChange={(e) => {
+                        setTxTestId(e.target.value);
+                        setHumanApproved(false);
+                      }}
+                    >
+                      {bundle.defects.map((d) => (
+                        <option key={d.defectId} value={d.defectId}>
+                          {d.issueRef} — {d.regressionTest}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Target revision</span>
+                    <select
+                      aria-label="Select target revision"
+                      value={txTargetRev}
+                      onChange={(e) => {
+                        setTxTargetRev(e.target.value);
+                        setHumanApproved(false);
+                      }}
+                    >
+                      {bundle.repository.sampledRevisions.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Adaptation mode</span>
+                    <select
+                      aria-label="Select adaptation mode"
+                      value={txMode}
+                      onChange={(e) => {
+                        setTxMode(
+                          e.target.value as
+                            | "EXACT"
+                            | "MECHANICAL_ADAPTATION"
+                            | "ASSISTED_ADAPTATION"
+                        );
+                        setHumanApproved(false);
+                      }}
+                    >
+                      <option value="EXACT">EXACT (assertions untouched)</option>
+                      <option value="MECHANICAL_ADAPTATION">MECHANICAL_ADAPTATION</option>
+                      <option value="ASSISTED_ADAPTATION">ASSISTED_ADAPTATION</option>
+                    </select>
+                  </label>
+                </div>
 
-        {activeTab === "lifecycle" && (
-          <section className="panel" aria-labelledby="lc-heading">
-            <h2 id="lc-heading">Defect Lifecycle Timeline</h2>
-            <ul className="timeline">
-              {bundle.lifecycle.map((ev) => (
-                <li key={`${ev.eventType}-${ev.date ?? "unknown"}`}>
-                  <strong>{ev.date ?? "UNKNOWN DATE"}</strong> — <code>{ev.eventType}</code>:{" "}
-                  {ev.label} <span className="badge">{ev.epistemicCategory}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {activeTab === "debt" && (
-          <section className="panel" aria-labelledby="debt-heading">
-            <h2 id="debt-heading">Detection Debt Observatory</h2>
-            <p className="tagline">
-              Retrospective opportunity intervals do not prove historical foreseeability. Unknown
-              discovery dates are never fabricated.
-            </p>
-            <div className="matrix-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Defect</th>
-                    <th>Observed Opportunity (days)</th>
-                    <th>Earliest Sampled Rev</th>
-                    <th>Report Date</th>
-                    <th>Repair Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bundle.defects.map((d) => (
-                    <tr key={d.defectId}>
-                      <td>
-                        {d.issueRef} {d.title}
-                      </td>
-                      <td>{d.opportunityDays ?? "UNKNOWN"}</td>
-                      <td><code>{d.earliestObservedRev ?? "UNKNOWN"}</code></td>
-                      <td>{d.reportDate ? d.reportDate.slice(0, 10) : "UNKNOWN"}</td>
-                      <td>{d.repairDate ? d.repairDate.slice(0, 10) : "UNKNOWN"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {activeTab === "crossrepo" && (
-          <section className="panel" aria-labelledby="cr-heading">
-            <h2 id="cr-heading">Cross-Repository Observatory (Synthetic Illustrative View)</h2>
-            <p className="tagline">
-              Pooled metrics report explicit denominators; correlations do not prove causality.
-            </p>
-            <div className="matrix-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Repository</th>
-                    <th>Language</th>
-                    <th>Defects</th>
-                    <th>Executable / Sampled</th>
-                    <th>Compatibility Ratio</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>acme/auth-core (SYNTHETIC)</td>
-                    <td>Python</td>
-                    <td>3</td>
-                    <td>13 / 15</td>
-                    <td>0.8667</td>
-                  </tr>
-                  <tr>
-                    <td>acme/billing-web (SYNTHETIC)</td>
-                    <td>TypeScript</td>
-                    <td>2</td>
-                    <td>7 / 10</td>
-                    <td>0.7000</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Pooled Total</strong></td>
-                    <td>Mixed</td>
-                    <td><strong>5</strong></td>
-                    <td><strong>20 / 25</strong></td>
-                    <td><strong>0.8000</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {activeTab === "ai" && (
-          <AiWorkspace bundle={bundle} engineConnected={engineCaps !== null} />
-        )}
-
-        {activeTab === "library" && (
-          <section className="panel" aria-labelledby="lib-heading">
-            <h2 id="lib-heading">Reports &amp; Investigation Library</h2>
-            <p>
-              Export the active investigation safely (CSV formula-injection guarded, HTML escaped)
-              or import a portable BugRewind JSON bundle (<code>schema_version: 1.0.0</code>).
-            </p>
-            <div className="btn-row">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() =>
-                  downloadText(
-                    `${bundle.investigation_id}.json`,
-                    JSON.stringify(bundle, null, 2),
-                    "application/json"
-                  )
-                }
-              >
-                Export JSON
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  downloadText(
-                    `${bundle.investigation_id}.csv`,
-                    exportDetectabilityCsv(bundle),
-                    "text/csv"
-                  )
-                }
-              >
-                Export CSV
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  downloadText(
-                    `${bundle.investigation_id}.md`,
-                    exportMarkdownReport(bundle),
-                    "text/markdown"
-                  )
-                }
-              >
-                Export Markdown
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  downloadText(
-                    `${bundle.investigation_id}.html`,
-                    exportSafeHtmlReport(bundle),
-                    "text/html"
-                  )
-                }
-              >
-                Export Safe HTML
-              </button>
-              <label className="btn">
-                Import JSON
-                <input
-                  type="file"
-                  accept="application/json"
-                  onChange={handleImport}
-                  style={{ display: "none" }}
-                />
-              </label>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setBundle(SYNTHETIC_DEMO);
-                  setImportError(null);
-                }}
-              >
-                Reset Demo
-              </button>
-            </div>
-            {importError && <div className="error-banner">{importError}</div>}
-          </section>
-        )}
-
-        {activeTab === "settings" && (
-          <section className="panel" aria-labelledby="set-heading">
-            <h2 id="set-heading">Local Engine Connection &amp; Settings</h2>
-            <p className="tagline">
-              Loopback only (<code>127.0.0.1</code> / <code>localhost</code>). Ephemeral bearer
-              tokens remain in memory and are never written to browser storage.
-            </p>
-            <div className="kv-grid" style={{ marginTop: "0.9rem" }}>
-              <label className="kv-item">
-                <div className="kv-label">Engine URL</div>
-                <input
-                  type="url"
-                  value={engineUrl}
-                  onChange={(e) => setEngineUrl(e.target.value)}
-                  style={{ width: "100%", marginTop: "0.35rem" }}
-                />
-              </label>
-              <label className="kv-item">
-                <div className="kv-label">Ephemeral Bearer Token</div>
-                <input
-                  type="password"
-                  value={engineToken}
-                  onChange={(e) => setEngineToken(e.target.value)}
-                  placeholder="Paste session token"
-                  style={{ width: "100%", marginTop: "0.35rem" }}
-                />
-              </label>
-            </div>
-            <div className="btn-row" style={{ marginTop: "0.9rem" }}>
-              <button type="button" className="btn btn-primary" onClick={handleConnectEngine}>
-                Connect Local Engine
-              </button>
-            </div>
-            <div className="grid-3" style={{ marginTop: "1.25rem" }}>
-              <div className="cli-card">
-                <div className="cli-card-label">1. Check Environment</div>
-                <code className="cli-cmd">bugrewind doctor</code>
+                <div className="info-box">
+                  <h2 className="detail-heading">Immutable experiment protocol summary</h2>
+                  <dl className="summary-strip" style={{ margin: "12px 0", background: "var(--workspace-bg)" }}>
+                    <div className="summary-item">
+                      <dt>Test</dt>
+                      <dd>
+                        <code>{txDefect.regressionTest}</code>
+                      </dd>
+                    </div>
+                    <div className="summary-item">
+                      <dt>Target revision</dt>
+                      <dd>
+                        <code>{txTargetRev}</code>
+                      </dd>
+                    </div>
+                    <div className="summary-item">
+                      <dt>Mode</dt>
+                      <dd>
+                        <code>{txMode}</code>
+                      </dd>
+                    </div>
+                    <div className="summary-item">
+                      <dt>Network</dt>
+                      <dd>
+                        <code>none</code>
+                      </dd>
+                    </div>
+                    <div className="summary-item">
+                      <dt>Root filesystem</dt>
+                      <dd>
+                        <code>read-only</code>
+                      </dd>
+                    </div>
+                    <div className="summary-item">
+                      <dt>Container user</dt>
+                      <dd>
+                        <code>65534:65534</code>
+                      </dd>
+                    </div>
+                  </dl>
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={humanApproved}
+                      onChange={(e) => setHumanApproved(e.target.checked)}
+                    />
+                    <span>
+                      I confirm explicit human review of this immutable experiment plan. Automated
+                      assistants and AI components cannot grant execution approval.
+                    </span>
+                  </label>
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={!humanApproved || !engineCaps?.isolation_ready}
+                    >
+                      {engineCaps?.isolation_ready
+                        ? "Run isolated experiment"
+                        : "Requires connected engine + isolation"}
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="cli-card">
-                <div className="cli-card-label">2. Read-Only History Scan</div>
-                <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
+            </>
+          )}
+
+          {activeTab === "crossrepo" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Cross-repository analysis</h1>
+                  <p className="page-subtitle">
+                    Synthetic illustrative aggregation. Pooled metrics always expose explicit
+                    denominators; correlations do not imply causation.
+                  </p>
+                </div>
               </div>
-              <div className="cli-card">
-                <div className="cli-card-label">3. Start Loopback API</div>
-                <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
+              <div className="workspace-body">
+                <div className="data-grid-wrap">
+                  <table className="data-grid">
+                    <thead>
+                      <tr>
+                        <th>Repository</th>
+                        <th>Language</th>
+                        <th>Defects</th>
+                        <th>Executable / sampled</th>
+                        <th>Compatibility ratio</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>acme/auth-core (synthetic)</td>
+                        <td>Python</td>
+                        <td>3</td>
+                        <td>13 / 15</td>
+                        <td>0.8667</td>
+                      </tr>
+                      <tr>
+                        <td>acme/billing-web (synthetic)</td>
+                        <td>TypeScript</td>
+                        <td>2</td>
+                        <td>7 / 10</td>
+                        <td>0.7000</td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <strong>Pooled total</strong>
+                        </td>
+                        <td>Mixed</td>
+                        <td>
+                          <strong>5</strong>
+                        </td>
+                        <td>
+                          <strong>20 / 25</strong>
+                        </td>
+                        <td>
+                          <strong>0.8000</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-            {engineError && <div className="error-banner">{engineError}</div>}
-            {engineCaps && (
-              <div className="kv-item" style={{ marginTop: "0.75rem" }}>
-                <div className="kv-label">Connected Engine Capabilities</div>
-                <p style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
-                  Version: <code>{engineCaps.version}</code> | Isolation:{" "}
-                  <code>{engineCaps.isolation_runtime ?? "UNAVAILABLE"}</code> | Shell endpoints:{" "}
-                  <code>{String(engineCaps.shell_endpoints_enabled)}</code>
-                </p>
+            </>
+          )}
+
+          {activeTab === "library" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Reports and library</h1>
+                  <p className="page-subtitle">
+                    Export the active investigation with CSV formula-injection guards and HTML
+                    escaping, or import a portable BugRewind JSON bundle (
+                    <code>schema_version: 1.0.0</code>).
+                  </p>
+                </div>
               </div>
-            )}
-          </section>
-        )}
-      </main>
+              <div className="command-bar" role="toolbar" aria-label="Report actions">
+                <div className="command-bar-left">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() =>
+                      downloadText(
+                        `${bundle.investigation_id}.json`,
+                        JSON.stringify(bundle, null, 2),
+                        "application/json"
+                      )
+                    }
+                  >
+                    Export JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      downloadText(
+                        `${bundle.investigation_id}.csv`,
+                        exportDetectabilityCsv(bundle),
+                        "text/csv"
+                      )
+                    }
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      downloadText(
+                        `${bundle.investigation_id}.md`,
+                        exportMarkdownReport(bundle),
+                        "text/markdown"
+                      )
+                    }
+                  >
+                    Export Markdown
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      downloadText(
+                        `${bundle.investigation_id}.html`,
+                        exportSafeHtmlReport(bundle),
+                        "text/html"
+                      )
+                    }
+                  >
+                    Export safe HTML
+                  </button>
+                </div>
+                <div className="command-bar-right">
+                  <label className="btn">
+                    Import JSON
+                    <input
+                      type="file"
+                      accept="application/json"
+                      onChange={handleImport}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-subtle"
+                    onClick={() => {
+                      setBundle(SYNTHETIC_DEMO);
+                      setImportError(null);
+                    }}
+                  >
+                    Reset demo
+                  </button>
+                </div>
+              </div>
+              <div className="workspace-body">
+                <dl className="summary-strip">
+                  <div className="summary-item">
+                    <dt>Investigation ID</dt>
+                    <dd>
+                      <code>{bundle.investigation_id}</code>
+                    </dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Schema version</dt>
+                    <dd>
+                      <code>{bundle.schema_version}</code>
+                    </dd>
+                  </div>
+                  <div className="summary-item">
+                    <dt>Source kind</dt>
+                    <dd>
+                      <code>{bundle.sourceKind}</code>
+                    </dd>
+                  </div>
+                </dl>
+                {importError && <div className="error-banner">{importError}</div>}
+              </div>
+            </>
+          )}
+
+          {activeTab === "ai" && (
+            <AiWorkspace bundle={bundle} engineConnected={engineCaps !== null} />
+          )}
+
+          {activeTab === "settings" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">Engine and settings</h1>
+                  <p className="page-subtitle">
+                    Connect strictly to a loopback BugRewind engine (<code>127.0.0.1</code> /{" "}
+                    <code>localhost</code>). Ephemeral bearer tokens remain in memory only and are
+                    never persisted to browser storage.
+                  </p>
+                </div>
+              </div>
+              <div className="workspace-body" style={{ maxWidth: "900px" }}>
+                <section className="section">
+                  <div className="section-header">
+                    <h2 className="section-title">Local engine connection</h2>
+                  </div>
+                  <div className="form-grid">
+                    <label className="field">
+                      <span className="field-label">Engine URL</span>
+                      <input
+                        type="url"
+                        value={engineUrl}
+                        onChange={(e) => setEngineUrl(e.target.value)}
+                      />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">Ephemeral bearer token</span>
+                      <input
+                        type="password"
+                        value={engineToken}
+                        onChange={(e) => setEngineToken(e.target.value)}
+                        placeholder="Paste session token"
+                      />
+                    </label>
+                  </div>
+                  <div className="btn-row">
+                    <button type="button" className="btn btn-primary" onClick={handleConnectEngine}>
+                      Connect local engine
+                    </button>
+                  </div>
+                  {engineError && <div className="error-banner">{engineError}</div>}
+                  {engineCaps && (
+                    <dl className="summary-strip" style={{ marginTop: "14px" }}>
+                      <div className="summary-item">
+                        <dt>Engine version</dt>
+                        <dd>
+                          <code>{engineCaps.version}</code>
+                        </dd>
+                      </div>
+                      <div className="summary-item">
+                        <dt>Isolation runtime</dt>
+                        <dd>
+                          <code>{engineCaps.isolation_runtime ?? "UNAVAILABLE"}</code>
+                        </dd>
+                      </div>
+                      <div className="summary-item">
+                        <dt>Shell endpoints</dt>
+                        <dd>
+                          <code>{String(engineCaps.shell_endpoints_enabled)}</code>
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+                </section>
+
+                <section className="section">
+                  <div className="section-header">
+                    <h2 className="section-title">Local CLI quickstart</h2>
+                  </div>
+                  <div className="cli-grid">
+                    <div className="cli-block">
+                      <div className="cli-label">1. Check environment</div>
+                      <code className="cli-cmd">bugrewind doctor</code>
+                    </div>
+                    <div className="cli-block">
+                      <div className="cli-label">2. Read-only history scan</div>
+                      <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
+                    </div>
+                    <div className="cli-block">
+                      <div className="cli-label">3. Start loopback API</div>
+                      <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="section">
+                  <div className="section-header">
+                    <h2 className="section-title">Appearance</h2>
+                  </div>
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className={`btn${theme === "light" ? " btn-primary" : ""}`}
+                      onClick={() => setTheme("light")}
+                    >
+                      Light theme (default)
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn${theme === "dark" ? " btn-primary" : ""}`}
+                      onClick={() => setTheme("dark")}
+                    >
+                      Dark theme (neutral graphite)
+                    </button>
+                  </div>
+                </section>
+              </div>
+            </>
+          )}
+
+          {activeTab === "product" && (
+            <>
+              <div className="page-header">
+                <div>
+                  <h1 className="page-title">About BugRewind</h1>
+                </div>
+                <span className="page-context">MIT License · Local-first</span>
+              </div>
+              <div className="workspace-body" style={{ maxWidth: "960px" }}>
+                <div className="overview-hero">
+                  <h2 className="overview-headline">
+                    Investigate bugs across the history of software.
+                  </h2>
+                  <p className="overview-lead">
+                    BugRewind is an open-source, local-first software archaeology and retrospective
+                    defect detection laboratory. It reconstructs historical defects, replays
+                    regression tests against earlier revisions under isolated containers, and
+                    records evidence-backed detectability timelines.
+                  </p>
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => navigate("overview")}
+                    >
+                      Open observatory
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => navigate("matrix")}
+                    >
+                      View detectability matrix
+                    </button>
+                    <a
+                      className="btn"
+                      href="https://github.com/adityadivine/BugRewind"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: "none" }}
+                    >
+                      GitHub repository
+                    </a>
+                  </div>
+                </div>
+
+                <div className="overview-columns">
+                  <div className="overview-col">
+                    <h3>Defect archaeology</h3>
+                    <p>
+                      Connects Git history, issue reports, repair commits, regression tests, and
+                      conservative SZZ-style introducing candidates without treating heuristics as
+                      confirmed root causes.
+                    </p>
+                  </div>
+                  <div className="overview-col">
+                    <h3>Controlled transplantation</h3>
+                    <p>
+                      Executes untrusted tests only inside hardened Docker or Podman containers
+                      (non-root UID 65534, read-only workspace, no network) after explicit human
+                      approval of an immutable plan.
+                    </p>
+                  </div>
+                  <div className="overview-col">
+                    <h3>Epistemic discipline</h3>
+                    <p>
+                      Distinguishes retrospective detectability from historical foreseeability,
+                      leaves untested matrix cells uninterpolated, and preserves unknown discovery
+                      dates explicitly.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </main>
       </div>
     </div>
   );
