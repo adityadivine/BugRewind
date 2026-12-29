@@ -570,14 +570,25 @@ input[type="password"],
 input[type="date"],
 input[type="search"],
 select {
-  height: 32px;
+  height: 34px;
+  max-width: 100%;
   padding: 0 10px;
   background: var(--workspace-bg);
   color: var(--text-primary);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-control);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13.5px;
+}
+
+select {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-grid select {
+  width: 100%;
 }
 
 input[type="text"]:hover,
