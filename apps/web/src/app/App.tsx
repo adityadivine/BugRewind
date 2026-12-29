@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
+import { CopyCommand } from "../components/CopyCommand";
 import {
   BeakerIcon,
   BookIcon,
@@ -10,7 +11,6 @@ import {
   FolderIcon,
   GridIcon,
   HomeIcon,
-  InfoIcon,
   SearchIcon,
   SettingsIcon,
   TimelineIcon,
@@ -60,32 +60,29 @@ interface SelectedCell {
 }
 
 const NAV_GROUPS: Array<[string, Array<[TabId, string, ReactNode]>]> = [
-  ["Workspace", [["overview", "Observatory", <HomeIcon key="i" />]]],
+  ["Start", [["overview", "Observatory", <HomeIcon key="i" />]]],
   [
-    "Analysis",
+    "Investigate",
     [
-      ["defects", "Defects and tests", <BugIcon key="i" />],
       ["matrix", "Detectability matrix", <GridIcon key="i" />],
+      ["defects", "Defects and tests", <BugIcon key="i" />],
       ["lifecycle", "Lifecycle timeline", <TimelineIcon key="i" />],
       ["debt", "Detection debt", <ClockIcon key="i" />],
     ],
   ],
-  ["Experiments", [["transplant", "Transplantation lab", <BeakerIcon key="i" />]]],
   [
-    "Research",
+    "Run and export",
     [
-      ["crossrepo", "Cross-repository", <CompareIcon key="i" />],
+      ["transplant", "Transplantation lab", <BeakerIcon key="i" />],
       ["library", "Reports and library", <FolderIcon key="i" />],
+      ["ai", "AI assistant", <SearchIcon key="i" />],
     ],
   ],
-  ["Assistant", [["ai", "AI assistant", <SearchIcon key="i" />]]],
   [
-    "System",
+    "Compare and setup",
     [
+      ["crossrepo", "Cross-repository", <CompareIcon key="i" />],
       ["settings", "Engine and settings", <SettingsIcon key="i" />],
-      ["docs", "Documentation", <BookIcon key="i" />],
-      ["contact", "Contact us", <InfoIcon key="i" />],
-      ["product", "About BugRewind", <InfoIcon key="i" />],
     ],
   ],
 ];
@@ -595,6 +592,68 @@ export function App() {
               </div>
 
               <div className="workspace-body">
+                <section className="walkthrough-bar" aria-label="4-step walkthrough">
+                  <button
+                    type="button"
+                    className="walkthrough-step"
+                    onClick={() => {
+                      const row = bundle.matrix[0];
+                      const cell = row?.cells["v1.1"];
+                      if (row && cell) {
+                        setSelectedCell({
+                          testId: row.testId,
+                          testLabel: row.label,
+                          defectId: row.defectId,
+                          rev: "v1.1",
+                          status: cell.status,
+                          evidenceId: cell.evidenceId,
+                          note: cell.note,
+                        });
+                      }
+                      navigate("matrix");
+                    }}
+                  >
+                    <span className="walkthrough-num">1</span>
+                    <span>
+                      <strong>Inspect a bug</strong>
+                      <small>Open matrix &amp; evidence</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="walkthrough-step"
+                    onClick={() => navigate("lifecycle")}
+                  >
+                    <span className="walkthrough-num">2</span>
+                    <span>
+                      <strong>Check timeline</strong>
+                      <small>Intro vs report vs fix</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="walkthrough-step"
+                    onClick={() => navigate("ai")}
+                  >
+                    <span className="walkthrough-num">3</span>
+                    <span>
+                      <strong>Try cutoff search</strong>
+                      <small>Blocks future evidence</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="walkthrough-step"
+                    onClick={() => navigate("docs")}
+                  >
+                    <span className="walkthrough-num">4</span>
+                    <span>
+                      <strong>Run on your repo</strong>
+                      <small>Local CLI quickstart</small>
+                    </span>
+                  </button>
+                </section>
+
                 <dl className="summary-strip" aria-label="Investigation context summary">
                   <div className="summary-item">
                     <dt>Repository</dt>
@@ -1604,21 +1663,35 @@ export function App() {
 
                 <section className="section">
                   <div className="section-header">
-                    <h2 className="section-title">Local CLI quickstart</h2>
+                    <h2 className="section-title">Local engine quickstart</h2>
+                    <span className="section-meta">
+                      Origin security: default server allows <code>http://localhost:5173</code> and{" "}
+                      <code>http://127.0.0.1:5173</code>
+                    </span>
                   </div>
-                  <div className="cli-grid">
-                    <div className="cli-block">
-                      <div className="cli-label">1. Check environment</div>
-                      <code className="cli-cmd">bugrewind doctor</code>
-                    </div>
-                    <div className="cli-block">
-                      <div className="cli-label">2. Read-only history scan</div>
-                      <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
-                    </div>
-                    <div className="cli-block">
-                      <div className="cli-label">3. Start loopback API</div>
-                      <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
-                    </div>
+                  <div className="quickstart-commands">
+                    <CopyCommand
+                      label="1. Install engine dependencies"
+                      command="uv --directory engine sync --extra api"
+                    />
+                    <CopyCommand
+                      label="2. Check Python, Git, and Docker/Podman"
+                      command="uv --directory engine run bugrewind doctor"
+                    />
+                    <CopyCommand
+                      label="3. Read-only history scan"
+                      command="uv --directory engine run bugrewind history scan /path/to/repo --max-commits 50"
+                    />
+                    <CopyCommand
+                      label="4. Start loopback API server"
+                      command="uv --directory engine run bugrewind serve --host 127.0.0.1"
+                      hint="Copy the printed session token into the form above."
+                    />
+                    <CopyCommand
+                      label="5. Run web UI locally (second terminal)"
+                      command="npm ci && npm --workspace apps/web run dev"
+                      hint="Open http://localhost:5173/#/settings to connect without CORS rejection."
+                    />
                   </div>
                 </section>
 
