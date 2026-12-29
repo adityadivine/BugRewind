@@ -37,3 +37,7 @@ The suspect's glasses now travel with its head. The export check compares antenn
 The Friday cut uses a crimson bug and separately timed spray, runoff and falling droplets at 30 fps. The cover and README video use the same palette.
 
 The Friday end credits animate the pen strokes, timeline, developer stamp and repository address without retiming the escape gag.
+
+## M92 • Rubber stamp credit
+
+The stamp winds up, compresses at 31.6 seconds and lifts to reveal an inked credit. A new Sound effect lands on contact. The rendered checks now cover the stamp hold and the printed seal.

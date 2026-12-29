@@ -104,12 +104,17 @@ for name, duration in [
     spray = []
     title_ink = []
     address_ink = []
+    wood = []
+    seal = []
     for i, buf in enumerate(frames):
         rgb = np.frombuffer(buf, dtype=np.uint8).reshape(-1, 3)
         if duration >= 15 and i >= duration * 30 - 132:
             picture = rgb.reshape(90, 160, 3)
             title_ink.append(np.count_nonzero(picture[6:25, 25:135, 0] < 110))
-            address_ink.append(np.count_nonzero(picture[66:72, 48:112, 0] < 205))
+            address_ink.append(np.count_nonzero(picture[67:74, 48:112, 0] < 205))
+            r, g, b = picture[25:66, 36:124].astype(int).transpose(2, 0, 1)
+            wood.append(np.count_nonzero((r > 190) & (g - b > 35) & (g > 130)))
+            seal.append(np.count_nonzero((r > 110) & (g < 90) & (b < 110)))
         if name == "BugRewind" and i == 0:
             # The bug's solid fill is crimson, not the earlier orange-red.
             body = rgb[(rgb[:, 0] > 160) & (rgb[:, 1] < 85) & (rgb[:, 2] < 90)]
@@ -127,7 +132,10 @@ for name, duration in [
     if title_ink:
         # All three edits start with a blank page, trace the title and hold the URL.
         assert title_ink[0] < title_ink[14] < title_ink[30], name
-        assert address_ink[45] < address_ink[58] < min(address_ink[-60:]), name
+        assert address_ink[58] < address_ink[73] < min(address_ink[-50:]), name
+        # Keep the wood base visible through the windup and press. Leave red ink.
+        assert min(wood[46:68]) > 150 and max(wood[-45:]) < 10, name
+        assert min(seal[-45:]) > 400, name
     assert len(red) == 4 and red[-1] - red[0] == 3, (name, red)
     print(name, i + 1, "frames, impact at", red[0])
     if name != "Silent":
@@ -156,3 +164,28 @@ for name, duration in [
         windows = np.frombuffer(pcm, "<i2").astype(float).reshape(-1, 1600)
         assert len(windows) == round(float(length) * 10)
         assert np.min(np.sqrt(np.mean(windows**2, axis=1))) > 100, name
+        if duration >= 15:
+            # Compare the 40 ms on either side of the stamp's contact frame.
+            hit = subprocess.check_output(
+                [
+                    video.get_ffmpeg_exe(),
+                    "-loglevel",
+                    "error",
+                    "-i",
+                    path,
+                    "-ss",
+                    str(duration - 2.44),
+                    "-t",
+                    "0.08",
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "16000",
+                    "-f",
+                    "s16le",
+                    "-",
+                ]
+            )
+            samples = np.frombuffer(hit, "<i2").astype(float).reshape(2, 640)
+            before, attack = np.sqrt(np.mean(samples**2, axis=1))
+            assert attack > 4 * before and attack > 8000, name

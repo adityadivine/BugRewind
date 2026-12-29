@@ -23,14 +23,16 @@ Edit the poses in src/cast.tsx, ink and props in src/ink.tsx, and shot boundarie
 
 Run `node capture.mjs` to refresh the captures. This optional step uses Chrome and the [deployed site](https://adityadivine.github.io/BugRewind/). It opens the public synthetic demo, selects the v1.1 cell and verifies evidence ev-a2 and its assertion text. It saves eight high-resolution screenshots and measured target positions. No experiment runs. The film shows the landing page, Observatory and evidence inspector. The pointer and underline in src/demo.tsx follow the recorded targets. Review the crops whenever the layout changes.
 
-The showdown, ghost and flying paper are in src/stunts.tsx. The cart and spring are in src/loop.tsx. In sound.py each effect has a start time, take length, cut points, gain, playback rate and optional stereo pan. The WAV filenames identify their original durations in seconds.
+The showdown, ghost and flying paper are in src/stunts.tsx. The cart and spring are in src/loop.tsx. In sound.py each effect has a start time, take length, cut points, gain, playback rate and optional stereo pan. Numbered WAV filenames identify their original durations in seconds. The 1.2-second stamp.wav is a separate rubber stamp recording.
 
 ## Credits
 
-Aditya Raj created BugRewind. Original vector drawings and scripts are included under the repository MIT license. UI captures come from the live BugRewind demo. The eight original WAV takes in audio were generated with OpenAI Sound for this production. No external recordings or character assets were used. Kalam and Patrick Hand are distributed via Fontsource under the SIL Open Font License. Remotion and other build dependencies keep their own licenses. Check Remotion's license for your organization before using its renderer.
+Aditya Raj created BugRewind. Original vector drawings and scripts are included under the repository MIT license. UI captures come from the live BugRewind demo. The nine original WAV takes in audio were generated with OpenAI Sound for this production. No external recordings or character assets were used. Kalam and Patrick Hand are distributed via Fontsource under the SIL Open Font License. Remotion and other build dependencies keep their own licenses. Check Remotion's license for your organization before using its renderer.
 
 The mix keeps effects on the animation timeline. It extends the score by one bar before the demo, with a 240 ms crossfade between matching beats, and verifies uninterrupted playback of the score from 22 to 26 seconds.
 
 The sunglasses use the same local coordinates as the eyes. The export check measures their vertical motion relative to the left antenna over frames 472–491 of both full cuts.
 
 Edit the hand-drawn title paths, timeline and stamp in src/lettering.tsx. The lettering runs at 30 fps independently of the bug and hand in src/ending.tsx.
+
+The wooden stamp lands on frame 948 (31.6 seconds). The mix lines up the first transient in stamp.wav with the press and briefly lowers the score. The stamp lifts to reveal an oval crimson seal.
