@@ -117,4 +117,30 @@ describe("BugRewind Workbench", () => {
     fireEvent.keyDown(window, { key: "B", ctrlKey: true });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
+
+  it("opens About and Contact us from navbar and submits email form to Gmail", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(screen.getByRole("heading", { name: "About BugRewind" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Contact us" }));
+    expect(screen.getByRole("heading", { name: "Contact us" })).toBeInTheDocument();
+    expect(screen.getByText("linkedin.com/in/adityadivine")).toBeInTheDocument();
+    expect(screen.getByText("github.com/adityadivine")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Subject/i), {
+      target: { value: "Hello" },
+    });
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Testing contact form" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Open in Gmail" }));
+    expect(openSpy).toHaveBeenCalledWith(
+      expect.stringContaining("https://mail.google.com/mail/?view=cm&to=aditya.swe.work%40gmail.com"),
+      "_blank",
+      "noopener,noreferrer"
+    );
+    openSpy.mockRestore();
+  });
 });
