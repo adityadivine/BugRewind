@@ -1,10 +1,15 @@
 # BugRewind Progress Checkpoint
 
-- **Current Milestone**: M28 — Comprehensive Post-Implementation Audit
-- **Branch**: `audit/m28-comprehensive-implementation-audit`
-- **Base `main` Commit**: `acfa61c` (after PR #30)
-- **Findings Identified**: `F-01` through `F-08` (see `docs/audit/POST_IMPLEMENTATION_AUDIT.md`)
-- **Known Blockers**: None for M29–M32 code remediation.
+- **Current Milestone**: M32 — Final audit remediation & release readiness
+- **Branch**: `fix/m32-ai-integration`
+- **Base `main` Commit**: `3f445e9` (M31 squash commit)
+- **Live Pages URL**: `https://adityadivine.github.io/BugRewind/` (verified live)
+- **Final Classification**: `RESEARCH_PREVIEW_READY`
+- **Known Blockers**: None for deterministic core; optional local LLM/embedding weights remain user-supplied (`F-08`).
 
-## Exact Next Action
-Commit/push M28 audit PR, verify exact-head CI, squash merge, and immediately implement **M29 (`fix/m29-core-engine-correctness`)** fixing `F-01`, `F-02`, and `F-03` with regression tests.
+## Post-Implementation Audit PR Ledger
+- M28 PR #31 (`fdfcc30`): Comprehensive post-implementation audit (`F-01`–`F-08`).
+- M29 PR #32 (`878d3b4`): Resolved `F-01` (Git hardening), `F-02` (zero-test false pass), `F-03` (bare PR mention false `CANDIDATE_FIX`).
+- M30 PR #33 (`57dfd38`): Resolved `F-06` (loopback-only `bugrewind serve` CLI).
+- M31 PR #34 (`3f445e9`): Resolved `F-04` (persistent SQLite `VectorStore` with reopen checks).
+- M32 (this branch): Resolved `F-05` (pluggable durable checkpointer) + `FINAL_RELEASE_READINESS.md`.
