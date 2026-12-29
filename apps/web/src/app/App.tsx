@@ -125,16 +125,39 @@ const VALID_TABS: TabId[] = [
   "product",
 ];
 
-function parseHashRoute(): { landing: boolean; tab: TabId } {
+interface RouteState {
+  landing: boolean;
+  tab: TabId;
+  idx: number;
+}
+
+function parseHashRoute(hash: string): { landing: boolean; tab: TabId } {
+  const raw = hash.replace(/^#\/?/, "").trim() as TabId;
+  if (VALID_TABS.includes(raw)) {
+    return { landing: false, tab: raw };
+  }
+  return { landing: true, tab: "overview" };
+}
+
+function readHistoryIdx(): number {
   try {
-    const raw = window.location.hash.replace(/^#\/?/, "").trim() as TabId;
-    if (VALID_TABS.includes(raw)) {
-      return { landing: false, tab: raw };
+    const s = window.history.state as { idx?: unknown } | null;
+    if (s && typeof s.idx === "number" && Number.isFinite(s.idx) && s.idx >= 0) {
+      return s.idx;
     }
   } catch {
     // ignore
   }
-  return { landing: true, tab: "overview" };
+  return 0;
+}
+
+function scrollPageToTop() {
+  try {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  } catch {
+    // ignore
+  }
 }
 
 function getInitialTheme(): "light" | "dark" {
@@ -148,11 +171,13 @@ function getInitialTheme(): "light" | "dark" {
 }
 
 export function App() {
-  const initialRoute = parseHashRoute();
   const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
-  const [showLanding, setShowLanding] = useState(initialRoute.landing);
-  const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab);
-  const [historyStack, setHistoryStack] = useState<Array<{ landing: boolean; tab: TabId }>>([]);
+  const [route, setRoute] = useState<RouteState>(() => {
+    const parsed = parseHashRoute(window.location.hash);
+    return { ...parsed, idx: readHistoryIdx() };
+  });
+  const showLanding = route.landing;
+  const activeTab = route.tab;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
 
@@ -207,42 +232,34 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const initial = parseHashRoute();
+    // Stamp current history entry with its index without adding duplicate entries
+    // or hijacking the browser's Back button.
+    const initial = parseHashRoute(window.location.hash);
+    const initialIdx = readHistoryIdx();
+    const canonicalHash = initial.landing ? "#/" : `#/${initial.tab}`;
     try {
-      if (initial.landing) {
-        window.history.replaceState({ landing: true, tab: "overview" }, "", "#/");
-        window.history.pushState({ landing: true, tab: "overview", guard: true }, "", "#/");
-      } else {
-        window.history.replaceState({ landing: false, tab: initial.tab }, "", `#/${initial.tab}`);
-      }
+      window.history.replaceState(
+        { landing: initial.landing, tab: initial.tab, idx: initialIdx },
+        "",
+        canonicalHash
+      );
     } catch {
       // ignore history errors in restricted contexts
     }
-    const onPopState = (e: PopStateEvent) => {
-      const state = e.state as { landing?: boolean; tab?: TabId; guard?: boolean } | null;
-      if (state && typeof state.landing === "boolean" && state.tab) {
-        setShowLanding(state.landing);
-        setActiveTab(state.tab);
-        if (state.landing && !state.guard) {
-          try {
-            window.history.pushState({ landing: true, tab: "overview", guard: true }, "");
-          } catch {
-            // ignore
-          }
-        }
-      } else {
-        setShowLanding(true);
-        setActiveTab("overview");
-        try {
-          window.history.pushState({ landing: true, tab: "overview", guard: true }, "");
-        } catch {
-          // ignore
-        }
-      }
+
+    const syncFromLocation = (e: PopStateEvent) => {
+      const parsed = parseHashRoute(window.location.hash);
+      const state = e.state as { idx?: unknown } | null;
+      const nextIdx =
+        state && typeof state.idx === "number" && Number.isFinite(state.idx) && state.idx >= 0
+          ? state.idx
+          : 0;
+      setRoute({ landing: parsed.landing, tab: parsed.tab, idx: nextIdx });
       setMobileMenuOpen(false);
     };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+
+    window.addEventListener("popstate", syncFromLocation);
+    return () => window.removeEventListener("popstate", syncFromLocation);
   }, []);
 
   const toggleTheme = () => {
@@ -250,32 +267,48 @@ export function App() {
   };
 
   const navigate = (tab: TabId) => {
-    setHistoryStack((prev) => [...prev, { landing: showLanding, tab: activeTab }]);
-    setShowLanding(false);
-    setActiveTab(tab);
     setMobileMenuOpen(false);
+    if (!route.landing && route.tab === tab) {
+      return;
+    }
+    const nextIdx = route.idx + 1;
+    const nextHash = `#/${tab}`;
     try {
-      window.history.pushState({ landing: false, tab }, "", `#/${tab}`);
+      window.history.pushState({ landing: false, tab, idx: nextIdx }, "", nextHash);
     } catch {
       // ignore history errors in restricted contexts
     }
+    setRoute({ landing: false, tab, idx: nextIdx });
+    scrollPageToTop();
+  };
+
+  const goHome = () => {
+    setMobileMenuOpen(false);
+    if (route.landing) {
+      scrollPageToTop();
+      return;
+    }
+    const nextIdx = route.idx + 1;
+    try {
+      window.history.pushState({ landing: true, tab: "overview", idx: nextIdx }, "", "#/");
+    } catch {
+      // ignore history errors in restricted contexts
+    }
+    setRoute({ landing: true, tab: "overview", idx: nextIdx });
+    scrollPageToTop();
   };
 
   const goBack = () => {
-    if (historyStack.length === 0) {
-      setShowLanding(true);
-      setActiveTab("overview");
-      return;
+    setMobileMenuOpen(false);
+    if (route.idx > 0) {
+      try {
+        window.history.back();
+        return;
+      } catch {
+        // fall through to goHome
+      }
     }
-    const last = historyStack[historyStack.length - 1];
-    setHistoryStack((prev) => prev.slice(0, -1));
-    setShowLanding(last.landing);
-    setActiveTab(last.tab);
-    try {
-      window.history.back();
-    } catch {
-      // ignore
-    }
+    goHome();
   };
 
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -366,16 +399,7 @@ export function App() {
               </svg>
             </button>
           )}
-          <button
-            type="button"
-            className="brand-btn"
-            onClick={() => {
-              setShowLanding(true);
-              setMobileMenuOpen(false);
-              const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-              window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
-            }}
-          >
+          <button type="button" className="brand-btn" onClick={goHome}>
             <BrandIcon size={18} />
             <span>BugRewind</span>
           </button>
@@ -388,7 +412,7 @@ export function App() {
         </div>
 
         <div className="topbar-right">
-          {!showLanding && historyStack.length > 0 && (
+          {!showLanding && (
             <button
               type="button"
               className="topbar-link"

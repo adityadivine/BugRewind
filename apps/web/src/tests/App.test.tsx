@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
+import { fetchEngineCapabilities } from "../lib/engineClient";
 import {
   escapeHtml,
   exportDetectabilityCsv,
@@ -157,12 +158,80 @@ describe("BugRewind Workbench", () => {
   });
 
   it("supports in-app Back button after navigating to a detail view", () => {
+    const backSpy = vi.spyOn(window.history, "back").mockImplementation(() => {});
     render(<App />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Try interactive demo" })[0]);
+    expect(window.location.hash).toBe("#/overview");
     expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("tab", { name: "Detectability matrix" }));
+    expect(window.location.hash).toBe("#/matrix");
     expect(screen.getByRole("heading", { name: "Detectability matrix" })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-    expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
+    expect(backSpy).toHaveBeenCalledTimes(1);
+    backSpy.mockRestore();
+  });
+
+  it("updates URL hash to #/ when clicking BugRewind logo so reload stays on landing", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Docs" }));
+    expect(window.location.hash).toBe("#/docs");
+    expect(screen.getByRole("heading", { name: "Documentation" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "BugRewind" }));
+    expect(window.location.hash).toBe("#/");
+    expect(
+      screen.getByRole("heading", { name: /Investigate bugs across the history of software/i })
+    ).toBeInTheDocument();
+  });
+
+  it("does not push duplicate history entries when clicking the active route", () => {
+    const pushSpy = vi.spyOn(window.history, "pushState");
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Docs" }));
+    const countAfterFirst = pushSpy.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Docs" }));
+    expect(pushSpy.mock.calls.length).toBe(countAfterFirst);
+    pushSpy.mockRestore();
+  });
+
+  it("opens deep-linked hash route directly and handles Back/Forward popstate", () => {
+    window.history.replaceState({ landing: false, tab: "contact", idx: 0 }, "", "#/contact");
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Contact us" })).toBeInTheDocument();
+
+    act(() => {
+      window.history.replaceState({ landing: true, tab: "overview", idx: 0 }, "", "#/");
+      window.dispatchEvent(
+        new PopStateEvent("popstate", { state: { landing: true, tab: "overview", idx: 0 } })
+      );
+    });
+    expect(
+      screen.getByRole("heading", { name: /Investigate bugs across the history of software/i })
+    ).toBeInTheDocument();
+
+    act(() => {
+      window.history.replaceState({ landing: false, tab: "docs", idx: 1 }, "", "#/docs");
+      window.dispatchEvent(
+        new PopStateEvent("popstate", { state: { landing: false, tab: "docs", idx: 1 } })
+      );
+    });
+    expect(screen.getByRole("heading", { name: "Documentation" })).toBeInTheDocument();
+  });
+
+  it("returns actionable error messages from engineClient", async () => {
+    await expect(
+      fetchEngineCapabilities("https://evil.example.com", "abc")
+    ).rejects.toThrow(/loopback/i);
+    await expect(
+      fetchEngineCapabilities("http://127.0.0.1:8765", "")
+    ).rejects.toThrow(/bearer token/i);
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await expect(
+      fetchEngineCapabilities("http://127.0.0.1:8765", "tok")
+    ).rejects.toThrow(/localhost:5173/i);
+    fetchSpy.mockRestore();
   });
 });
