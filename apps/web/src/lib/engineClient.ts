@@ -7,14 +7,41 @@ export interface EngineCapabilities {
   loopback_only: boolean;
 }
 
-/**
- * Loopback-only client for the local BugRewind FastAPI engine.
- * Ephemeral bearer token is passed per call and never persisted to browser storage.
- */
-export async function fetchEngineCapabilities(
-  baseUrl: string,
-  bearerToken: string
-): Promise<EngineCapabilities> {
+export interface RepositoryRecord {
+  schema_version: string;
+  repository_id: string;
+  name: string;
+  source_kind: string;
+  origin_url: string | null;
+  default_branch: string | null;
+  head_commit: string | null;
+  is_shallow: boolean;
+  acquisition_timestamp: string;
+}
+
+export interface RevisionRecord {
+  sha: string;
+  parents: string[];
+  is_merge: boolean;
+  author_name: string;
+  author_email: string;
+  author_timestamp: string;
+  committer_timestamp: string;
+  subject: string;
+  body: string;
+  tags: string[];
+}
+
+export interface HistoryScanResult {
+  mode: string;
+  ref: string;
+  max_commits: number;
+  truncated: boolean;
+  revisions: RevisionRecord[];
+  scan_digest: string;
+}
+
+function validateLoopbackUrl(baseUrl: string, bearerToken: string): string {
   let parsed: URL;
   try {
     parsed = new URL(baseUrl);
@@ -27,12 +54,24 @@ export async function fetchEngineCapabilities(
   if (!bearerToken.trim()) {
     throw new Error("Paste the ephemeral bearer token printed by bugrewind serve.");
   }
+  return baseUrl.replace(/\/$/, "");
+}
 
+async function engineFetch<T>(
+  baseUrl: string,
+  bearerToken: string,
+  path: string,
+  init?: RequestInit
+): Promise<T> {
+  const origin = validateLoopbackUrl(baseUrl, bearerToken);
   let resp: Response;
   try {
-    resp = await fetch(`${baseUrl.replace(/\/$/, "")}/capabilities`, {
+    resp = await fetch(`${origin}${path}`, {
+      ...init,
       headers: {
         Authorization: `Bearer ${bearerToken.trim()}`,
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(init?.headers ?? {}),
       },
     });
   } catch {
@@ -50,7 +89,48 @@ export async function fetchEngineCapabilities(
     );
   }
   if (!resp.ok) {
-    throw new Error(`Engine returned HTTP ${resp.status}.`);
+    let detail = `Engine returned HTTP ${resp.status}.`;
+    try {
+      const payload = (await resp.json()) as { detail?: string };
+      if (payload.detail) detail = payload.detail;
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(detail);
   }
-  return (await resp.json()) as EngineCapabilities;
+  return (await resp.json()) as T;
+}
+
+/**
+ * Loopback-only client for the local BugRewind FastAPI engine.
+ * Ephemeral bearer token is passed per call and never persisted to browser storage.
+ */
+export async function fetchEngineCapabilities(
+  baseUrl: string,
+  bearerToken: string
+): Promise<EngineCapabilities> {
+  return engineFetch<EngineCapabilities>(baseUrl, bearerToken, "/capabilities");
+}
+
+export async function inspectLocalRepository(
+  baseUrl: string,
+  bearerToken: string,
+  repoPath: string
+): Promise<RepositoryRecord> {
+  return engineFetch<RepositoryRecord>(baseUrl, bearerToken, "/repositories/inspect", {
+    method: "POST",
+    body: JSON.stringify({ path: repoPath.trim() }),
+  });
+}
+
+export async function scanLocalHistory(
+  baseUrl: string,
+  bearerToken: string,
+  repoPath: string,
+  maxCommits = 50
+): Promise<HistoryScanResult> {
+  return engineFetch<HistoryScanResult>(baseUrl, bearerToken, "/history/scan", {
+    method: "POST",
+    body: JSON.stringify({ path: repoPath.trim(), max_commits: maxCommits, mode: "full" }),
+  });
 }

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from bugrewind.api import create_app
@@ -76,3 +79,58 @@ def test_api_allows_cors_preflight_only_for_allowed_origins() -> None:
     )
     assert blocked_get.status_code == 403
     assert "access-control-allow-origin" not in blocked_get.headers
+
+
+def test_api_inspects_and_scans_local_git_repository(tmp_path: Path) -> None:
+    repo = tmp_path / "sample-repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", str(repo)], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "test@example.com"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.name", "Tester"],
+        check=True,
+        capture_output=True,
+    )
+    (repo / "README.md").write_text("hello\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-m", "init: sample commit"],
+        check=True,
+        capture_output=True,
+    )
+
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    assert client.post("/history/scan", json={"path": str(repo)}).status_code == 401
+
+    inspect_res = client.post("/repositories/inspect", headers=headers, json={"path": str(repo)})
+    assert inspect_res.status_code == 200
+    assert inspect_res.json()["name"] == "sample-repo"
+
+    scan_res = client.post(
+        "/history/scan",
+        headers=headers,
+        json={"path": str(repo), "max_commits": 10},
+    )
+    assert scan_res.status_code == 200
+    data = scan_res.json()
+    assert len(data["revisions"]) == 1
+    assert data["revisions"][0]["subject"] == "init: sample commit"
+
+    non_git = tmp_path / "plain-dir"
+    non_git.mkdir()
+    bad_repo = client.post("/repositories/inspect", headers=headers, json={"path": str(non_git)})
+    assert bad_repo.status_code == 400
+
+    missing_dir = client.post(
+        "/history/scan",
+        headers=headers,
+        json={"path": str(tmp_path / "does-not-exist")},
+    )
+    assert missing_dir.status_code == 400
