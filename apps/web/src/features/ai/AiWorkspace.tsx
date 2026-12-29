@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import {
+  isBrowserLlmLoaded,
+  loadBrowserLlm,
+  summarizeWithBrowserLlm,
+} from "../../lib/browserLlm";
+import {
   fetchAiStatus,
   retrieveAiEvidence,
   synthesizeAiReport,
@@ -37,6 +42,10 @@ export function AiWorkspace({
   const [synthesis, setSynthesis] = useState<AiSynthesisResult | null>(null);
   const [synthError, setSynthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [browserLlmReady, setBrowserLlmReady] = useState<boolean>(isBrowserLlmLoaded());
+  const [browserLlmStatus, setBrowserLlmStatus] = useState<string | null>(null);
+  const [browserLlmLoading, setBrowserLlmLoading] = useState<boolean>(false);
+  const [browserSummary, setBrowserSummary] = useState<string | null>(null);
 
   useEffect(() => {
     if (!engineConnected || !engineUrl || !engineToken) {
@@ -174,6 +183,38 @@ export function AiWorkspace({
     }
   };
 
+  const handleLoadBrowserLlm = async () => {
+    setSynthError(null);
+    setBrowserLlmLoading(true);
+    try {
+      await loadBrowserLlm((status) => setBrowserLlmStatus(status));
+      setBrowserLlmReady(true);
+    } catch (err) {
+      setSynthError(
+        err instanceof Error ? err.message : "Failed to load SmolLM2-135M in browser."
+      );
+      setBrowserLlmStatus(null);
+    } finally {
+      setBrowserLlmLoading(false);
+    }
+  };
+
+  const handleSummarizeInBrowser = async () => {
+    if (!results || results.length === 0) return;
+    setSynthError(null);
+    setBrowserSummary(null);
+    setBrowserLlmLoading(true);
+    try {
+      const lines = results.map((r) => `[${r.id} | ${r.date ?? "UNKNOWN"}] ${r.text}`);
+      const text = await summarizeWithBrowserLlm(query.trim() || "evidence summary", lines);
+      setBrowserSummary(text);
+    } catch (err) {
+      setSynthError(err instanceof Error ? err.message : "In-browser summarization failed.");
+    } finally {
+      setBrowserLlmLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="page-header">
@@ -259,7 +300,49 @@ export function AiWorkspace({
                 : "Synthesize report (LangGraph)"}
             </button>
           )}
+          {!browserLlmReady ? (
+            <button
+              type="button"
+              className="btn"
+              disabled={browserLlmLoading}
+              onClick={handleLoadBrowserLlm}
+            >
+              {browserLlmLoading ? "Loading model..." : "Load SmolLM2-135M (~100 MB)"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn"
+              disabled={browserLlmLoading || !results || results.length === 0}
+              onClick={handleSummarizeInBrowser}
+            >
+              {browserLlmLoading ? "Summarizing..." : "Summarize with SmolLM2-135M"}
+            </button>
+          )}
         </div>
+
+        {browserLlmStatus && (
+          <p className="field-hint" style={{ marginBottom: "12px" }}>
+            In-browser AI: <strong>{browserLlmStatus}</strong> (runs locally via Transformers.js;
+            zero bytes uploaded).
+          </p>
+        )}
+
+        {browserSummary && (
+          <div className="info-box" style={{ marginBottom: "16px" }}>
+            <div className="section-header" style={{ marginBottom: "8px" }}>
+              <h2 className="detail-heading">In-browser summary</h2>
+              <span className="epistemic-tag">
+                in-browser:SmolLM2-135M-Instruct · AI_INTERPRETATION
+              </span>
+            </div>
+            <p className="prose">{browserSummary}</p>
+            <p className="field-hint" style={{ marginTop: "6px" }}>
+              Small 135M model output is illustrative only and may omit nuance. Always verify
+              against the grounded citations below.
+            </p>
+          </div>
+        )}
 
         {synthError && <div className="error-banner">{synthError}</div>}
 
