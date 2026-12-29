@@ -1713,7 +1713,7 @@ export function App() {
                     />
                     <CopyCommand
                       label="5. Run web UI locally (second terminal)"
-                      command="npm ci && npm --workspace apps/web run dev"
+                      command={"npm ci\nnpm --workspace apps/web run dev"}
                       hint="Open http://localhost:5173/#/settings to connect without CORS rejection."
                     />
                   </div>
