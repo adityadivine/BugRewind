@@ -205,8 +205,15 @@ body {
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 400;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.topbar-link svg,
+.brand-btn svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .topbar-link:hover {
