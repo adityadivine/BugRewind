@@ -167,3 +167,55 @@ def test_api_ai_retrieve_enforces_cutoff_and_redacts_secrets() -> None:
     ids = [r["evidence_id"] for r in body["results"]]
     assert ids == ["ev-past"]
     assert "[REDACTED_SECRET]" in body["results"][0]["content"]
+
+
+def test_api_ai_synthesize_runs_langgraph_and_respects_cutoff() -> None:
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    assert (
+        client.post(
+            "/ai/synthesize",
+            json={"query": "token", "repository_id": "repo-1", "items": []},
+        ).status_code
+        == 401
+    )
+
+    found = client.post(
+        "/ai/synthesize",
+        headers=headers,
+        json={
+            "query": "token",
+            "repository_id": "repo-1",
+            "cutoff_date": "2026-06-01",
+            "items": [
+                {
+                    "evidence_id": "ev-1",
+                    "repository_id": "repo-1",
+                    "source_timestamp": "2026-05-01",
+                    "content": "token validation bug fix",
+                }
+            ],
+        },
+    )
+    assert found.status_code == 200
+    fdata = found.json()
+    assert fdata["status"] == "complete"
+    assert fdata["cited_ids"] == ["ev-1"]
+    assert fdata["invalid_citations"] == []
+
+    paused = client.post(
+        "/ai/synthesize",
+        headers=headers,
+        json={
+            "query": "nonexistent",
+            "repository_id": "repo-1",
+            "cutoff_date": "2026-06-01",
+            "items": [],
+        },
+    )
+    assert paused.status_code == 200
+    pdata = paused.json()
+    assert pdata["status"] == "paused_for_approval"
+    assert pdata["approval_required"] is True
