@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   BeakerIcon,
+  BookIcon,
   BrandIcon,
   BugIcon,
   ClockIcon,
@@ -15,6 +16,7 @@ import {
 } from "../components/Icons";
 import { STATUS_META, StatusIndicator } from "../components/StatusIndicator";
 import { AiWorkspace } from "../features/ai/AiWorkspace";
+import { DocsView } from "../features/docs/DocsView";
 import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
 import {
   exportDetectabilityCsv,
@@ -40,6 +42,7 @@ type TabId =
   | "library"
   | "ai"
   | "settings"
+  | "docs"
   | "product";
 
 interface SelectedCell {
@@ -76,6 +79,7 @@ const NAV_GROUPS: Array<[string, Array<[TabId, string, ReactNode]>]> = [
     "System",
     [
       ["settings", "Engine and settings", <SettingsIcon key="i" />],
+      ["docs", "Documentation", <BookIcon key="i" />],
       ["product", "About BugRewind", <InfoIcon key="i" />],
     ],
   ],
@@ -269,6 +273,15 @@ export function App() {
                 ? "Static mode · Synthetic demo"
                 : "Static mode · Imported bundle"}
           </span>
+          <button
+            type="button"
+            className="topbar-link"
+            aria-current={activeTab === "docs" ? "page" : undefined}
+            onClick={() => navigate("docs")}
+          >
+            <BookIcon size={15} />
+            <span>Docs</span>
+          </button>
           <button type="button" className="theme-btn" onClick={toggleTheme}>
             {theme === "light" ? "Dark" : "Light"}
           </button>
@@ -1426,6 +1439,8 @@ export function App() {
               </div>
             </>
           )}
+
+          {activeTab === "docs" && <DocsView onNavigate={navigate} />}
 
           {activeTab === "product" && (
             <>

@@ -118,3 +118,12 @@ export function InfoIcon({ size = 16 }: IconProps) {
     </svg>
   );
 }
+
+export function BookIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
+      <path d="M3 2.5h4.2c1 0 1.8.6 1.8 1.5v9.2c0-.7-.7-1.2-1.6-1.2H3V2.5Z" strokeLinejoin="round" />
+      <path d="M13 2.5H8.8c-1 0-1.8.6-1.8 1.5v9.2c0-.7.7-1.2 1.6-1.2H13V2.5Z" strokeLinejoin="round" />
+    </svg>
+  );
+}
