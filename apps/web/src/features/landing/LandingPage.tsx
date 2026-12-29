@@ -116,9 +116,9 @@ export function LandingPage({
                 command="uv --directory engine run bugrewind doctor"
               />
               <CopyCommand
-                label="4. Scan any local repo (read-only)"
-                command="uv --directory engine run bugrewind history scan /path/to/repo --max-commits 50"
-                hint="Outputs bounded Git commit history JSON without modifying your repo."
+                label="4. Scan a Git repo (read-only)"
+                command='uv --directory engine run bugrewind history scan ".." --max-commits 20'
+                hint='Tests on BugRewind itself. For another repo, use its full quoted path (must contain a .git folder; relative paths run from inside engine/).'
               />
             </div>
           </div>
