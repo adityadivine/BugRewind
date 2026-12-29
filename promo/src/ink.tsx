@@ -1,6 +1,6 @@
 import React from "react";
 export const K = "#171717",
-  R = "#C53D36",
+  R = "#D00824",
   B = "#3466A8",
   G = "#36834D",
   A = "#737373",

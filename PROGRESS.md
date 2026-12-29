@@ -33,3 +33,7 @@ The [34-second trailer](docs/media/bugrewind.mp4) follows the updated public dem
 The score now crosses the public demo in one uninterrupted passage. The mix checks the music samples at 22–26 seconds against the source. Both video streams remain unchanged.
 
 The suspect's glasses now travel with its head. The export check compares antenna and lens motion across the 20 frames after landing.
+
+The Friday cut uses a crimson bug and separately timed spray, runoff and falling droplets at 30 fps. The cover and README video use the same palette.
+
+The Friday end credits animate the pen strokes, timeline, developer stamp and repository address without retiming the escape gag.

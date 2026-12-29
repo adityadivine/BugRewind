@@ -20,7 +20,7 @@ import { actor } from "./cast";
 import { note, bug, K, B, line, R } from "./ink";
 function Frame() {
   const f = useCurrentFrame(),
-    { fps } = useVideoConfig();
+    { fps, id } = useVideoConfig();
   // Stretch the three live captures together. Keep the original cartoon exposure rate.
   const cel = Math.floor((15 * f) / fps);
   const t =
@@ -34,7 +34,7 @@ function Frame() {
   const demo = t >= 20.93 && t < 24.3;
   return (
     <AbsoluteFill style={{ background: t >= 5.33 && t < 5.45 ? R : "white" }}>
-      {fps === 30 && <Audio src={staticFile("score.wav")} />}
+      {id === "Friday" && <Audio src={staticFile("score.wav")} />}
       {demo && <Demo t={t} />}
       <svg
         width="1920"
@@ -45,7 +45,7 @@ function Frame() {
         strokeLinejoin="round"
       >
         {t < 7
-          ? opening(t)
+          ? opening(t, f / fps)
           : cel < 156
             ? question(t)
             : t < 11.7
@@ -60,7 +60,7 @@ function Frame() {
                       ? null
                       : t < 27
                         ? paperwork(t)
-                        : title(t)}
+                        : title(t, f / fps)}
       </svg>
     </AbsoluteFill>
   );
@@ -89,15 +89,15 @@ registerRoot(() => (
       fps={30}
       durationInFrames={1}
     />
-    {[15, 30].map((fps) => (
+    {["Cels", "Friday"].map((id) => (
       <Composition
-        key={fps}
-        id={fps === 15 ? "Cels" : "Tuesday"}
+        key={id}
+        id={id}
         component={Frame}
         width={1920}
         height={1080}
-        fps={fps}
-        durationInFrames={34 * fps}
+        fps={30}
+        durationInFrames={34 * 30}
       />
     ))}
   </>

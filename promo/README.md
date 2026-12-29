@@ -1,4 +1,4 @@
-# BugRewind • Tuesday
+# BugRewind • Friday
 
 A 34-second silent-comedy investigation with a musical score. Contains a single four-frame red flash and cartoon blood. See [the shot plan](STORYBOARD.md).
 
@@ -17,7 +17,7 @@ python deliver.py
 npx remotion still src/index.tsx Cover out/Cover.png --overwrite --browser-executable="C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
-Adjust the Chrome path on other systems. Run npm run studio after mixing to preview Tuesday with sound. Cels renders 510 exposures. FFmpeg holds each for two frames, mixes 48 kHz stereo and writes BugRewind.mp4, Teaser.mp4, Silent.mp4 and Hammer.mp4 under out. The script decodes all outputs, checking frame count, dimensions, audio presence, blank frames and flash length. Cover.png is the thumbnail.
+Adjust the Chrome path on other systems. Run npm run studio after mixing to preview Friday with sound. Cels renders 1,020 frames. The characters hold each drawing for two frames. The splash uses all 30 frames per second. FFmpeg combines the picture with 48 kHz stereo and writes BugRewind.mp4, Teaser.mp4, Silent.mp4 and Hammer.mp4 under out. The script decodes all outputs, checking frame count, dimensions, audio presence, blank frames and flash length. Cover.png is the thumbnail.
 
 Edit the poses in src/cast.tsx, ink and props in src/ink.tsx, and shot boundaries in src/index.tsx. Edit the shared 15-second teaser ranges in cuts.py. The full score and effects are mixed in sound.py. Silent.srt supplies accessibility captions.
 
@@ -32,3 +32,5 @@ Aditya Raj created BugRewind. Original vector drawings and scripts are included 
 The mix keeps effects on the animation timeline. It extends the score by one bar before the demo, with a 240 ms crossfade between matching beats, and verifies uninterrupted playback of the score from 22 to 26 seconds.
 
 The sunglasses use the same local coordinates as the eyes. The export check measures their vertical motion relative to the left antenna over frames 472–491 of both full cuts.
+
+Edit the hand-drawn title paths, timeline and stamp in src/lettering.tsx. The lettering runs at 30 fps independently of the bug and hand in src/ending.tsx.

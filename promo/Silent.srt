@@ -43,5 +43,9 @@ Demo v1.1 accepted an expired token.
 [Paperwork crashes down. Pages fly everywhere.]
 
 12
+00:00:29,700 --> 00:00:31,750
+[Pen scratches. A stamp thumps.]
+
+13
 00:00:32,000 --> 00:00:33,900
 [Tiny footsteps. A squeak.]
