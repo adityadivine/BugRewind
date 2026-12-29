@@ -106,15 +106,24 @@ for name, duration in [
     address_ink = []
     wood = []
     seal = []
+    branches = []
     for i, buf in enumerate(frames):
         rgb = np.frombuffer(buf, dtype=np.uint8).reshape(-1, 3)
         if duration >= 15 and i >= duration * 30 - 132:
             picture = rgb.reshape(90, 160, 3)
             title_ink.append(np.count_nonzero(picture[6:25, 25:135, 0] < 110))
-            address_ink.append(np.count_nonzero(picture[67:74, 48:112, 0] < 205))
+            address_ink.append(np.count_nonzero(picture[69:76, 48:112, 0] < 205))
             r, g, b = picture[25:66, 36:124].astype(int).transpose(2, 0, 1)
             wood.append(np.count_nonzero((r > 190) & (g - b > 35) & (g > 130)))
-            seal.append(np.count_nonzero((r > 110) & (g < 90) & (b < 110)))
+            crimson = (r > 110) & (g < 90) & (b < 110)
+            seal.append(np.count_nonzero(crimson.any(axis=0)))
+            # Green above main and purple below it, measured in the decoded graph.
+            branches.append(
+                (
+                    np.count_nonzero((g - r)[10:14] > 25),
+                    np.count_nonzero((b - g)[18:22] > 25),
+                )
+            )
         if name == "BugRewind" and i == 0:
             # The bug's solid fill is crimson, not the earlier orange-red.
             body = rgb[(rgb[:, 0] > 160) & (rgb[:, 1] < 85) & (rgb[:, 2] < 90)]
@@ -135,7 +144,10 @@ for name, duration in [
         assert address_ink[58] < address_ink[73] < min(address_ink[-50:]), name
         # Keep the wood base visible through the windup and press. Leave red ink.
         assert min(wood[46:68]) > 150 and max(wood[-45:]) < 10, name
-        assert min(seal[-45:]) > 400, name
+        assert min(seal[-45:]) >= 56 and max(seal[-45:]) <= 64, name
+        green, purple = np.asarray(branches).T
+        assert green[73] < green[82] < min(green[-36:]), name
+        assert purple[78] < purple[87] < min(purple[-36:]), name
     assert len(red) == 4 and red[-1] - red[0] == 3, (name, red)
     print(name, i + 1, "frames, impact at", red[0])
     if name != "Silent":

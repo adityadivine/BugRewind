@@ -33,6 +33,6 @@ The mix keeps effects on the animation timeline. It extends the score by one bar
 
 The sunglasses use the same local coordinates as the eyes. The export check measures their vertical motion relative to the left antenna over frames 472–491 of both full cuts.
 
-Edit the hand-drawn title paths, timeline and stamp in src/lettering.tsx. The lettering runs at 30 fps independently of the bug and hand in src/ending.tsx.
+Edit the hand-drawn title paths, commit graph and stamp in src/lettering.tsx. The lettering runs at 30 fps independently of the bug and hand in src/ending.tsx. The green and purple branches appear as the stamp lifts. The export checks measure their growth, the seal width and the GitHub address reveal.
 
 The wooden stamp lands on frame 948 (31.6 seconds). The mix lines up the first transient in stamp.wav with the press and briefly lowers the score. The stamp lifts to reveal an oval crimson seal.
