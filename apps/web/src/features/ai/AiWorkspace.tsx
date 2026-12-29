@@ -51,49 +51,7 @@ export function AiWorkspace({
     };
   }, [engineConnected, engineUrl, engineToken]);
 
-  const handleSearch = async () => {
-    const q = query.trim();
-    setLoading(true);
-    try {
-      if (engineConnected && engineUrl && engineToken && q) {
-        const items = [
-          ...bundle.lifecycle.map((ev) => ({
-            evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
-            repository_id: bundle.repository_id,
-            source_timestamp: ev.date,
-            content: `${ev.eventType}: ${ev.label}`,
-          })),
-          ...bundle.defects.map((d) => ({
-            evidence_id: d.defectId,
-            repository_id: bundle.repository_id,
-            defect_id: d.defectId,
-            source_timestamp: d.reportDate ? d.reportDate.slice(0, 10) : d.repairDate?.slice(0, 10) ?? null,
-            content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
-          })),
-        ];
-        const resp = await retrieveAiEvidence(engineUrl, engineToken, {
-          query: q,
-          cutoff_date: cutoffDate || undefined,
-          repository_id: bundle.repository_id,
-          items,
-        });
-        setRetrievalEngine(resp.engine);
-        setResults(
-          resp.results.map((r) => ({
-            id: r.evidence_id,
-            date: r.source_timestamp ? r.source_timestamp.slice(0, 10) : null,
-            epistemic: "DETERMINISTIC_FINDING",
-            text: r.content,
-          }))
-        );
-        return;
-      }
-    } catch {
-      // Fall back to deterministic client-side cutoff filtering
-    } finally {
-      setLoading(false);
-    }
-
+  const runOfflineFilter = (q: string) => {
     const ql = q.toLowerCase();
     const hits: CitationResult[] = [];
     for (const ev of bundle.lifecycle) {
@@ -125,6 +83,51 @@ export function AiWorkspace({
     }
     setRetrievalEngine("offline-filter");
     setResults(hits);
+  };
+
+  const handleSearch = async () => {
+    const q = query.trim();
+    if (!engineConnected || !engineUrl || !engineToken || !q) {
+      runOfflineFilter(q);
+      return;
+    }
+    setLoading(true);
+    try {
+      const items = [
+        ...bundle.lifecycle.map((ev) => ({
+          evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
+          repository_id: bundle.repository_id,
+          source_timestamp: ev.date,
+          content: `${ev.eventType}: ${ev.label}`,
+        })),
+        ...bundle.defects.map((d) => ({
+          evidence_id: d.defectId,
+          repository_id: bundle.repository_id,
+          defect_id: d.defectId,
+          source_timestamp: d.reportDate ? d.reportDate.slice(0, 10) : d.repairDate?.slice(0, 10) ?? null,
+          content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
+        })),
+      ];
+      const resp = await retrieveAiEvidence(engineUrl, engineToken, {
+        query: q,
+        cutoff_date: cutoffDate || undefined,
+        repository_id: bundle.repository_id,
+        items,
+      });
+      setRetrievalEngine(resp.engine);
+      setResults(
+        resp.results.map((r) => ({
+          id: r.evidence_id,
+          date: r.source_timestamp ? r.source_timestamp.slice(0, 10) : null,
+          epistemic: "DETERMINISTIC_FINDING",
+          text: r.content,
+        }))
+      );
+    } catch {
+      runOfflineFilter(q);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -185,7 +188,7 @@ export function AiWorkspace({
         </div>
 
         {results !== null && (
-          <div className="info-box">
+          <div className="info-box" data-testid="ai-results">
             <div className="section-header" style={{ marginBottom: "8px" }}>
               <h2 className="detail-heading">
                 {results.length === 0
