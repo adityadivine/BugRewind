@@ -139,7 +139,19 @@ export function LandingPage({
           code (<code>v1.0</code> to <code>v1.4</code>). BugRewind never guesses skipped versions
           and never blames an old version when a feature did not exist yet.
         </p>
-        <div className="data-grid-wrap">
+        <div className="preview-window">
+          <div className="preview-window-bar">
+            <span className="preview-window-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>
+              <code>acme/auth-core</code> · Detectability matrix · Sample demo
+            </span>
+            <span>v1.0 to v1.4</span>
+          </div>
+          <div className="data-grid-wrap">
           <table className="data-grid">
             <thead>
               <tr>
@@ -201,6 +213,7 @@ export function LandingPage({
               <StatusIndicator status="UNTESTED" /> Not run (never guessed)
             </span>
           </div>
+        </div>
         </div>
       </section>
 
