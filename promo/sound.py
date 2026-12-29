@@ -25,6 +25,13 @@ fx = read(24)
 mix = trim(music, 0, 30) * 0.76 / max(abs(music.flatten()))
 
 
+# Duck only the score. Leave the clock and impact on their original buses.
+gain_db = np.interp(
+    np.arange(len(mix)) / rate, [2.52, 2.71, 4.94, 5.24], [0, -12, -12, 0]
+)
+mix *= 10 ** (gain_db[:, None] / 20)
+
+
 def cue(at, a, b, v, step=1):
     sample = trim(fx, a, b)[::step]
 

@@ -11,3 +11,7 @@
 ## M56 • Tuesday promotional short
 
 The isolated [Remotion project](promo/README.md) includes a 30-second synthetic investigation, teaser, silent captions, thumbnail and frame checks. The demonstration uses the existing matrix and evidence inspector. Application code is unchanged.
+
+## M57 • Clock mix
+
+The score falls 12 dB during the stare and recovers by 5.24 seconds. The clock and hammer retain their cue gains.
