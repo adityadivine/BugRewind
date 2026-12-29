@@ -13,9 +13,11 @@ import { SYNTHETIC_DEMO } from "../lib/syntheticData";
 describe("BugRewind Workbench", () => {
   it("renders identity, static demo badge, and observatory", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "BugRewind" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Investigate bugs across the history of software/i })
+    ).toBeInTheDocument();
     expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Synthetic Demo/i);
-    expect(screen.getByText(/Repository Observatory/i)).toBeInTheDocument();
+    expect(screen.getByText(/Software Archaeology/i)).toBeInTheDocument();
   });
 
   it("navigates to Detectability Matrix and opens Evidence Inspector", () => {
