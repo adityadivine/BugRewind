@@ -257,3 +257,43 @@ export async function runTransplantedExperiment(
     body: JSON.stringify(payload),
   });
 }
+
+export interface ExperimentSweepEntry extends ExperimentRunResult {
+  revision_date: string | null;
+}
+
+export interface ExperimentSweepResult {
+  status: string;
+  repository_id: string;
+  defect_id: string;
+  test_file_path: string;
+  source_revision: string;
+  fix_date: string | null;
+  earliest_failing_revision: string | null;
+  earliest_failing_date: string | null;
+  observed_span_days: number | null;
+  tested_count: number;
+  results: ExperimentSweepEntry[];
+  epistemic_category: string;
+  caveat: string;
+}
+
+export async function sweepTransplantedExperiment(
+  baseUrl: string,
+  bearerToken: string,
+  payload: {
+    path: string;
+    repository_id: string;
+    defect_id: string;
+    test_file_path: string;
+    source_revision: string;
+    target_revisions: string[];
+    adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    human_approved: boolean;
+  }
+): Promise<ExperimentSweepResult> {
+  return engineFetch<ExperimentSweepResult>(baseUrl, bearerToken, "/experiments/sweep", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

@@ -16,7 +16,10 @@ from pydantic import BaseModel, Field
 
 from bugrewind import __tagline__, __version__
 from bugrewind.execution import ApprovalError
-from bugrewind.execution.runner import run_transplanted_experiment
+from bugrewind.execution.runner import (
+    run_transplanted_experiment,
+    sweep_transplanted_experiment,
+)
 from bugrewind.git import GitCommandError, run_git, validate_git_ref
 from bugrewind.history import TraversalMode, scan_history
 from bugrewind.introduction import find_introduction_candidates
@@ -81,6 +84,19 @@ class RunExperimentRequest(BaseModel):
     test_file_path: str
     source_revision: str
     target_revision: str
+    adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
+    human_approved: bool = False
+
+
+class SweepExperimentRequest(BaseModel):
+    """Request body for sweeping a transplanted test across multiple revisions."""
+
+    path: str
+    repository_id: str
+    defect_id: str
+    test_file_path: str
+    source_revision: str
+    target_revisions: list[str]
     adaptation_mode: Literal["EXACT", "MECHANICAL_ADAPTATION", "ASSISTED_ADAPTATION"] = "EXACT"
     human_approved: bool = False
 
@@ -294,6 +310,26 @@ def create_app(
                 test_file_path=body.test_file_path,
                 source_revision=body.source_revision,
                 target_revision=body.target_revision,
+                adaptation_mode=body.adaptation_mode,
+                human_approved=body.human_approved,
+            )
+        except ApprovalError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except IsolationUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/experiments/sweep", dependencies=[Depends(require_auth)])
+    def sweep_experiment(body: SweepExperimentRequest) -> dict[str, Any]:
+        try:
+            return sweep_transplanted_experiment(
+                Path(body.path),
+                repository_id=body.repository_id,
+                defect_id=body.defect_id,
+                test_file_path=body.test_file_path,
+                source_revision=body.source_revision,
+                target_revisions=body.target_revisions,
                 adaptation_mode=body.adaptation_mode,
                 human_approved=body.human_approved,
             )
