@@ -72,7 +72,7 @@ export const SYNTHETIC_DEMO: InvestigationBundle = {
   schema_version: "1.0.0",
   investigation_id: "inv-synthetic-demo-01",
   repository_id: "repo-synthetic-auth",
-  title: "Synthetic Archaeology Demo — Auth & Billing",
+  title: "Synthetic Archaeology Demo: Auth & Billing",
   sourceKind: "synthetic_demo",
   repository: {
     name: "acme/auth-core (SYNTHETIC DEMO)",
@@ -155,7 +155,7 @@ export const SYNTHETIC_DEMO: InvestigationBundle = {
       label: "Session expiration (#104)",
       defectId: "def-sess-104",
       cells: {
-        "v1.0": { status: "UNTESTED", note: "Not executed — never interpolated." },
+        "v1.0": { status: "UNTESTED", note: "Not executed (never interpolated)." },
         "v1.1": { status: "PASS", evidenceId: "ev-s2", note: "Passed in v1.1." },
         "v1.2": { status: "MATCHING_REGRESSION_FAILURE", evidenceId: "ev-s3", note: "AssertionError: refreshed session stayed active." },
         "v1.3": { status: "PASS", evidenceId: "ev-s4", note: "Passed in v1.3." },

@@ -100,7 +100,7 @@ export function AiWorkspace({ bundle, engineConnected }: AiWorkspaceProps) {
             <div className="section-header">
               <h2 className="section-title">
                 {results.length === 0
-                  ? "Abstained — insufficient evidence within cutoff"
+                  ? "Abstained: insufficient evidence within cutoff"
                   : `Retrieved ${results.length} evidence item(s) (≤ ${cutoffDate || "unbounded"})`}
               </h2>
             </div>

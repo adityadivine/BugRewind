@@ -94,7 +94,7 @@ const FEATURES: FeatureDoc[] = [
     title: "Detection debt",
     group: "Analysis",
     purpose:
-      "Tracks retrospective opportunity windows — the elapsed days between the earliest sampled failing revision and the earliest documented report or repair date.",
+      "Tracks retrospective opportunity windows: the elapsed days between the earliest sampled failing revision and the earliest documented report or repair date.",
     steps: [
       "Compare the Observed opportunity (days) column across defects alongside Earliest sampled rev, Report date, and Repair date.",
       "Interpret opportunity windows strictly as lower-bound retrospective observations tied to the sampled revisions.",
@@ -340,7 +340,7 @@ export function DocsView({ onNavigate }: DocsViewProps) {
                     </td>
                     <td>Built-in synthetic demo or an imported JSON investigation bundle</td>
                     <td>No (read-only exploration and safe exports)</td>
-                    <td>None — works offline in your browser</td>
+                    <td>None (works offline in your browser)</td>
                   </tr>
                   <tr>
                     <td>
