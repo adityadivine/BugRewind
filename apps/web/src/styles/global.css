@@ -216,6 +216,10 @@ body {
   flex-shrink: 0;
 }
 
+.topbar-link svg {
+  transform: translateY(0.5px);
+}
+
 .topbar-link:hover {
   background: var(--surface-hover);
 }

@@ -127,8 +127,8 @@ export function InfoIcon({ size = 16 }: IconProps) {
 export function BookIcon({ size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
-      <path d="M3 2.5h4.2c1 0 1.8.6 1.8 1.5v9.2c0-.7-.7-1.2-1.6-1.2H3V2.5Z" strokeLinejoin="round" />
-      <path d="M13 2.5H8.8c-1 0-1.8.6-1.8 1.5v9.2c0-.7.7-1.2 1.6-1.2H13V2.5Z" strokeLinejoin="round" />
+      <path d="M2.5 3.25H6.5C7.3 3.25 8 3.8 8 4.6V12.75C8 12.1 7.3 11.75 6.5 11.75H2.5V3.25Z" strokeLinejoin="round" />
+      <path d="M13.5 3.25H9.5C8.7 3.25 8 3.8 8 4.6V12.75C8 12.1 8.7 11.75 9.5 11.75H13.5V3.25Z" strokeLinejoin="round" />
     </svg>
   );
 }
