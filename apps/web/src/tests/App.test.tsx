@@ -100,4 +100,13 @@ describe("BugRewind Workbench", () => {
     expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
     scrollSpy.mockRestore();
   });
+
+  it("toggles light and dark mode with Ctrl+B", () => {
+    render(<App />);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    fireEvent.keyDown(window, { key: "B", ctrlKey: true });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
 });
