@@ -398,3 +398,37 @@ export async function fetchEngineHealth(
   }
   return resp.json() as Promise<{ status: string; version: string; tagline: string }>;
 }
+
+export interface AiSynthesisResult {
+  status: string;
+  report: string;
+  cited_ids: string[];
+  invalid_citations: string[];
+  approval_required: boolean;
+  steps_taken: number;
+  provider: string;
+  epistemic_category: string;
+}
+
+export async function synthesizeAiReport(
+  baseUrl: string,
+  bearerToken: string,
+  payload: {
+    query: string;
+    repository_id: string;
+    cutoff_date?: string;
+    model?: string;
+    items: Array<{
+      evidence_id: string;
+      repository_id: string;
+      defect_id?: string | null;
+      source_timestamp?: string | null;
+      content: string;
+    }>;
+  }
+): Promise<AiSynthesisResult> {
+  return engineFetch<AiSynthesisResult>(baseUrl, bearerToken, "/ai/synthesize", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

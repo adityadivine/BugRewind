@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import {
   fetchAiStatus,
   retrieveAiEvidence,
+  synthesizeAiReport,
+  type AiSynthesisResult,
   type OllamaStatus,
 } from "../../lib/engineClient";
 import type { InvestigationBundle } from "../../lib/syntheticData";
@@ -31,6 +33,9 @@ export function AiWorkspace({
   const [results, setResults] = useState<CitationResult[] | null>(null);
   const [retrievalEngine, setRetrievalEngine] = useState<string>("offline-filter");
   const [ollama, setOllama] = useState<OllamaStatus | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string>("");
+  const [synthesis, setSynthesis] = useState<AiSynthesisResult | null>(null);
+  const [synthError, setSynthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -130,6 +135,45 @@ export function AiWorkspace({
     }
   };
 
+  const handleSynthesize = async () => {
+    const q = query.trim();
+    if (!engineConnected || !engineUrl || !engineToken || !q) return;
+    setSynthError(null);
+    setSynthesis(null);
+    setLoading(true);
+    try {
+      const items = [
+        ...bundle.lifecycle.map((ev) => ({
+          evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
+          repository_id: bundle.repository_id,
+          source_timestamp: ev.date,
+          content: `${ev.eventType}: ${ev.label}`,
+        })),
+        ...bundle.defects.map((d) => ({
+          evidence_id: d.defectId,
+          repository_id: bundle.repository_id,
+          defect_id: d.defectId,
+          source_timestamp: d.reportDate
+            ? d.reportDate.slice(0, 10)
+            : d.repairDate?.slice(0, 10) ?? null,
+          content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
+        })),
+      ];
+      const res = await synthesizeAiReport(engineUrl, engineToken, {
+        query: q,
+        repository_id: bundle.repository_id,
+        cutoff_date: cutoffDate || undefined,
+        model: selectedModel || undefined,
+        items,
+      });
+      setSynthesis(res);
+    } catch (err) {
+      setSynthError(err instanceof Error ? err.message : "Failed to synthesize report.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="page-header">
@@ -147,12 +191,30 @@ export function AiWorkspace({
       <div className="workspace-body" style={{ maxWidth: "960px" }}>
         {engineConnected && (
           <div className="info-box" style={{ marginBottom: "16px" }}>
-            <strong>Local Ollama status:</strong>{" "}
-            {ollama === null
-              ? "Checking..."
-              : ollama.available
-                ? `Connected (${ollama.installed_models.length} local model${ollama.installed_models.length === 1 ? "" : "s"} installed)`
-                : "Not running (optional; deterministic SQLite FTS5 retrieval still works offline)"}
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <span>
+                <strong>Local Ollama status:</strong>{" "}
+                {ollama === null
+                  ? "Checking..."
+                  : ollama.available
+                    ? `Connected (${ollama.installed_models.length} local model${ollama.installed_models.length === 1 ? "" : "s"} installed)`
+                    : "Not running (optional; deterministic LangGraph + SQLite FTS5 still work offline)"}
+              </span>
+              {ollama?.available && ollama.installed_models.length > 0 && (
+                <select
+                  aria-label="Select local Ollama model"
+                  value={selectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                >
+                  <option value="">Deterministic LangGraph report (no LLM)</option>
+                  {ollama.installed_models.map((m) => (
+                    <option key={m} value={m}>
+                      Ollama: {m}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           </div>
         )}
 
@@ -185,7 +247,38 @@ export function AiWorkspace({
           >
             {loading ? "Retrieving..." : "Retrieve grounded evidence"}
           </button>
+          {engineConnected && (
+            <button
+              type="button"
+              className="btn"
+              disabled={loading || !query.trim()}
+              onClick={handleSynthesize}
+            >
+              {selectedModel
+                ? `Synthesize with ${selectedModel}`
+                : "Synthesize report (LangGraph)"}
+            </button>
+          )}
         </div>
+
+        {synthError && <div className="error-banner">{synthError}</div>}
+
+        {synthesis && (
+          <div className="info-box" style={{ marginBottom: "16px" }}>
+            <div className="section-header" style={{ marginBottom: "8px" }}>
+              <h2 className="detail-heading">Grounded synthesis ({synthesis.status})</h2>
+              <span className="epistemic-tag">
+                {synthesis.provider} · {synthesis.epistemic_category}
+              </span>
+            </div>
+            <p className="prose">{synthesis.report}</p>
+            <p className="field-hint" style={{ marginTop: "6px" }}>
+              Steps: {synthesis.steps_taken} · Cited:{" "}
+              {synthesis.cited_ids.length > 0 ? synthesis.cited_ids.join(", ") : "none"} · Invalid
+              citations rejected: {synthesis.invalid_citations.length}
+            </p>
+          </div>
+        )}
 
         {results !== null && (
           <div className="info-box" data-testid="ai-results">

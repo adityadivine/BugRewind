@@ -25,6 +25,7 @@ import {
   createExperimentPlan,
   cancelEngineJob,
   fetchEngineCapabilities,
+  fetchEngineHealth,
   fetchEngineJobs,
   fetchJobEvents,
   inspectLocalRepository,
@@ -459,6 +460,7 @@ export function App() {
     setEngineError(null);
     setEngineCaps(null);
     try {
+      await fetchEngineHealth(engineUrl).catch(() => {});
       const caps = await fetchEngineCapabilities(engineUrl, engineToken);
       setEngineCaps(caps);
     } catch (err) {

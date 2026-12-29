@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from bugrewind import __tagline__, __version__
 from bugrewind.ai.models import check_ollama
 from bugrewind.ai.retrieval import EvidenceIndex
+from bugrewind.ai.workflow import build_investigation_graph
 from bugrewind.execution import ApprovalError
 from bugrewind.execution.runner import (
     run_transplanted_experiment,
@@ -106,6 +107,16 @@ class AiRetrieveRequest(BaseModel):
     query: str
     cutoff_date: str | None = None
     repository_id: str | None = None
+    items: list[AiEvidenceItem] = Field(default_factory=list)
+
+
+class AiSynthesizeRequest(BaseModel):
+    """Request body for LangGraph grounded report synthesis (+ optional local Ollama)."""
+
+    query: str
+    repository_id: str
+    cutoff_date: str | None = None
+    model: str | None = None
     items: list[AiEvidenceItem] = Field(default_factory=list)
 
 
@@ -454,6 +465,92 @@ def create_app(
                 "cutoff_date": body.cutoff_date,
                 "engine": "sqlite-fts5",
                 "results": [c.model_dump() for c in chunks],
+            }
+        finally:
+            index.close()
+
+    @app.post("/ai/synthesize", dependencies=[Depends(require_auth)])
+    def ai_synthesize(body: AiSynthesizeRequest) -> dict[str, Any]:
+        import httpx as _httpx
+
+        cutoff_iso = (
+            f"{body.cutoff_date.strip()}T23:59:59+00:00"
+            if body.cutoff_date and len(body.cutoff_date.strip()) == 10
+            else body.cutoff_date
+        )
+        safe_query = " ".join(re.findall(r"[A-Za-z0-9_]+", body.query))
+        if not safe_query:
+            raise HTTPException(status_code=400, detail="Enter a non-empty investigation query.")
+        index = EvidenceIndex(Path(":memory:"))
+        try:
+            for item in body.items:
+                ts_norm = (
+                    f"{item.source_timestamp.strip()}T00:00:00+00:00"
+                    if item.source_timestamp and len(item.source_timestamp.strip()) == 10
+                    else item.source_timestamp
+                )
+                index.index_evidence(
+                    evidence_id=item.evidence_id,
+                    repository_id=item.repository_id,
+                    defect_id=item.defect_id,
+                    source_timestamp=ts_norm,
+                    content=item.content,
+                )
+            graph = build_investigation_graph(index)
+            state: dict[str, Any] = graph.invoke(
+                {
+                    "query": safe_query,
+                    "repository_id": body.repository_id,
+                    "cutoff_timestamp": cutoff_iso,
+                    "steps_taken": 0,
+                    "max_steps": 4,
+                },
+                config={"configurable": {"thread_id": f"thr-{secrets.token_hex(4)}"}},
+            )
+            report_text = str(state.get("report", ""))
+            provider = "langgraph-deterministic"
+            epistemic = "DETERMINISTIC_FINDING"
+
+            if body.model and state.get("retrieved_ids"):
+                oll = check_ollama()
+                if oll.available and body.model in oll.installed_models:
+                    context_lines = "\n".join(
+                        f"- [{eid}] {txt}"
+                        for eid, txt in zip(
+                            state.get("retrieved_ids", []),
+                            state.get("retrieved_texts", []),
+                            strict=False,
+                        )
+                    )
+                    prompt = (
+                        "Summarize only the evidence below for the query. "
+                        "Do not invent facts or dates.\n\n"
+                        f"Query: {body.query}\n\nEvidence:\n{context_lines}"
+                    )
+                    try:
+                        with _httpx.Client(timeout=20.0) as client:
+                            resp = client.post(
+                                f"{oll.base_url.rstrip('/')}/api/generate",
+                                json={"model": body.model, "prompt": prompt, "stream": False},
+                            )
+                            if resp.status_code == 200:
+                                gen = resp.json().get("response", "").strip()
+                                if gen:
+                                    report_text = gen
+                                    provider = f"ollama:{body.model}"
+                                    epistemic = "AI_INTERPRETATION"
+                    except (_httpx.HTTPError, OSError, ValueError):
+                        pass
+
+            return {
+                "status": state.get("status", "complete"),
+                "report": report_text,
+                "cited_ids": state.get("cited_ids", []),
+                "invalid_citations": state.get("invalid_citations", []),
+                "approval_required": bool(state.get("approval_required", False)),
+                "steps_taken": int(state.get("steps_taken", 0)),
+                "provider": provider,
+                "epistemic_category": epistemic,
             }
         finally:
             index.close()
