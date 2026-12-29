@@ -1,0 +1,111 @@
+"""Render final HD cuts from Remotion exposures and the mixed score."""
+
+import subprocess
+
+import imageio_ffmpeg as video
+import numpy as np
+
+
+def run(*args):
+    subprocess.run(
+        [video.get_ffmpeg_exe(), "-y", "-loglevel", "error", *args], check=True
+    )
+
+
+src = "out/final.mp4"
+base = ["-i", src]
+encode = [
+    "-c:v",
+    "libx264",
+    "-crf",
+    "14",
+    "-pix_fmt",
+    "yuv420p",
+    "-preset",
+    "veryfast",
+    "-movflags",
+    "+faststart",
+]
+
+
+def mux(name, audio, duration, filters="fps=30"):
+    run(
+        *base,
+        "-i",
+        "out/" + audio + ".wav",
+        "-vf",
+        filters,
+        *encode,
+        "-c:a",
+        "aac",
+        "-b:a",
+        "256k",
+        "-t",
+        str(duration),
+        "out/" + name + ".mp4",
+    )
+
+
+mux("BugRewind", "score", 30)
+mux("Hammer", "opening", 8)
+# Select exact frames on the doubled 30fps timeline.
+cuts = [(72, 207), (222, 282), (375, 435), (549, 654), (810, 900)]
+sel = "+".join(f"between(n,{a},{b - 1})" for a, b in cuts)
+mux("Teaser", "short", 15, "fps=30,select='" + sel + "',setpts=N/(30*TB)")
+run(
+    *base,
+    "-vf",
+    "fps=30,subtitles=Silent.srt:force_style='FontName=Arial,FontSize=10,PrimaryColour=&H00171717,OutlineColour=&H00FFFFFF,Outline=1,Shadow=0,MarginV=4'",
+    *encode,
+    "-an",
+    "out/Silent.mp4",
+)
+for name, duration in [
+    ("BugRewind", 30),
+    ("Teaser", 15),
+    ("Silent", 30),
+    ("Hammer", 8),
+]:
+    path = "out/" + name + ".mp4"
+    frames = video.read_frames(
+        path, pix_fmt="rgb24", output_params=["-vf", "scale=160:90"]
+    )
+    meta = next(frames)
+    assert meta["source_size"] == (1920, 1080) and meta["fps"] == 30, meta
+    assert bool(meta.get("audio_codec")) == (name != "Silent"), meta
+    red = []
+    for i, buf in enumerate(frames):
+        rgb = np.frombuffer(buf, dtype=np.uint8).reshape(-1, 3)
+        if i >= 8:
+            assert rgb.min() < 150, (name, i)
+        if ((rgb[:, 0] > 160) & (rgb[:, 1] < 100)).mean() > 0.45:
+            red.append(i)
+    assert i + 1 == duration * 30, (name, i)
+    assert len(red) == 4 and red[-1] - red[0] == 3, (name, red)
+    print(name, i + 1, "frames, impact at", red[0])
+    if name != "Silent":
+        # Verify the encoded stare, including its position in the shortened edit.
+        start, length = ("0", "2.6") if name == "Teaser" else ("2", "3")
+        pcm = subprocess.check_output(
+            [
+                video.get_ffmpeg_exe(),
+                "-loglevel",
+                "error",
+                "-i",
+                path,
+                "-ss",
+                start,
+                "-t",
+                length,
+                "-ac",
+                "1",
+                "-ar",
+                "16000",
+                "-f",
+                "s16le",
+                "-",
+            ]
+        )
+        windows = np.frombuffer(pcm, "<i2").astype(float).reshape(-1, 1600)
+        assert len(windows) == round(float(length) * 10)
+        assert np.min(np.sqrt(np.mean(windows**2, axis=1))) > 100, name
