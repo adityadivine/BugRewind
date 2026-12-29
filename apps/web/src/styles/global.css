@@ -149,9 +149,50 @@ body {
 
 /* Hero */
 .hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
   padding-bottom: 1.6rem;
   margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--border);
+}
+
+.hero-copy {
+  flex: 1 1 520px;
+}
+
+.hero-github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0.35rem;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.hero-github-link:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.hero-mark-dark {
+  display: block;
+}
+
+.hero-mark-light {
+  display: none;
+}
+
+:root[data-theme="light"] .hero-mark-dark {
+  display: none;
+}
+
+:root[data-theme="light"] .hero-mark-light {
+  display: block;
 }
 
 .eyebrow {

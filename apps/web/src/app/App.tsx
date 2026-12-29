@@ -172,33 +172,57 @@ export function App() {
         {activeTab === "overview" && (
           <>
             <section className="hero" aria-labelledby="obs-heading">
-              <p className="eyebrow">Git · Docker · Retrospective Defect Lab</p>
-              <h2 id="obs-heading" className="hero-title">
-                Repository Observatory
-              </h2>
-              <p className="hero-desc">
-                Rewind history. Rediscover bugs. Rethink detection. Transplant later regression
-                tests into earlier revisions under controlled isolation to measure observable
-                detection opportunities without conflating heuristics with facts.
-              </p>
-              <div className="chip-row">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setActiveTab("matrix")}
-                >
-                  Open Detectability Matrix →
-                </button>
-                <button type="button" className="chip" onClick={() => setActiveTab("lifecycle")}>
-                  lifecycle
-                </button>
-                <button type="button" className="chip" onClick={() => setActiveTab("transplant")}>
-                  transplantation
-                </button>
-                <button type="button" className="chip" onClick={() => setActiveTab("ai")}>
-                  ai-cutoff
-                </button>
+              <div className="hero-copy">
+                <p className="eyebrow">Git · Docker · Retrospective Defect Lab</p>
+                <h2 id="obs-heading" className="hero-title">
+                  Repository Observatory
+                </h2>
+                <p className="hero-desc">
+                  Rewind history. Rediscover bugs. Rethink detection. Transplant later regression
+                  tests into earlier revisions under controlled isolation to measure observable
+                  detection opportunities without conflating heuristics with facts.
+                </p>
+                <div className="chip-row">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setActiveTab("matrix")}
+                  >
+                    Open Detectability Matrix →
+                  </button>
+                  <button type="button" className="chip" onClick={() => setActiveTab("lifecycle")}>
+                    lifecycle
+                  </button>
+                  <button type="button" className="chip" onClick={() => setActiveTab("transplant")}>
+                    transplantation
+                  </button>
+                  <button type="button" className="chip" onClick={() => setActiveTab("ai")}>
+                    ai-cutoff
+                  </button>
+                </div>
               </div>
+              <a
+                href="https://github.com/adityadivine/BugRewind"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-github-link"
+                aria-label="BugRewind repository on GitHub"
+              >
+                <img
+                  src={`${import.meta.env.BASE_URL}github-dark.gif`}
+                  alt=""
+                  className="hero-mark-dark"
+                  width={96}
+                  height={96}
+                />
+                <img
+                  src={`${import.meta.env.BASE_URL}github-light.gif`}
+                  alt=""
+                  className="hero-mark-light"
+                  width={96}
+                  height={96}
+                />
+              </a>
             </section>
 
             <div className="grid-2">
