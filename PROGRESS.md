@@ -27,3 +27,7 @@ Linked the 30-second film, captions and animation source below the project intro
 ## M90 • Cartoon chase and live demo refresh
 
 The [34-second trailer](docs/media/bugrewind.mp4) follows the updated public demo into case #42 at v1.1. The revised [shot list](promo/STORYBOARD.md) includes the duel, loop, spring and paper avalanche. The capture script verifies ev-a2 and its failure signature. The local build includes five new sound effects and a revised 15-second cut.
+
+## M91 • Continuous demo score
+
+The score now crosses the public demo in one uninterrupted passage. The mix checks the music samples at 22–26 seconds against the source. Both video streams remain unchanged.

@@ -28,3 +28,5 @@ The showdown, ghost and flying paper are in src/stunts.tsx. The cart and spring 
 ## Credits
 
 Aditya Raj created BugRewind. Original vector drawings and scripts are included under the repository MIT license. UI captures come from the live BugRewind demo. The eight original WAV takes in audio were generated with OpenAI Sound for this production. No external recordings or character assets were used. Kalam and Patrick Hand are distributed via Fontsource under the SIL Open Font License. Remotion and other build dependencies keep their own licenses. Check Remotion's license for your organization before using its renderer.
+
+The mix keeps effects on the animation timeline. It extends the score by one bar before the demo, with a 240 ms crossfade between matching beats, and verifies uninterrupted playback of the score from 22 to 26 seconds.
