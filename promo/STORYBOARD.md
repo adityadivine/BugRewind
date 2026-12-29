@@ -12,7 +12,7 @@
 | 19.3–21.93 | Measure Jan 15 to Jun 20 in synthetic case 42. Developer falls over. The suspect packs. |
 | 21.93–26.93 | Open the public demo and select v1.1 in the Observatory. Underline the failure signature. |
 | 26.93–29.6 | Paperwork lands and sheets scatter. Developer leaves. Volume two. |
-| 29.6–34 | A pen draws the wordmark. The timeline rewinds and the developer credit lands with a thump. The suspect bolts. A hand rewinds it. The moustache grows legs and bolts. |
+| 29.6–34 | A pen draws the wordmark above “An MIT-licensed software”. Commits appear in reverse order. The stamp lands with a thump, then lifts as two branches split and merge. The GitHub address types in below the seal. A hand rewinds the fleeing suspect. The moustache grows legs and bolts. |
 
 The full synthetic row has matches at v1.1 through v1.3 and passes at v1.0 and v1.4. The earlier outcome examples illustrate categories across tests. The gap concerns observed retrospective detectability. Discovery remains unknown.
 

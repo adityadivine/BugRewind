@@ -41,3 +41,7 @@ The Friday end credits animate the pen strokes, timeline, developer stamp and re
 ## M92 • Rubber stamp credit
 
 The stamp winds up, compresses at 31.6 seconds and lifts to reveal an inked credit. A new Sound effect lands on contact. The rendered checks now cover the stamp hold and the printed seal.
+
+## M94 • Animated commit graph
+
+The credits now trace two merging branches above the tagline. The stamp and seal are 20% smaller, the repository address sits lower and the license line reads “An MIT-licensed software”. The thump and escape keep their timing.

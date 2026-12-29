@@ -110,7 +110,7 @@ const worn = Array.from({ length: 480 }, (_, i) => {
 }).join("");
 function impression() {
   return (
-    <g transform={tr(480, 345, 1, -3)}>
+    <g transform={tr(0, 0, 1, -3)}>
       {ink(
         "M-234 1C-236 -63 227 -65 234 -2C235 61 -229 66 -234 1Z",
         carmine,
@@ -149,13 +149,13 @@ function stamp(t: number) {
   const compression = [0.28, 0.17, 0.04, 0, 0.06, 0.04, 0.02][f - 60] ?? 0;
   const burst = clamp((f - 60) / 10);
   return (
-    <>
+    <g transform={tr(480, 354, 0.8)}>
       {f > 67 && impression()}
       {f > 32 && f < 83 && (
         <g
           transform={tr(
-            480 + 770 * (1 - enter) + 730 * exit,
-            345 - 23 * enter - 36 * pull + 59 * strike - 80 * lift - 20 * exit,
+            880 * (1 - enter) + 910 * exit,
+            -23 * enter - 36 * pull + 59 * strike - 80 * lift - 20 * exit,
             1 + 0.055 * (1 - strike) + 0.09 * lift,
             -3 + 16 * (1 - enter) - 6 * (pull - strike) + 17 * lift,
           )}
@@ -214,7 +214,7 @@ function stamp(t: number) {
           <g
             key={side}
             transform={
-              "translate(480 345) scale(" +
+              "scale(" +
               side +
               " 1) translate(" +
               (245 + burst * 37) +
@@ -229,7 +229,72 @@ function stamp(t: number) {
             {dot(33, 18, 3, carmine)}
           </g>
         ))}
-    </>
+    </g>
+  );
+}
+
+function historyGraph(t: number) {
+  // Rewind along main. Draw the branches as the stamp clears the graph.
+  const main = clamp((t - 1.02) / 0.66);
+  const branches = [
+    { from: 740, to: 396, y: -23, color: "#15845E", start: 2.45 },
+    { from: 558, to: 220, y: 23, color: "#8053BD", start: 2.62 },
+  ];
+  return (
+    <g transform={tr(0, 245)}>
+      {ink("M830 0H130", B, 3.6, "none", main)}
+      {branches.map(({ from, to, y, color, start }) => {
+        const p = clamp((t - start) / 0.46);
+        const d = `M${from} 0 C${from - 37} 0 ${from - 25} ${y} ${from - 62} ${y} H${to + 62} C${to + 25} ${y} ${to + 37} 0 ${to} 0`;
+        return (
+          <g key={color}>
+            {ink(d, color, 3.5, "none", p)}
+            {[0.39, 0.66].map((at) => (
+              <g
+                key={at}
+                transform={tr(
+                  from + (to - from) * at,
+                  y,
+                  ease((p - at + 0.03) * 6),
+                )}
+              >
+                {dot(0, 0, 6.8, color)}
+                {dot(0, 0, 3.3, W)}
+              </g>
+            ))}
+          </g>
+        );
+      })}
+      {[830, 640, 558, 396, 308, 130].map((x) => (
+        <g
+          key={x}
+          transform={tr(x, 0, ease((main - (830 - x) / 700 + 0.04) * 25))}
+        >
+          {dot(0, 0, 5.7, B)}
+          {dot(0, 0, 2.6, W)}
+        </g>
+      ))}
+      {["Rewind history.", "Rediscover bugs.", "Rethink detection."].map(
+        (txt, i) => {
+          const x = 220 + i * 260;
+          const u = ease((main - (830 - x) / 700 + 0.03) * 8);
+          return (
+            u > 0 && (
+              <g key={txt}>
+                <g transform={tr(x, 0, u)}>
+                  {dot(0, 0, 10, B)}
+                  {dot(0, 0, 6.5, W)}
+                  {dot(0, 0, 3, B)}
+                </g>
+                <g transform={tr(x, 38 + 15 * u, 1, -6 + 6 * u)} opacity={u}>
+                  {note(0, 0, txt, 28)}
+                </g>
+              </g>
+            )
+          );
+        },
+      )}
+    </g>
   );
 }
 export function lettering(t: number) {
@@ -262,34 +327,16 @@ export function lettering(t: number) {
             />
           </clipPath>
           <g clipPath="url(#license)">
-            {note(480, 203, "An MIT-licensed software project", 32)}
+            {note(480, 197, "An MIT-licensed software", 32)}
           </g>
         </g>
       )}
-      <g transform={tr(0, 231)}>
-        {ink("M841 0Q612 -3 123 0", B, 2.6, "none", (t - 1.04) / 0.49)}
-        {t >= 1.5 && ink("M127 -7l-10 7 10 7m-13 -14l-10 7 10 7", B, 3)}
-        {["Rewind history.", "Rediscover bugs.", "Rethink detection."].map(
-          (txt, i) => {
-            const x = 221 + i * 255,
-              u = ease((t - 1.1 - (2 - i) * 0.15) * 8);
-            return u > 0 ? (
-              <g key={i}>
-                {dot(x, -1, 8, B)}
-                {dot(x, -1, 4, W)}
-                <g transform={tr(x, 42 * u, 1, -8 + 8 * u)}>
-                  <g transform={"scale(1 " + u + ")"}>{note(0, 0, txt, 28)}</g>
-                </g>
-              </g>
-            ) : null;
-          },
-        )}
-      </g>
+      {historyGraph(t)}
       {stamp(t)}
       {counter > 0 && (
         <text
           x="480"
-          y="423"
+          y="436"
           textAnchor="middle"
           fontFamily="Patrick Hand"
           fontSize="23"
