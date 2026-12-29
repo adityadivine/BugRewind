@@ -43,6 +43,7 @@ function downloadText(filename: string, content: string, mimeType: string) {
 }
 
 export function App() {
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [bundle, setBundle] = useState<InvestigationBundle>(SYNTHETIC_DEMO);
   const [selectedCell, setSelectedCell] = useState<{
@@ -104,83 +105,183 @@ export function App() {
   const selectedDefect =
     bundle.defects.find((d) => d.defectId === txTestId) ?? bundle.defects[0];
 
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+  };
+
   return (
-    <div className="app-shell">
-      <header className="header">
-        <div className="brand">
-          <h1>BugRewind</h1>
-          <p className="tagline">Rewind history. Rediscover bugs. Rethink detection.</p>
+    <div>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="17" height="17" rx="4" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M12.5 6.5L8.5 10L12.5 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M7.5 6.5V13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <h1>BugRewind</h1>
+          </div>
+
+          <nav className="nav-tabs" role="tablist" aria-label="Workbench sections">
+            {(
+              [
+                ["overview", "Observatory"],
+                ["defects", "Defects & Tests"],
+                ["transplant", "Transplantation Lab"],
+                ["matrix", "Detectability Matrix"],
+                ["lifecycle", "Lifecycle Timeline"],
+                ["debt", "Detection Debt"],
+                ["crossrepo", "Cross-Repository"],
+                ["ai", "AI Assistant"],
+                ["library", "Reports & Library"],
+                ["settings", "Engine & Settings"],
+              ] as Array<[TabId, string]>
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={activeTab === id}
+                className="nav-tab"
+                onClick={() => setActiveTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            <span className="badge" data-testid="mode-badge">
+              {engineCaps
+                ? `Connected v${engineCaps.version}`
+                : bundle.sourceKind === "synthetic_demo"
+                  ? "Static Mode — Synthetic Demo"
+                  : "Static Mode — Imported"}
+            </span>
+            <button type="button" className="theme-btn" onClick={toggleTheme}>
+              {theme === "dark" ? "Light" : "Dark"}
+            </button>
+          </div>
         </div>
-        <span className="badge" data-testid="mode-badge">
-          {engineCaps
-            ? `Connected Mode — Engine v${engineCaps.version}`
-            : bundle.sourceKind === "synthetic_demo"
-              ? "Static Mode — Synthetic Demo"
-              : "Static Mode — Imported Investigation"}
-        </span>
       </header>
 
-      <nav className="nav-tabs" role="tablist" aria-label="Workbench sections">
-        {(
-          [
-            ["overview", "Observatory"],
-            ["defects", "Defects & Tests"],
-            ["transplant", "Transplantation Lab"],
-            ["matrix", "Detectability Matrix"],
-            ["lifecycle", "Lifecycle Timeline"],
-            ["debt", "Detection Debt"],
-            ["crossrepo", "Cross-Repository"],
-            ["ai", "AI Assistant"],
-            ["library", "Reports & Library"],
-            ["settings", "Engine & Settings"],
-          ] as Array<[TabId, string]>
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={activeTab === id}
-            className="nav-tab"
-            onClick={() => setActiveTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-
+      <div className="app-shell">
       <main>
         {activeTab === "overview" && (
-          <section className="panel" aria-labelledby="obs-heading">
-            <h2 id="obs-heading">Repository Observatory</h2>
-            <p>
-              Investigating how much earlier historical software defects could have been detected
-              using real Git history, regression test transplantation, and evidence-backed
-              experiments. Static mode does not execute repository code.
-            </p>
-            <div className="kv-grid">
-              <div className="kv-item">
-                <div className="kv-label">Repository</div>
-                <div className="kv-value">{bundle.repository.name}</div>
+          <>
+            <section className="hero" aria-labelledby="obs-heading">
+              <p className="eyebrow">Git · Docker · Retrospective Defect Lab</p>
+              <h2 id="obs-heading" className="hero-title">
+                Repository Observatory
+              </h2>
+              <p className="hero-desc">
+                Rewind history. Rediscover bugs. Rethink detection. Transplant later regression
+                tests into earlier revisions under controlled isolation to measure observable
+                detection opportunities without conflating heuristics with facts.
+              </p>
+              <div className="chip-row">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setActiveTab("matrix")}
+                >
+                  Open Detectability Matrix →
+                </button>
+                <button type="button" className="chip" onClick={() => setActiveTab("lifecycle")}>
+                  lifecycle
+                </button>
+                <button type="button" className="chip" onClick={() => setActiveTab("transplant")}>
+                  transplantation
+                </button>
+                <button type="button" className="chip" onClick={() => setActiveTab("ai")}>
+                  ai-cutoff
+                </button>
               </div>
-              <div className="kv-item">
-                <div className="kv-label">Language / Framework</div>
-                <div className="kv-value">
-                  {bundle.repository.language} / {bundle.repository.framework}
+            </section>
+
+            <div className="grid-2">
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Active Investigation</h2>
+                  <span className="badge">No key required</span>
+                </div>
+                <div className="kv-grid">
+                  <div className="kv-item">
+                    <div className="kv-label">Repository</div>
+                    <div className="kv-value">{bundle.repository.name}</div>
+                  </div>
+                  <div className="kv-item">
+                    <div className="kv-label">Stack</div>
+                    <div className="kv-value">
+                      {bundle.repository.language} / {bundle.repository.framework}
+                    </div>
+                  </div>
+                  <div className="kv-item">
+                    <div className="kv-label">Scope</div>
+                    <div className="kv-value">{bundle.repository.historyScope}</div>
+                  </div>
+                  <div className="kv-item">
+                    <div className="kv-label">Defects</div>
+                    <div className="kv-value">{bundle.defects.length}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Jump to Workspace</h2>
+                  <span className="badge">Indexed &amp; Offline</span>
+                </div>
+                <button
+                  type="button"
+                  className="action-row"
+                  onClick={() => setActiveTab("defects")}
+                >
+                  <span>Defect &amp; Regression Test Explorer</span>
+                  <span className="badge">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="action-row"
+                  onClick={() => setActiveTab("debt")}
+                >
+                  <span>Detection Debt Observatory</span>
+                  <span className="badge">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="action-row"
+                  onClick={() => setActiveTab("library")}
+                >
+                  <span>Safe CSV / Markdown / HTML Reports</span>
+                  <span className="badge">→</span>
+                </button>
+              </section>
+            </div>
+
+            <section className="panel">
+              <div className="panel-head">
+                <h2>Local Engine &amp; Isolated Verification</h2>
+                <span className="badge">Python · Docker · Optional AI</span>
+              </div>
+              <div className="grid-3">
+                <div className="cli-card">
+                  <div className="cli-card-label">1. Check Environment</div>
+                  <code className="cli-cmd">bugrewind doctor</code>
+                </div>
+                <div className="cli-card">
+                  <div className="cli-card-label">2. Inspect History</div>
+                  <code className="cli-cmd">bugrewind history scan . --max-commits 50</code>
+                </div>
+                <div className="cli-card">
+                  <div className="cli-card-label">3. Start Loopback API</div>
+                  <code className="cli-cmd">bugrewind serve --host 127.0.0.1</code>
                 </div>
               </div>
-              <div className="kv-item">
-                <div className="kv-label">History Scope</div>
-                <div className="kv-value">{bundle.repository.historyScope}</div>
-              </div>
-              <div className="kv-item">
-                <div className="kv-label">Candidate Defects</div>
-                <div className="kv-value">{bundle.defects.length}</div>
-              </div>
-            </div>
-            <p className="tagline" style={{ marginTop: "0.9rem" }}>
-              Local engine quick start: <code>bugrewind doctor</code>
-            </p>
-          </section>
+            </section>
+          </>
         )}
 
         {activeTab === "defects" && (
@@ -607,6 +708,7 @@ export function App() {
           </section>
         )}
       </main>
+      </div>
     </div>
   );
 }
