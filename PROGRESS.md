@@ -31,3 +31,5 @@ The [34-second trailer](docs/media/bugrewind.mp4) follows the updated public dem
 ## M91 • Continuous demo score
 
 The score now crosses the public demo in one uninterrupted passage. The mix checks the music samples at 22–26 seconds against the source. Both video streams remain unchanged.
+
+The suspect's glasses now travel with its head. The export check compares antenna and lens motion across the 20 frames after landing.

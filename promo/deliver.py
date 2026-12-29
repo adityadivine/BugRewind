@@ -48,6 +48,29 @@ def mux(name, audio, duration, filters="fps=30"):
     )
 
 
+def check_shades(path):
+    # Once the sunglasses land, their brow and the left antenna must have
+    # identical vertical travel. Measure decoded pixels, not rig coordinates.
+    frames = video.read_frames(
+        path,
+        pix_fmt="rgb24",
+        output_params=[
+            "-vf",
+            "trim=start_frame=472:end_frame=492,setpts=PTS-STARTPTS,crop=420:330:850:550",
+        ],
+    )
+    next(frames)
+    positions = []
+    for frame in frames:
+        rgb = np.frombuffer(frame, dtype=np.uint8).reshape(330, 420, 3)
+        red = (rgb[:110, :90, 0] > 145) & (rgb[:110, :90, 1] < 100)
+        black = np.max(rgb[90:220, 110:235], axis=2) < 65
+        positions.append((np.where(red)[0].min(), np.where(black)[0].min()))
+    antenna, glasses = np.asarray(positions).T
+    assert len(positions) == 20 and np.ptp(antenna) >= 10, path
+    assert np.ptp(antenna - glasses) <= 2, (path, positions)
+
+
 mux("BugRewind", "score", 34)
 mux("Hammer", "opening", 8)
 # Select exact frames on the doubled 30fps timeline.
@@ -68,6 +91,8 @@ for name, duration in [
     ("Hammer", 8),
 ]:
     path = "out/" + name + ".mp4"
+    if duration == 34:
+        check_shades(path)
     frames = video.read_frames(
         path, pix_fmt="rgb24", output_params=["-vf", "scale=160:90"]
     )
