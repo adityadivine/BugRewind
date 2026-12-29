@@ -150,10 +150,24 @@ def serve(
 
     token = generate_ephemeral_token()
     api_app = create_app(auth_token=token)
-    typer.echo(f"BugRewind Local API starting on http://{host}:{port}")
-    typer.echo(f"Ephemeral session bearer token: {token}")
-    typer.echo("Open web UI: http://localhost:5173/#/settings")
-    uvicorn.run(api_app, host=host, port=port, log_level="info")
+    try:
+        from rich.console import Console
+        from rich.panel import Panel
+
+        console = Console()
+        banner = (
+            f"[bold]Engine URL[/bold]    http://{host}:{port}\n"
+            f"[bold]Web UI[/bold]        http://localhost:5173/#/settings\n\n"
+            f"[bold]Session Token[/bold] [bold green]{token}[/bold green]\n\n"
+            f"[dim]Copy the token above into Engine and settings. "
+            f"Press Ctrl+C to stop (token invalidates automatically).[/dim]"
+        )
+        console.print(Panel(banner, title=f"BugRewind {__version__} Local Engine", expand=False))
+    except ImportError:
+        typer.echo(f"BugRewind Local API starting on http://{host}:{port}")
+        typer.echo(f"Ephemeral session bearer token: {token}")
+        typer.echo("Open web UI: http://localhost:5173/#/settings")
+    uvicorn.run(api_app, host=host, port=port, log_level="warning")
 
 
 def main() -> None:
