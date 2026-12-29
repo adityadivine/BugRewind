@@ -58,6 +58,18 @@ describe("BugRewind Workbench", () => {
     expect(screen.getByTestId("ai-results")).toHaveTextContent(/Abstained/i);
   });
 
+  it("opens Documentation from navbar Docs link and navigates to features", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Docs" }));
+    expect(screen.getByRole("heading", { name: "Documentation" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Static mode vs connected mode" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Detectability matrix" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Transplantation lab" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Detectability matrix" }));
+    expect(screen.getByRole("heading", { name: "Detectability matrix" })).toBeInTheDocument();
+    expect(screen.getByTestId("evidence-drawer")).toBeInTheDocument();
+  });
+
   it("protects CSV and HTML exports against injection", () => {
     expect(sanitizeCsvCell("=SUM(A1:A2)")).toBe(`"'=SUM(A1:A2)"`);
     expect(escapeHtml("<script>alert(1)</script>")).toBe(
