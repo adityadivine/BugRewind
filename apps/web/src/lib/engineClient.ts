@@ -123,6 +123,41 @@ export async function inspectLocalRepository(
   });
 }
 
+export interface IntroductionCandidate {
+  candidate_id: string;
+  candidate_commit_sha: string;
+  candidate_subject: string;
+  candidate_date: string;
+  szz_variant: string;
+  blamed_line_count: number;
+  blamed_files: string[];
+  epistemic_category: string;
+  caveats: string[];
+  is_verified_root_cause: boolean;
+}
+
+export interface DiscoveredTest {
+  file_path: string;
+  symbol_name: string;
+  framework: string;
+  assertion_count: number;
+  line_start: number;
+}
+
+export interface CommitAnalysisResult {
+  repository_id: string;
+  repository_name: string;
+  commit_sha: string;
+  subject: string;
+  author: string;
+  date: string;
+  changed_files: string[];
+  production_files: string[];
+  test_files: string[];
+  introduction_candidates: IntroductionCandidate[];
+  discovered_tests: DiscoveredTest[];
+}
+
 export async function scanLocalHistory(
   baseUrl: string,
   bearerToken: string,
@@ -132,5 +167,17 @@ export async function scanLocalHistory(
   return engineFetch<HistoryScanResult>(baseUrl, bearerToken, "/history/scan", {
     method: "POST",
     body: JSON.stringify({ path: repoPath.trim(), max_commits: maxCommits, mode: "full" }),
+  });
+}
+
+export async function analyzeLocalCommit(
+  baseUrl: string,
+  bearerToken: string,
+  repoPath: string,
+  commitSha: string
+): Promise<CommitAnalysisResult> {
+  return engineFetch<CommitAnalysisResult>(baseUrl, bearerToken, "/commits/analyze", {
+    method: "POST",
+    body: JSON.stringify({ path: repoPath.trim(), commit_sha: commitSha }),
   });
 }

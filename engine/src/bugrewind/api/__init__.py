@@ -13,11 +13,13 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bugrewind import __tagline__, __version__
-from bugrewind.git import GitCommandError
+from bugrewind.git import GitCommandError, run_git, validate_git_ref
 from bugrewind.history import TraversalMode, scan_history
+from bugrewind.introduction import find_introduction_candidates
 from bugrewind.isolation import detect_container_runtime
 from bugrewind.jobs import JobManager
 from bugrewind.repositories import inspect_local_repository
+from bugrewind.tests import extract_test_units, is_test_file_path
 
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
 DEFAULT_ORIGINS = {
@@ -41,6 +43,13 @@ class ScanHistoryRequest(BaseModel):
     ref: str = "HEAD"
     max_commits: int = Field(default=50, ge=1, le=500)
     mode: TraversalMode = "full"
+
+
+class AnalyzeCommitRequest(BaseModel):
+    """Request body for real SZZ + test-discovery analysis of one commit."""
+
+    path: str
+    commit_sha: str
 
 
 def generate_ephemeral_token() -> str:
@@ -128,6 +137,75 @@ def create_app(
         except (GitCommandError, FileNotFoundError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return result.model_dump()
+
+    @app.post("/commits/analyze", dependencies=[Depends(require_auth)])
+    def analyze_commit(body: AnalyzeCommitRequest) -> dict[str, Any]:
+        repo_path = Path(body.path)
+        if not repo_path.is_dir():
+            raise HTTPException(status_code=400, detail="Repository path is not a directory.")
+        try:
+            safe_sha = validate_git_ref(body.commit_sha)
+            repo_rec = inspect_local_repository(repo_path)
+            meta_res = run_git(
+                repo_path,
+                ["show", "-s", "--format=%H%n%s%n%an%n%aI", safe_sha],
+            )
+            meta_lines = meta_res.stdout.splitlines()
+            full_sha = meta_lines[0] if len(meta_lines) > 0 else safe_sha
+            subject = meta_lines[1] if len(meta_lines) > 1 else ""
+            author = meta_lines[2] if len(meta_lines) > 2 else ""
+            date = meta_lines[3] if len(meta_lines) > 3 else ""
+
+            files_res = run_git(
+                repo_path,
+                ["diff-tree", "--no-commit-id", "--name-only", "-r", full_sha],
+            )
+            changed_files = [f.strip() for f in files_res.stdout.splitlines() if f.strip()]
+            test_files = [f for f in changed_files if is_test_file_path(f)]
+            prod_files = [f for f in changed_files if not is_test_file_path(f)]
+
+            raw_candidates = find_introduction_candidates(
+                repo_path,
+                repository_id=repo_rec.repository_id,
+                defect_id=f"commit-{full_sha[:12]}",
+                fix_commit_sha=full_sha,
+            )
+            candidates: list[dict[str, Any]] = []
+            for cand in raw_candidates:
+                c_meta = run_git(
+                    repo_path,
+                    ["show", "-s", "--format=%s%n%aI", cand.candidate_commit_sha],
+                    check=False,
+                )
+                c_lines = c_meta.stdout.splitlines() if c_meta.returncode == 0 else []
+                item = cand.model_dump()
+                item["candidate_subject"] = c_lines[0] if len(c_lines) > 0 else ""
+                item["candidate_date"] = c_lines[1] if len(c_lines) > 1 else ""
+                candidates.append(item)
+
+            discovered_tests: list[dict[str, Any]] = []
+            for tpath in test_files[:15]:
+                src_res = run_git(repo_path, ["show", f"{full_sha}:{tpath}"], check=False)
+                if src_res.returncode != 0 or not src_res.stdout:
+                    continue
+                for unit in extract_test_units(tpath, src_res.stdout)[:20]:
+                    discovered_tests.append(unit.model_dump())
+        except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        return {
+            "repository_id": repo_rec.repository_id,
+            "repository_name": repo_rec.name,
+            "commit_sha": full_sha,
+            "subject": subject,
+            "author": author,
+            "date": date,
+            "changed_files": changed_files,
+            "production_files": prod_files,
+            "test_files": test_files,
+            "introduction_candidates": candidates,
+            "discovered_tests": discovered_tests,
+        }
 
     @app.get("/jobs", dependencies=[Depends(require_auth)])
     def list_jobs() -> list[dict[str, Any]]:
