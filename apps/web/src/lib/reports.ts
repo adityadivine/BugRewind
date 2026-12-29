@@ -70,7 +70,7 @@ export function exportSafeHtmlReport(bundle: InvestigationBundle): string {
   return [
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
-    `<title>BugRewind Report — ${escapeHtml(bundle.title)}</title>`,
+    `<title>BugRewind Report: ${escapeHtml(bundle.title)}</title>`,
     "<style>body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:.45rem .6rem;text-align:left}</style>",
     "</head><body>",
     `<h1>${escapeHtml(bundle.title)}</h1>`,

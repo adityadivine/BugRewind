@@ -366,7 +366,7 @@ export function App() {
                 <div>
                   <h1 className="page-title">Observatory</h1>
                   <p className="page-subtitle">
-                    {bundle.title} — {bundle.repository.historyScope}
+                    {bundle.title} · {bundle.repository.historyScope}
                   </p>
                 </div>
                 <span className="page-context">
@@ -471,7 +471,7 @@ export function App() {
                             {bundle.repository.sampledRevisions.map((rev) => {
                               const cell = row.cells[rev] ?? {
                                 status: "UNTESTED" as CellStatus,
-                                note: "Not executed — never interpolated.",
+                                note: "Not executed (never interpolated).",
                               };
                               return (
                                 <td key={rev} className="matrix-cell-td">
@@ -620,7 +620,7 @@ export function App() {
                     {inspectedDefect ? (
                       <>
                         <h2 className="detail-heading">
-                          {inspectedDefect.issueRef} — {inspectedDefect.title}
+                          {inspectedDefect.issueRef}: {inspectedDefect.title}
                         </h2>
                         <p className="detail-sub">Defect ID: {inspectedDefect.defectId}</p>
                         <dl className="detail-list">
@@ -701,8 +701,8 @@ export function App() {
                   <h1 className="page-title">Detectability matrix</h1>
                   <p className="page-subtitle">
                     {bundle.sourceKind === "synthetic_demo"
-                      ? "Synthetic preview only — select any cell to inspect its evidence record. Untested cells are never interpolated."
-                      : "Imported investigation artifact — untested cells remain explicitly marked Untested."}
+                      ? "Synthetic preview only. Select any cell to inspect its evidence record. Untested cells are never interpolated."
+                      : "Imported investigation artifact. Untested cells remain explicitly marked Untested."}
                   </p>
                 </div>
                 <span className="page-context">
@@ -794,7 +794,7 @@ export function App() {
                                 {bundle.repository.sampledRevisions.map((rev) => {
                                   const cell = row.cells[rev] ?? {
                                     status: "UNTESTED" as CellStatus,
-                                    note: "Not executed — never interpolated.",
+                                    note: "Not executed (never interpolated).",
                                   };
                                   const isSelected =
                                     selectedCell?.testId === row.testId &&
@@ -1063,7 +1063,7 @@ export function App() {
                     >
                       {bundle.defects.map((d) => (
                         <option key={d.defectId} value={d.defectId}>
-                          {d.issueRef} — {d.regressionTest}
+                          {d.issueRef}: {d.regressionTest}
                         </option>
                       ))}
                     </select>
