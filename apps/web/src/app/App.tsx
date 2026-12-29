@@ -1517,6 +1517,32 @@ export function App() {
               </div>
             </>
           )}
+          <footer className="workspace-footer">
+            <span>BugRewind · MIT License · Aditya Raj</span>
+            <nav className="workspace-footer-links" aria-label="Author and repository links">
+              <a
+                href="https://www.linkedin.com/in/adityadivine/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn
+              </a>
+              <a
+                href="https://github.com/adityadivine"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
+              <a
+                href="https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                aditya.swe.work@gmail.com
+              </a>
+            </nav>
+          </footer>
         </main>
       </div>
     </div>
