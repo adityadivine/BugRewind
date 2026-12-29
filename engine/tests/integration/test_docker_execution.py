@@ -49,6 +49,10 @@ def test_live_docker_hardened_execution_outcomes(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
+    os.chmod(tmp_path, 0o755)
+    for name in ("check_pass.py", "check_fail.py", "check_import.py", "check_ro.py"):
+        os.chmod(tmp_path / name, 0o644)
+
     limits = ResourceLimits(cpus=1.0, memory_mb=256, pids_limit=64, timeout_seconds=30)
 
     def _run(script: str) -> tuple[int, str]:
