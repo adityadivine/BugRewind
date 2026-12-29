@@ -257,7 +257,15 @@ export function App() {
               <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
             </svg>
           </button>
-          <button type="button" className="brand-btn" onClick={() => navigate("overview")}>
+          <button
+            type="button"
+            className="brand-btn"
+            onClick={() => {
+              navigate("overview");
+              const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+              window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+            }}
+          >
             <BrandIcon size={18} />
             <span>BugRewind</span>
           </button>

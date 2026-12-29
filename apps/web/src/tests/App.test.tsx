@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 import {
   escapeHtml,
@@ -91,5 +91,13 @@ describe("BugRewind Workbench", () => {
       "href",
       "https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
     );
+  });
+
+  it("scrolls smoothly to top when BugRewind logo is clicked", () => {
+    const scrollSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "BugRewind" }));
+    expect(scrollSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+    scrollSpy.mockRestore();
   });
 });
