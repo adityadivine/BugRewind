@@ -181,14 +181,32 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    try {
+      window.history.replaceState({ landing: true, tab: "overview" }, "");
+      window.history.pushState({ landing: true, tab: "overview", guard: true }, "");
+    } catch {
+      // ignore history errors in restricted contexts
+    }
     const onPopState = (e: PopStateEvent) => {
-      const state = e.state as { landing?: boolean; tab?: TabId } | null;
+      const state = e.state as { landing?: boolean; tab?: TabId; guard?: boolean } | null;
       if (state && typeof state.landing === "boolean" && state.tab) {
         setShowLanding(state.landing);
         setActiveTab(state.tab);
+        if (state.landing && !state.guard) {
+          try {
+            window.history.pushState({ landing: true, tab: "overview", guard: true }, "");
+          } catch {
+            // ignore
+          }
+        }
       } else {
         setShowLanding(true);
         setActiveTab("overview");
+        try {
+          window.history.pushState({ landing: true, tab: "overview", guard: true }, "");
+        } catch {
+          // ignore
+        }
       }
       setMobileMenuOpen(false);
     };
