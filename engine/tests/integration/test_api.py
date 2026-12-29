@@ -213,3 +213,34 @@ def test_api_analyzes_fix_commit_with_szz_and_test_discovery(tmp_path: Path) -> 
     assert data["introduction_candidates"][0]["candidate_subject"] == "feat: add token validator"
     assert len(data["discovered_tests"]) == 1
     assert data["discovered_tests"][0]["symbol_name"] == "test_rejects_zero"
+
+
+def test_api_experiment_plan_requires_approval_and_returns_digest() -> None:
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    payload = {
+        "repository_id": "repo-1",
+        "defect_id": "bug-42",
+        "test_label": "tests/test_auth.py::test_rejects_zero",
+        "target_revision": "abcdef12",
+        "adaptation_mode": "EXACT",
+        "human_approved": False,
+    }
+
+    assert client.post("/experiments/plan", json=payload).status_code == 401
+    assert client.post("/experiments/plan", headers=headers, json=payload).status_code == 400
+
+    approved_res = client.post(
+        "/experiments/plan",
+        headers=headers,
+        json={**payload, "human_approved": True},
+    )
+    assert approved_res.status_code == 200
+    data = approved_res.json()
+    assert data["status"] == "PLANNED_AWAITING_CONTAINER_RUN"
+    assert len(data["plan_digest"]) == 64
+    assert "--network=none" in data["command_preview"]
+    assert "--read-only" in data["command_preview"]
+    assert "65534:65534" in data["command_preview"]

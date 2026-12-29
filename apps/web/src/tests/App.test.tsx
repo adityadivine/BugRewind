@@ -57,7 +57,7 @@ describe("BugRewind Workbench", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
     fireEvent.click(screen.getByRole("tab", { name: "Transplantation lab" }));
     expect(
-      screen.getByRole("button", { name: /Requires connected engine \+ isolation/i })
+      screen.getByRole("button", { name: /Preview immutable plan digest/i })
     ).toBeDisabled();
   });
 
@@ -325,13 +325,12 @@ describe("BugRewind Workbench", () => {
       if (url.endsWith("/capabilities")) {
         return new Response(
           JSON.stringify({
-            engine_version: "0.1.0",
+            version: "0.1.0",
             isolation_runtime: "docker",
-            isolation_available: true,
-            shell_endpoints: false,
-            local_only: true,
-            allowed_origins: ["http://localhost:5173"],
-            features: ["history_scan", "commit_analysis"],
+            isolation_ready: true,
+            ai_required: false,
+            shell_endpoints_enabled: false,
+            loopback_only: true,
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         );
@@ -445,5 +444,22 @@ describe("BugRewind Workbench", () => {
     expect(screen.getByText("auth.test.ts::excludes successful sign-ins")).toBeInTheDocument();
 
     fetchSpy.mockRestore();
+  });
+
+  it("generates an immutable plan digest in Transplantation lab after human approval", async () => {
+    window.history.replaceState({ landing: false, tab: "transplant", idx: 0 }, "", "#/transplant");
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Transplantation lab" })).toBeInTheDocument();
+
+    const planBtn = screen.getByRole("button", { name: "Preview immutable plan digest" });
+    expect(planBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(planBtn).toBeEnabled();
+
+    fireEvent.click(planBtn);
+    expect(await screen.findByText("STATIC_PREVIEW_PLAN")).toBeInTheDocument();
+    expect(screen.getByText(/Hardened container command preview/i)).toBeInTheDocument();
+    expect(screen.getByText(/--network=none/i)).toBeInTheDocument();
   });
 });
