@@ -35,8 +35,8 @@
 [The tape measure snaps open.]
 
 10
-00:00:20,933 --> 00:00:24,266
-In the demo, v1.1 accepted an expired token.
+00:00:20,933 --> 00:00:22,866
+Demo v1.1 accepted an expired token.
 
 11
 00:00:24,366 --> 00:00:26,866
