@@ -589,6 +589,8 @@ select {
 
 .form-grid select {
   width: 100%;
+  min-width: 0;
+  line-height: 1.2;
 }
 
 input[type="text"]:hover,
@@ -867,10 +869,15 @@ select:hover {
   margin-bottom: 16px;
 }
 
+.form-grid-transplant {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.9fr) minmax(0, 1.3fr);
+}
+
 .field {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .field-label {
@@ -1515,6 +1522,10 @@ tr:focus-visible {
   .command-bar input[type="search"],
   .command-bar select {
     width: 100% !important;
+  }
+
+  .form-grid-transplant {
+    grid-template-columns: 1fr;
   }
 }
 
