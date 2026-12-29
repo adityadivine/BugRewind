@@ -51,3 +51,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
       - run: uv run --project engine python -c "import json, pathlib; files = sorted(pathlib.Path('packages/contracts/schemas').glob('*.json')); assert files, 'No schemas found'; [json.loads(f.read_text(encoding='utf-8')) for f in files]; print(f'Validated {len(files)} JSON schema files')"
+
+  docker-isolation:
+    name: Live Docker Isolation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: docker pull python:3.12-slim
+      - run: uv sync --project engine --frozen --dev
+      - run: uv run --project engine pytest engine/tests/integration/test_docker_execution.py -v
+        env:
+          BUGREWIND_REQUIRE_DOCKER: "1"
