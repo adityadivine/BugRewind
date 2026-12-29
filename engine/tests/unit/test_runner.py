@@ -38,14 +38,12 @@ def test_select_runner_command_detects_python_and_node() -> None:
 def test_classify_combined_output_handles_node_and_python_signatures() -> None:
     assert _classify_combined_output(0, "ok 1 - works") == "PASS"
     assert (
-        _classify_combined_output(1, "ERR_ASSERTION: expected 429 got 200")
-        == "ASSERTION_FAILURE"
+        _classify_combined_output(1, "ERR_ASSERTION: expected 429 got 200") == "ASSERTION_FAILURE"
     )
     assert _classify_combined_output(1, "AssertionError: 1 != 2") == "ASSERTION_FAILURE"
     assert _classify_combined_output(1, "Error [ERR_MODULE_NOT_FOUND]: foo") == "IMPORT_FAILURE"
     assert (
-        _classify_combined_output(1, "ModuleNotFoundError: No module named 'x'")
-        == "IMPORT_FAILURE"
+        _classify_combined_output(1, "ModuleNotFoundError: No module named 'x'") == "IMPORT_FAILURE"
     )
     assert _classify_combined_output(1, "some unknown exit message") == "UNKNOWN"
     assert _classify_combined_output(None, "", timed_out=True) == "TIMEOUT"
