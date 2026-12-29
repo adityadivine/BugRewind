@@ -1,0 +1,28 @@
+{
+  "name": "bugrewind-promo",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "tsc && prettier --check src capture.mjs",
+    "studio": "remotion studio src/index.tsx",
+    "cels": "remotion render src/index.tsx Cels out/final.mp4 --overwrite --image-format=png --crf=10 --concurrency=5",
+    "cover": "remotion still src/index.tsx Cover out/Cover.png --overwrite"
+  },
+  "author": "Aditya Raj",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/kalam": "6.0.0",
+    "@fontsource/patrick-hand": "6.0.1",
+    "@remotion/cli": "4.0.552",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552",
+    "typescript": "7.1.2"
+  },
+  "private": true
+}
