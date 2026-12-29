@@ -11,51 +11,50 @@ import {
 import { SYNTHETIC_DEMO } from "../lib/syntheticData";
 
 describe("BugRewind Workbench", () => {
-  it("renders identity, static demo badge, and observatory", () => {
+  it("renders Observatory in light mode by default with static demo status", () => {
     render(<App />);
-    expect(
-      screen.getByRole("heading", { name: /Investigate bugs across the history of software/i })
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Synthetic Demo/i);
-    expect(screen.getByText(/Software Archaeology/i)).toBeInTheDocument();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Synthetic demo/i);
+    expect(screen.getByText(/Historical defect landscape/i)).toBeInTheDocument();
   });
 
-  it("navigates to Detectability Matrix and opens Evidence Inspector", () => {
+  it("navigates to Detectability matrix and opens side-panel Evidence inspector", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "Detectability Matrix" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Detectability matrix" }));
     expect(screen.getByText(/Synthetic preview only/i)).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Authentication validation \(#42\) at v1\.1: MATCHING_REGRESSION_FAILURE/i,
+        name: /Authentication validation \(#42\) at v1\.1: Defect detected/i,
       })
     );
     expect(screen.getByTestId("evidence-drawer")).toHaveTextContent(/ev-a2/);
   });
 
-  it("shows explicit unknown discovery date in Lifecycle Timeline", () => {
+  it("shows explicit unknown discovery date in Lifecycle timeline", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "Lifecycle Timeline" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Lifecycle timeline" }));
     expect(screen.getByText(/UNKNOWN DATE/)).toBeInTheDocument();
   });
 
-  it("shows Transplantation Lab approval gate disabled in static mode", () => {
+  it("shows Transplantation lab approval gate disabled in static mode", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "Transplantation Lab" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Transplantation lab" }));
     expect(
-      screen.getByRole("button", { name: /Requires Connected Engine \+ Isolation/i })
+      screen.getByRole("button", { name: /Requires connected engine \+ isolation/i })
     ).toBeDisabled();
   });
 
-  it("enforces historical cutoff and abstains in AI Assistant tab", () => {
+  it("enforces historical cutoff and abstains in AI assistant tab", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "AI Assistant" }));
-    fireEvent.change(screen.getByLabelText(/Historical Knowledge Cutoff Date/i), {
+    fireEvent.click(screen.getByRole("tab", { name: "AI assistant" }));
+    fireEvent.change(screen.getByLabelText(/Historical knowledge cutoff date/i), {
       target: { value: "2026-02-01" },
     });
-    fireEvent.change(screen.getByLabelText(/Investigation Query/i), {
+    fireEvent.change(screen.getByLabelText(/Investigation query/i), {
       target: { value: "repair commit" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Retrieve Grounded Evidence/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Retrieve grounded evidence/i }));
     expect(screen.getByTestId("ai-results")).toHaveTextContent(/Abstained/i);
   });
 
