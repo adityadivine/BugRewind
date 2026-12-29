@@ -1,3 +1,4 @@
+import { loop, eject } from "./loop";
 import React from "react";
 import { actor } from "./cast";
 import { cartridge, wheel } from "./machine";
@@ -18,49 +19,29 @@ import {
   clamp,
   ease,
 } from "./ink";
-export function question(t: number) {
-  const u = t - 7,
-    d = ease(u * 4);
-  return (
-    <>
-      {l("M84 442Q460 439 893 441", K, 3)}
-      {actor(255, 438, t, u < 0.32 ? "walk" : "shrug", false, 1, -1)}
-      {note(112, -200 + 631 * d, "?", 224, K, -9, true)}
-      {d === 1 && l("M54 420l-20 -16 M52 435l-24 -2 M155 427l23 -13")}
-      {actor(
-        1030 - 352 * ease(u * 1.6),
-        440,
-        t,
-        u < 0.6 ? "run" : u < 1.9 ? "point" : "read",
-        true,
-        1,
-        -1,
-      )}
-      {u > 0.4 && (
-        <>
-          {l(
-            "M588 151C236 178 218 44 523 39S865 141 670 148L655 187Z",
-            K,
-            3,
-            W,
-          )}
-          {note(544, 110, "How long was it in there?", 38, K, -2, true)}
-        </>
-      )}
-      {u > 1.36 && book(576, 337, u < 1.95 ? 1 : 3.6, -6)}
-      {u > 1.95 && note(572, 328, "VOL. 1", 25, K, -5, true)}
-    </>
-  );
-}
 export function rail(t: number) {
   const u = t - 11.7,
     offset = 655 * u - 1950;
-  if (t >= 14.2 && t < 15.13)
+  if (t >= 12.8 && t < 14.2) return loop(t);
+  if (t >= 14.2 && t < 15.4)
     return (
       <>
         {l("M54 426Q414 423 888 426")}
-        {actor(225, 424, t, "read", true, 1.23)}
+        {actor(225, 424, t, t < 14.86 ? "read" : "front", true, 1.23)}
+        {l("M86 97h226M86 55h226", A, 1.8)}
+        {note(201, 85, "SUSPECT  #42", 25, K, 0, true)}
         {bug(535, 423, t, 3.1, "sign")}
+        {t > 14.47 && (
+          <g transform={tr(515, 356 - 81 * (1 - ease((t - 14.48) * 5)), 1, 4)}>
+            {l(
+              "M-67 -16H67L63 -4Q53 32 14 16L4 -6H-6L-15 14Q-57 32 -63 -6Z",
+              K,
+              4,
+              K,
+            )}
+            {l("M-49 6l12 -13M-40 7l12 -13M25 7l11 -13M34 7l11 -13", W, 3)}
+          </g>
+        )}
         {note(214, 487, "Exhibit B", 28, B)}
       </>
     );
@@ -151,14 +132,24 @@ export function outcomes(t: number) {
               i === 1 && d > 0.26 && d < 0.55 ? Math.sin(d * 61) * 6 : 0,
             )}
           >
-            {d > 0 && i !== 3 && cartridge(0, -146 + ease(d * 4) * 86, 0.8)}
+            {d > 0 &&
+              i !== 3 &&
+              !(active && i === 1) &&
+              cartridge(
+                i === 2 ? 160 * ease((d - 0.27) * 2) : 0,
+                -146 +
+                  ease(d * 4) * 86 -
+                  (i === 2 ? 550 * ease((d - 0.27) * 1.9) : 0),
+                0.8,
+                i === 2 ? 670 * ease((d - 0.27) * 1.9) : 0,
+              )}
             {l("M-71 -71L69 -73 72 69 -68 70Z", K, 3, W)}
             {l("M-44 -62h88", K, 6)}
             {active &&
               [
                 tick(0, 0, d * 3),
-                bug(0, 28, t, 1.5),
-                note(0, 26, "?", 83),
+                eject(d),
+                note(0, 26, "?", 83, K, Math.sin(11 * d) * 20),
                 null,
               ][i]}
             {active &&
@@ -204,6 +195,35 @@ export function finding(t: number) {
         0.61,
         -1,
         86 * ease((u - 0.7) * 2),
+        Math.sin(23 * u),
+      )}
+      {u > 1.14 && (
+        <g transform={tr(879, 181)}>
+          <ellipse
+            rx="51"
+            ry="12"
+            fill="none"
+            stroke={A}
+            strokeWidth="2"
+            transform="rotate(-9)"
+          />
+          {[0, 1, 2].map((i) => {
+            const q = u * 9 + i * 2.09;
+            return (
+              <g
+                key={i}
+                transform={tr(
+                  52 * Math.cos(q),
+                  11 * Math.sin(q) - 8 * Math.cos(q),
+                  1,
+                  126 * u,
+                )}
+              >
+                {l("M0 -11L3 -3 12 0 4 3 0 11 -3 3 -11 0 -3 -3Z", K, 2, W)}
+              </g>
+            );
+          })}
+        </g>
       )}
       {l("M64 328Q500 324 893 327", K, 3)}
       {l("M287 292L" + (287 + 361 * p) + " 292", B, 18)}

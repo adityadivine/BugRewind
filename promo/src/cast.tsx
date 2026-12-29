@@ -28,7 +28,14 @@ export function actor(
     moving = ["walk", "run", "carry", "push"].includes(pose),
     running = pose === "run",
     seated = ["sit", "type", "stare", "think"].includes(pose);
-  const f = seated ? sit : moving ? walk[i] : stand;
+  const f =
+    pose === "brake"
+      ? [-39, 0, -9, -44, 60, 0, 38, -34, 13]
+      : seated
+        ? sit
+        : moving
+          ? walk[i]
+          : stand;
   const z = [0, 0.8, -0.65][Math.floor(t * 5) % 3],
     bounce = f[8] * (running ? 2 : 1);
   let hip = -84 + bounce,
@@ -60,7 +67,25 @@ export function actor(
     left = [24, -94, 73, -136];
     right = [50, -103, 94, -138];
   }
-  if (pose === "think") {
+  if (pose === "brake") {
+    lean = -32;
+    tilt = -23;
+    left = [-47, -80, -88, -108];
+    right = [23, -139, 46, -181];
+  }
+  if (pose === "watch") {
+    lean = phase * 26;
+    tilt = phase * 25;
+    left = [9, -99, 62, -78 - 61 * phase];
+    right = [39, -91, 78, -81 - 47 * phase];
+  }
+  if (pose === "lens") {
+    lean = 31 - phase * 9;
+    tilt = 26 - phase * 14;
+    left = [45, -84, 87, -68 - 59 * phase];
+    right = [-11, -111, -2, -75];
+  }
+  if (pose === "think" || pose === "ponder") {
     left = [17, -100, 47, -142];
     right = [47, -103, 15, -92];
     tilt = 14;
@@ -72,8 +97,8 @@ export function actor(
     tilt = 7;
   }
   if (pose === "shrug") {
-    left = [-44, -111, -67, -145];
-    right = [38, -115, 65, -150];
+    left = [-44, -111, -67, -83 - 62 * phase];
+    right = [38, -115, 65, -87 - 63 * phase];
     tilt = -14;
   }
   if (pose === "cheer" || pose === "shock") {

@@ -1,3 +1,4 @@
+import { Demo } from "./demo";
 import React from "react";
 import {
   Composition,
@@ -6,13 +7,13 @@ import {
   useVideoConfig,
   AbsoluteFill,
   Audio,
-  Img,
   staticFile,
 } from "remotion";
 import "@fontsource/kalam/latin-700.css";
 import "@fontsource/patrick-hand/latin-400.css";
 import { opening } from "./open";
-import { question, rail, outcomes, finding } from "./chase";
+import { question } from "./question";
+import { rail, outcomes, finding } from "./chase";
 import { machine } from "./machine";
 import { paperwork, title } from "./ending";
 import { actor } from "./cast";
@@ -20,17 +21,21 @@ import { note, bug, K, B, line, R } from "./ink";
 function Frame() {
   const f = useCurrentFrame(),
     { fps } = useVideoConfig();
-  const t = Math.floor((15 * f) / fps) / 15;
-  const demo = t >= 21.8 && t < 24.3;
+  // Stretch the three live captures together. Keep the original cartoon exposure rate.
+  const cel = Math.floor((15 * f) / fps);
+  const t =
+    cel < 156
+      ? cel / 15
+      : cel < 329
+        ? (cel - 15) / 15
+        : cel < 404
+          ? (314 + ((cel - 329) * 51) / 75) / 15
+          : (cel - 39) / 15;
+  const demo = t >= 20.93 && t < 24.3;
   return (
     <AbsoluteFill style={{ background: t >= 5.33 && t < 5.45 ? R : "white" }}>
       {fps === 30 && <Audio src={staticFile("score.wav")} />}
-      {demo && (
-        <Img
-          src={staticFile(t < 22.47 ? "matrix.png" : "evidence.png")}
-          style={{ width: "100%" }}
-        />
-      )}
+      {demo && <Demo t={t} />}
       <svg
         width="1920"
         height="1080"
@@ -41,7 +46,7 @@ function Frame() {
       >
         {t < 7
           ? opening(t)
-          : t < 9.4
+          : cel < 156
             ? question(t)
             : t < 11.7
               ? machine(t)
@@ -49,18 +54,10 @@ function Frame() {
                 ? rail(t)
                 : t < 18.3
                   ? outcomes(t)
-                  : t < 21.8
+                  : t < 20.93
                     ? finding(t)
                     : demo
-                      ? line(
-                          t < 23.1
-                            ? "M522 193C521 168 606 169 613 190S532 222 522 193"
-                            : "M735 286Q814 290 885 284",
-                          R,
-                          3,
-                          "none",
-                          t < 23.1 ? (t - 22) * 3 : (t - 23.1) * 3,
-                        )
+                      ? null
                       : t < 27
                         ? paperwork(t)
                         : title(t)}
@@ -100,7 +97,7 @@ registerRoot(() => (
         width={1920}
         height={1080}
         fps={fps}
-        durationInFrames={30 * fps}
+        durationInFrames={34 * fps}
       />
     ))}
   </>

@@ -1,3 +1,4 @@
+import { boiler } from "./stunts";
 import React from "react";
 import { line as l, dot, tr, note, K, R, B, W, clamp, ease } from "./ink";
 import { actor } from "./cast";
@@ -87,7 +88,7 @@ export function machine(t: number) {
             </g>
           ))}
           {l("M502 297L612 297 M491 312h135", K, 6)}
-          {cartridge(563, 235 + p * 45, 0.7, -4)}
+          {cartridge(563, 235 + p * 58, 0.7, -4)}
           {l("M460 319h205", K, 8)}
           {l(
             "M708 210L767 208 766 310 710 309 M712 234h53 M724 202v16 M750 201v16",
@@ -95,7 +96,12 @@ export function machine(t: number) {
             3,
             W,
           )}
-          {note(738, 276, p > 0.4 ? "JAN" : "JUN", 24)}
+          {note(
+            738,
+            276,
+            ["JUN", "MAY", "APR", "MAR", "FEB", "JAN"][Math.round(5 * p)],
+            24,
+          )}
         </>
       )}
       {u > 0.7 && (
@@ -115,6 +121,7 @@ export function machine(t: number) {
           {dot(235, 440 + (-191 + p * 97) * 0.82, 12)}
         </>
       )}
+      {u > 0.36 && boiler(u)}
       {actor(160, 440, t, u < 0.78 ? "point" : "pull", true, 0.82, 1, 0, p)}
       {actor(864, 441, t, u < 1.6 ? "shrug" : "shock", false, 0.78, -1)}
       {u > 1.2 && note(841, 176, "...why?", 28, K, 8)}

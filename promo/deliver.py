@@ -5,6 +5,8 @@ import subprocess
 import imageio_ffmpeg as video
 import numpy as np
 
+from cuts import TEASER
+
 
 def run(*args):
     subprocess.run(
@@ -46,11 +48,10 @@ def mux(name, audio, duration, filters="fps=30"):
     )
 
 
-mux("BugRewind", "score", 30)
+mux("BugRewind", "score", 34)
 mux("Hammer", "opening", 8)
 # Select exact frames on the doubled 30fps timeline.
-cuts = [(72, 207), (222, 282), (375, 435), (549, 654), (810, 900)]
-sel = "+".join(f"between(n,{a},{b - 1})" for a, b in cuts)
+sel = "+".join(f"between(n,{a},{b - 1})" for a, b in TEASER)
 mux("Teaser", "short", 15, "fps=30,select='" + sel + "',setpts=N/(30*TB)")
 run(
     *base,
@@ -61,9 +62,9 @@ run(
     "out/Silent.mp4",
 )
 for name, duration in [
-    ("BugRewind", 30),
+    ("BugRewind", 34),
     ("Teaser", 15),
-    ("Silent", 30),
+    ("Silent", 34),
     ("Hammer", 8),
 ]:
     path = "out/" + name + ".mp4"

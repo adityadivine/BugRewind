@@ -1,6 +1,6 @@
 1
-00:00:00,500 --> 00:00:02,700
-[Three keystrokes. One unexpected visitor.]
+00:00:00,100 --> 00:00:02,700
+[Clang! A bug escapes the Esc key.]
 
 2
 00:00:02,800 --> 00:00:04,800
@@ -8,32 +8,40 @@
 
 3
 00:00:05,333 --> 00:00:06,900
-[THWACK. A cheerful ding.]
+[THWACK! A tiny soul whistles skyward.]
 
 4
-00:00:07,400 --> 00:00:09,300
-[The detective opens a case.]
+00:00:07,400 --> 00:00:09,800
+[Brakes squeal. A watch ticks faster.]
 
 5
-00:00:09,500 --> 00:00:11,666
+00:00:10,500 --> 00:00:12,666
 [The rewind machine clatters to life.]
 
 6
-00:00:11,733 --> 00:00:14,133
-[Git history races backwards.]
+00:00:12,733 --> 00:00:15,133
+[The cart loops through Git history.]
 
 7
-00:00:14,200 --> 00:00:15,266
+00:00:15,200 --> 00:00:16,266
 [The suspect denies everything.]
 
 8
-00:00:18,400 --> 00:00:21,700
-[The tape measure snaps open.]
+00:00:16,400 --> 00:00:19,266
+[A spring twangs. One test flies out.]
 
 9
-00:00:21,800 --> 00:00:24,266
-The evidence shows an expired token was accepted.
+00:00:19,400 --> 00:00:21,900
+[The tape measure snaps open.]
 
 10
-00:00:24,366 --> 00:00:26,866
-[A mountain of paperwork lands on the desk.]
+00:00:22,000 --> 00:00:24,733
+Demo v1.1 accepted an expired token.
+
+11
+00:00:26,966 --> 00:00:29,466
+[Paperwork crashes down. Pages fly everywhere.]
+
+12
+00:00:32,000 --> 00:00:33,900
+[Tiny footsteps. A squeak.]
