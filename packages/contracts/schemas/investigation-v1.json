@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/investigation-v1.json",
   "title": "InvestigationV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "investigation_id",
@@ -12,6 +13,25 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "investigation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_kind": {
+      "enum": [
+        "synthetic_demo",
+        "imported",
+        "connected"
+      ]
     }
   }
 }

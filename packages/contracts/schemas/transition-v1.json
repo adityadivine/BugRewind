@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/transition-v1.json",
   "title": "TransitionV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "test_id",
@@ -11,6 +12,56 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "classification": {
+      "enum": [
+        "EXACT_ADJACENT_OBSERVED_TRANSITION",
+        "CANDIDATE_TRANSITION_INTERVAL",
+        "EARLIEST_OBSERVED_FAILURE",
+        "LATEST_OBSERVED_PASS",
+        "MULTIPLE_TRANSITIONS_OBSERVED",
+        "NONMONOTONIC",
+        "INCONCLUSIVE"
+      ]
+    },
+    "earliest_observed_failure": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "latest_observed_pass": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "is_nonmonotonic": {
+      "type": "boolean"
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   }
 }

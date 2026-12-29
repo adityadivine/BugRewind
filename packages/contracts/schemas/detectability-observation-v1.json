@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/detectability-observation-v1.json",
   "title": "DetectabilityObservationV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "observation_id",
@@ -14,6 +15,72 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "observation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cell_status": {
+      "enum": [
+        "PASS",
+        "MATCHING_REGRESSION_FAILURE",
+        "OTHER_ASSERTION_FAILURE",
+        "INCOMPATIBLE",
+        "INFRASTRUCTURE_FAILURE",
+        "FLAKY",
+        "SKIPPED",
+        "UNTESTED",
+        "UNKNOWN"
+      ]
+    },
+    "signature_matched": {
+      "type": "boolean"
+    },
+    "experiment_result_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
     }
   }
 }

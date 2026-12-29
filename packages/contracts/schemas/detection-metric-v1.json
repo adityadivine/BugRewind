@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/detection-metric-v1.json",
   "title": "DetectionMetricV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "name",
@@ -12,6 +13,56 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "formula": {
+      "type": "string",
+      "minLength": 1
+    },
+    "numerator": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "denominator": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
+    },
+    "caveats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   }
 }

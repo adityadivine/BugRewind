@@ -14,7 +14,7 @@
 | `F-04` | HIGH | **RESOLVED** | M31 PR #34 (`3f445e9`): `VectorStore` persists to SQLite with `model_name` and `dimension` checks on reopen. |
 | `F-05` | HIGH | **RESOLVED (pluggable)** | M32: `build_investigation_graph(index, checkpointer=...)` accepts durable checkpointers (e.g. `SqliteSaver`), defaulting to `MemorySaver()`. |
 | `F-06` | MEDIUM | **RESOLVED** | M30 PR #33 (`57dfd38`): added loopback-only `bugrewind serve` CLI subcommand rejecting non-loopback hosts. |
-| `F-07` | MEDIUM | **OPEN (documented)** | 18 of 20 JSON schemas validate `required` + `schema_version` only; full property schemas queued for future enhancement. |
+| `F-07` | MEDIUM | **RESOLVED** | M33: all 20 canonical `*-v1.json` schemas now define full typed `properties`, enums, patterns, and `additionalProperties: false`. |
 | `F-08` | MEDIUM | **ENVIRONMENT_BLOCKED** | Real Ollama / Sentence-Transformers inference requires locally installed model weights (no auto-downloads or paid APIs). |
 
 ## Verified Quality Gates

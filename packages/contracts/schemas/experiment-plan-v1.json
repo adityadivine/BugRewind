@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/experiment-plan-v1.json",
   "title": "ExperimentPlanV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "plan_id",
@@ -15,6 +16,54 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "adaptation_mode": {
+      "enum": [
+        "EXACT",
+        "MECHANICAL_ADAPTATION",
+        "ASSISTED_ADAPTATION"
+      ]
+    },
+    "command": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "container_image": {
+      "type": "string",
+      "minLength": 1
+    },
+    "network_policy": {
+      "const": "none"
+    },
+    "filesystem_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   }
 }

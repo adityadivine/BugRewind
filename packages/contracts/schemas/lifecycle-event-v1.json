@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/lifecycle-event-v1.json",
   "title": "LifecycleEventV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "event_id",
@@ -13,6 +14,75 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "defect_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "publication_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "observation_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "acquisition_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
+    },
+    "summary": {
+      "type": "string"
     }
   }
 }

@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/defect-v1.json",
   "title": "DefectV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "defect_id",
@@ -12,6 +13,56 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "defect_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issue_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "candidate_fix_shas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "earliest_documented_report_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "discovery_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
     }
   }
 }

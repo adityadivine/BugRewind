@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/reconstruction-v1.json",
   "title": "ReconstructionV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "reconstruction_id",
@@ -14,6 +15,71 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "reconstruction_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "file_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_content": {
+      "type": "string"
+    },
+    "source_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "imported_modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "imported_symbols": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "missing_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
     }
   }
 }
