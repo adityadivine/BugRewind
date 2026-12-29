@@ -16,6 +16,7 @@ import {
 } from "../components/Icons";
 import { STATUS_META, StatusIndicator } from "../components/StatusIndicator";
 import { AiWorkspace } from "../features/ai/AiWorkspace";
+import { ContactView } from "../features/contact/ContactView";
 import { DocsView } from "../features/docs/DocsView";
 import { LandingPage } from "../features/landing/LandingPage";
 import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
@@ -44,6 +45,7 @@ type TabId =
   | "ai"
   | "settings"
   | "docs"
+  | "contact"
   | "product";
 
 interface SelectedCell {
@@ -81,6 +83,7 @@ const NAV_GROUPS: Array<[string, Array<[TabId, string, ReactNode]>]> = [
     [
       ["settings", "Engine and settings", <SettingsIcon key="i" />],
       ["docs", "Documentation", <BookIcon key="i" />],
+      ["contact", "Contact us", <InfoIcon key="i" />],
       ["product", "About BugRewind", <InfoIcon key="i" />],
     ],
   ],
@@ -312,6 +315,22 @@ export function App() {
           >
             <BookIcon size={15} />
             <span>Docs</span>
+          </button>
+          <button
+            type="button"
+            className="topbar-link"
+            aria-current={!showLanding && activeTab === "product" ? "page" : undefined}
+            onClick={() => navigate("product")}
+          >
+            <span>About</span>
+          </button>
+          <button
+            type="button"
+            className="topbar-link"
+            aria-current={!showLanding && activeTab === "contact" ? "page" : undefined}
+            onClick={() => navigate("contact")}
+          >
+            <span>Contact us</span>
           </button>
           {showLanding && (
             <button
@@ -1525,6 +1544,8 @@ export function App() {
           )}
 
           {activeTab === "docs" && <DocsView onNavigate={navigate} />}
+
+          {activeTab === "contact" && <ContactView />}
 
           {activeTab === "product" && (
             <>
