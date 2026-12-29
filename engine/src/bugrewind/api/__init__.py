@@ -10,9 +10,11 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from bugrewind import __tagline__, __version__
+from bugrewind.git import GitCommandError
+from bugrewind.history import TraversalMode, scan_history
 from bugrewind.isolation import detect_container_runtime
 from bugrewind.jobs import JobManager
 from bugrewind.repositories import inspect_local_repository
@@ -30,6 +32,15 @@ class InspectRepoRequest(BaseModel):
     """Request body for inspecting a local repository."""
 
     path: str
+
+
+class ScanHistoryRequest(BaseModel):
+    """Request body for a bounded read-only Git history scan."""
+
+    path: str
+    ref: str = "HEAD"
+    max_commits: int = Field(default=50, ge=1, le=500)
+    mode: TraversalMode = "full"
 
 
 def generate_ephemeral_token() -> str:
@@ -96,8 +107,27 @@ def create_app(
         repo_path = Path(body.path)
         if not repo_path.is_dir():
             raise HTTPException(status_code=400, detail="Repository path is not a directory.")
-        record = inspect_local_repository(repo_path)
+        try:
+            record = inspect_local_repository(repo_path)
+        except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         return record.model_dump()
+
+    @app.post("/history/scan", dependencies=[Depends(require_auth)])
+    def scan_repo_history(body: ScanHistoryRequest) -> dict[str, Any]:
+        repo_path = Path(body.path)
+        if not repo_path.is_dir():
+            raise HTTPException(status_code=400, detail="Repository path is not a directory.")
+        try:
+            result = scan_history(
+                repo_path,
+                ref=body.ref,
+                max_commits=body.max_commits,
+                mode=body.mode,
+            )
+        except (GitCommandError, FileNotFoundError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return result.model_dump()
 
     @app.get("/jobs", dependencies=[Depends(require_auth)])
     def list_jobs() -> list[dict[str, Any]]:

@@ -20,7 +20,14 @@ import { AiWorkspace } from "../features/ai/AiWorkspace";
 import { ContactView } from "../features/contact/ContactView";
 import { DocsView } from "../features/docs/DocsView";
 import { LandingPage } from "../features/landing/LandingPage";
-import { fetchEngineCapabilities, type EngineCapabilities } from "../lib/engineClient";
+import {
+  fetchEngineCapabilities,
+  inspectLocalRepository,
+  scanLocalHistory,
+  type EngineCapabilities,
+  type HistoryScanResult,
+  type RepositoryRecord,
+} from "../lib/engineClient";
 import {
   exportDetectabilityCsv,
   exportMarkdownReport,
@@ -210,6 +217,12 @@ export function App() {
   const [engineToken, setEngineToken] = useState<string>("");
   const [engineCaps, setEngineCaps] = useState<EngineCapabilities | null>(null);
   const [engineError, setEngineError] = useState<string | null>(null);
+  const [scanPath, setScanPath] = useState<string>("");
+  const [scanMaxCommits, setScanMaxCommits] = useState<number>(50);
+  const [scanLoading, setScanLoading] = useState<boolean>(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scannedRepo, setScannedRepo] = useState<RepositoryRecord | null>(null);
+  const [scannedHistory, setScannedHistory] = useState<HistoryScanResult | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -347,6 +360,29 @@ export function App() {
       setEngineCaps(caps);
     } catch (err) {
       setEngineError(err instanceof Error ? err.message : "Failed to connect to local engine.");
+    }
+  };
+
+  const handleScanLocalRepo = async () => {
+    setScanError(null);
+    setScannedRepo(null);
+    setScannedHistory(null);
+    if (!scanPath.trim()) {
+      setScanError("Enter a local folder path containing a .git directory.");
+      return;
+    }
+    setScanLoading(true);
+    try {
+      const [repoRec, historyRes] = await Promise.all([
+        inspectLocalRepository(engineUrl, engineToken, scanPath),
+        scanLocalHistory(engineUrl, engineToken, scanPath, scanMaxCommits),
+      ]);
+      setScannedRepo(repoRec);
+      setScannedHistory(historyRes);
+    } catch (err) {
+      setScanError(err instanceof Error ? err.message : "Failed to scan local repository.");
+    } finally {
+      setScanLoading(false);
     }
   };
 
@@ -1684,6 +1720,109 @@ export function App() {
                     </dl>
                   )}
                 </section>
+
+                {engineCaps && (
+                  <section className="section">
+                    <div className="section-header">
+                      <h2 className="section-title">Scan a local Git repository (read-only)</h2>
+                      <span className="section-meta">
+                        Real data from your connected engine (never modifies the repo)
+                      </span>
+                    </div>
+                    <div className="form-grid">
+                      <label className="field">
+                        <span className="field-label">Local repository path</span>
+                        <input
+                          type="text"
+                          value={scanPath}
+                          onChange={(e) => setScanPath(e.target.value)}
+                          placeholder="e.g. C:\path\to\DevTrack or .."
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Max commits</span>
+                        <select
+                          value={scanMaxCommits}
+                          onChange={(e) => setScanMaxCommits(Number(e.target.value))}
+                        >
+                          <option value={20}>20 commits</option>
+                          <option value={50}>50 commits</option>
+                          <option value={100}>100 commits</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="btn-row">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleScanLocalRepo}
+                        disabled={scanLoading}
+                      >
+                        {scanLoading ? "Scanning..." : "Scan local repository"}
+                      </button>
+                    </div>
+                    {scanError && <div className="error-banner">{scanError}</div>}
+                    {scannedRepo && scannedHistory && (
+                      <div style={{ marginTop: "16px" }}>
+                        <dl className="summary-strip">
+                          <div className="summary-item">
+                            <dt>Repository</dt>
+                            <dd>{scannedRepo.name}</dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Branch</dt>
+                            <dd>
+                              <code>{scannedRepo.default_branch ?? "DETACHED"}</code>
+                            </dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>HEAD commit</dt>
+                            <dd>
+                              <code>{scannedRepo.head_commit?.slice(0, 8) ?? "NONE"}</code>
+                            </dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Scanned commits</dt>
+                            <dd>
+                              {scannedHistory.revisions.length}
+                              {scannedHistory.truncated ? "+" : ""}
+                            </dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Scan digest</dt>
+                            <dd>
+                              <code>{scannedHistory.scan_digest.slice(0, 12)}</code>
+                            </dd>
+                          </div>
+                        </dl>
+                        <div className="data-grid-wrap">
+                          <table className="data-grid">
+                            <thead>
+                              <tr>
+                                <th>SHA</th>
+                                <th>Date</th>
+                                <th>Author</th>
+                                <th>Subject</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {scannedHistory.revisions.map((rev) => (
+                                <tr key={rev.sha}>
+                                  <td>
+                                    <code>{rev.sha.slice(0, 8)}</code>
+                                  </td>
+                                  <td>{rev.author_timestamp.slice(0, 10)}</td>
+                                  <td>{rev.author_name}</td>
+                                  <td>{rev.subject}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 <section className="section">
                   <div className="section-header">
