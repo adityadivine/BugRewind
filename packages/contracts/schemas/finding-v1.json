@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/finding-v1.json",
   "title": "FindingV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "finding_id",
@@ -12,6 +13,33 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "finding_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "string"
     }
   }
 }

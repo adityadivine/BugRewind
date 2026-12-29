@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/transplantation-plan-v1.json",
   "title": "TransplantationPlanV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "plan_id",
@@ -15,6 +16,50 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "original_test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "target_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "EXACT",
+        "MECHANICAL_ADAPTATION",
+        "ASSISTED_ADAPTATION"
+      ]
+    },
+    "target_source": {
+      "type": "string"
+    },
+    "epistemic_category": {
+      "enum": [
+        "OBSERVED",
+        "DOCUMENTED",
+        "DETERMINISTIC_FINDING",
+        "EXPERIMENTAL_FINDING",
+        "STATIC_INFERENCE",
+        "HEURISTIC_ASSOCIATION",
+        "AI_INTERPRETATION",
+        "HYPOTHESIS",
+        "UNKNOWN",
+        "INCONCLUSIVE"
+      ]
     }
   }
 }

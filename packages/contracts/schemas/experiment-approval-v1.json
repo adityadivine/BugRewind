@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/experiment-approval-v1.json",
   "title": "ExperimentApprovalV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "approval_id",
@@ -14,6 +15,29 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "approval_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "approver_kind": {
+      "const": "human"
+    },
+    "approved_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approved_at": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

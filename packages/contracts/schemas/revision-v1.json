@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/revision-v1.json",
   "title": "RevisionV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "sha",
@@ -12,6 +13,48 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "is_merge": {
+      "type": "boolean"
+    },
+    "author_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author_email": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "committer_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   }
 }

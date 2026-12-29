@@ -3,6 +3,7 @@
   "$id": "https://github.com/adityadivine/BugRewind/schemas/adaptation-v1.json",
   "title": "AdaptationV1",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "adaptation_id",
@@ -14,6 +15,41 @@
   "properties": {
     "schema_version": {
       "const": "1.0.0"
+    },
+    "adaptation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "original_test_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "original_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "adapted_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "mode": {
+      "enum": [
+        "EXACT",
+        "MECHANICAL_ADAPTATION",
+        "ASSISTED_ADAPTATION"
+      ]
+    },
+    "diff_text": {
+      "type": "string"
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "applied_mappings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   }
 }
