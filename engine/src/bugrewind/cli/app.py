@@ -152,6 +152,7 @@ def serve(
     api_app = create_app(auth_token=token)
     typer.echo(f"BugRewind Local API starting on http://{host}:{port}")
     typer.echo(f"Ephemeral session bearer token: {token}")
+    typer.echo("Open web UI: http://localhost:5173/#/settings")
     uvicorn.run(api_app, host=host, port=port, log_level="info")
 
 
