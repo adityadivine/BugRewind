@@ -11,9 +11,13 @@ import {
 import { SYNTHETIC_DEMO } from "../lib/syntheticData";
 
 describe("BugRewind Workbench", () => {
-  it("renders Observatory in light mode by default with static demo status", () => {
+  it("renders Landing page in light mode by default and enters Observatory", () => {
     render(<App />);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(
+      screen.getByRole("heading", { name: /Investigate bugs across the history of software/i })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
     expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
     expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Synthetic demo/i);
     expect(screen.getByText(/Historical defect landscape/i)).toBeInTheDocument();
@@ -21,6 +25,7 @@ describe("BugRewind Workbench", () => {
 
   it("navigates to Detectability matrix and opens side-panel Evidence inspector", () => {
     render(<App />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
     fireEvent.click(screen.getByRole("tab", { name: "Detectability matrix" }));
     expect(screen.getByText(/Synthetic preview only/i)).toBeInTheDocument();
     fireEvent.click(
@@ -33,12 +38,14 @@ describe("BugRewind Workbench", () => {
 
   it("shows explicit unknown discovery date in Lifecycle timeline", () => {
     render(<App />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
     fireEvent.click(screen.getByRole("tab", { name: "Lifecycle timeline" }));
     expect(screen.getByText(/UNKNOWN DATE/)).toBeInTheDocument();
   });
 
   it("shows Transplantation lab approval gate disabled in static mode", () => {
     render(<App />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
     fireEvent.click(screen.getByRole("tab", { name: "Transplantation lab" }));
     expect(
       screen.getByRole("button", { name: /Requires connected engine \+ isolation/i })
@@ -47,6 +54,7 @@ describe("BugRewind Workbench", () => {
 
   it("enforces historical cutoff and abstains in AI assistant tab", () => {
     render(<App />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open workspace" })[0]);
     fireEvent.click(screen.getByRole("tab", { name: "AI assistant" }));
     fireEvent.change(screen.getByLabelText(/Historical knowledge cutoff date/i), {
       target: { value: "2026-02-01" },
