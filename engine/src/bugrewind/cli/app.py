@@ -122,6 +122,39 @@ def history_scan(
     typer.echo(result.model_dump_json(indent=2))
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+@app.command()
+def serve(
+    host: Annotated[
+        str, typer.Option("--host", help="Loopback bind host (127.0.0.1, localhost, or ::1).")
+    ] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Loopback port.")] = 8765,
+) -> None:
+    """Start the authenticated loopback-only FastAPI local engine."""
+    if host not in LOOPBACK_HOSTS:
+        raise typer.BadParameter(
+            f"Refusing non-loopback host {host!r}. Only {sorted(LOOPBACK_HOSTS)} allowed."
+        )
+    try:
+        import uvicorn  # type: ignore[import-not-found]
+    except ImportError as exc:
+        typer.echo(
+            "uvicorn is not installed. Install with: uv sync --extra api",
+            err=True,
+        )
+        raise typer.Exit(code=1) from exc
+
+    from bugrewind.api import create_app, generate_ephemeral_token
+
+    token = generate_ephemeral_token()
+    api_app = create_app(auth_token=token)
+    typer.echo(f"BugRewind Local API starting on http://{host}:{port}")
+    typer.echo(f"Ephemeral session bearer token: {token}")
+    uvicorn.run(api_app, host=host, port=port, log_level="info")
+
+
 def main() -> None:
     """Entrypoint for the bugrewind console script."""
     app()
