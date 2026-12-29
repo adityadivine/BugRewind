@@ -42,6 +42,44 @@ export function LandingPage({
         </div>
       </section>
 
+      <section className="landing-section" aria-labelledby="plain-heading">
+        <div className="section-header">
+          <h2 id="plain-heading" className="section-title">
+            Why BugRewind matters
+          </h2>
+        </div>
+        <div className="overview-columns">
+          <div className="overview-col">
+            <h3>1. Catch blind spots in your testing</h3>
+            <p>
+              If a bug lived in your code for months before anyone noticed, BugRewind shows why
+              your old tests missed it so you know what tests to write earlier next time.
+            </p>
+          </div>
+          <div className="overview-col">
+            <h3>2. Measure how long bugs actually hide</h3>
+            <p>
+              Instead of guessing, you get hard evidence of how many days and releases a bug
+              existed before it was reported and fixed.
+            </p>
+          </div>
+          <div className="overview-col">
+            <h3>3. Separate when it broke from when we noticed</h3>
+            <p>
+              Helps teams understand the real timeline of a bug, not just the date a user finally
+              complained.
+            </p>
+          </div>
+          <div className="overview-col">
+            <h3>4. Safe and honest</h3>
+            <p>
+              Runs old code in isolated containers and never fakes results when an old version
+              lacked a feature (API incompatible) or was skipped (Untested).
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="landing-section" aria-labelledby="preview-heading">
         <div className="section-header">
           <h2 id="preview-heading" className="section-title">
