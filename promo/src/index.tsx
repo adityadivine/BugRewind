@@ -1,4 +1,4 @@
-import { Demo } from "./demo";
+import { Demo, Investigation } from "./demo";
 import React from "react";
 import {
   Composition,
@@ -21,8 +21,18 @@ import { note, bug, K, B, line, R } from "./ink";
 function Frame() {
   const f = useCurrentFrame(),
     { fps, id } = useVideoConfig();
-  // Stretch the three live captures together. Keep the original cartoon exposure rate.
-  const cel = Math.floor((15 * f) / fps);
+  // Insert the investigation between the evidence reveal and the paper gag.
+  const extra = f >= 808 && f < 1108;
+  if (extra) {
+    return (
+      <AbsoluteFill>
+        {id === "Friday" && <Audio src={staticFile("score.wav")} />}
+        <Investigation frame={f - 808} />
+      </AbsoluteFill>
+    );
+  }
+  const original = f < 808 ? f : f - 300;
+  const cel = Math.floor((15 * original) / fps);
   const t =
     cel < 156
       ? cel / 15
@@ -35,7 +45,7 @@ function Frame() {
   return (
     <AbsoluteFill style={{ background: t >= 5.33 && t < 5.45 ? R : "white" }}>
       {id === "Friday" && <Audio src={staticFile("score.wav")} />}
-      {demo && <Demo t={t} />}
+      {demo && <Demo t={t} frame={f - 658} />}
       <svg
         width="1920"
         height="1080"
@@ -60,7 +70,7 @@ function Frame() {
                       ? null
                       : t < 27
                         ? paperwork(t)
-                        : title(t, f / fps)}
+                        : title(t, original / fps)}
       </svg>
     </AbsoluteFill>
   );
@@ -97,7 +107,7 @@ registerRoot(() => (
         width={1920}
         height={1080}
         fps={30}
-        durationInFrames={34 * 30}
+        durationInFrames={44 * 30}
       />
     ))}
   </>

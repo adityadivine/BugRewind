@@ -21,7 +21,7 @@ encode = [
     "-c:v",
     "libx264",
     "-crf",
-    "14",
+    "19",
     "-pix_fmt",
     "yuv420p",
     "-preset",
@@ -42,7 +42,7 @@ def mux(name, audio, duration, filters="fps=30"):
         "-c:a",
         "aac",
         "-b:a",
-        "256k",
+        "192k",
         "-t",
         str(duration),
         "out/" + name + ".mp4",
@@ -72,7 +72,7 @@ def check_shades(path):
     assert np.ptp(antenna - glasses) <= 2, (path, positions)
 
 
-mux("BugRewind", "score", 34)
+mux("BugRewind", "score", 44)
 mux("Hammer", "opening", 8)
 # Select exact frames on the doubled 30fps timeline.
 sel = "+".join(f"between(n,{a},{b - 1})" for a, b in TEASER)
@@ -86,13 +86,13 @@ run(
     "out/Silent.mp4",
 )
 for name, duration in [
-    ("BugRewind", 34),
+    ("BugRewind", 44),
     ("Teaser", 15),
-    ("Silent", 34),
+    ("Silent", 44),
     ("Hammer", 8),
 ]:
     path = "out/" + name + ".mp4"
-    if duration == 34:
+    if duration == 44:
         check_shades(path)
     frames = video.read_frames(
         path, pix_fmt="rgb24", output_params=["-vf", "scale=160:90"]
@@ -107,6 +107,7 @@ for name, duration in [
     wood = []
     seal = []
     branches = []
+    chase = []
     for i, buf in enumerate(frames):
         rgb = np.frombuffer(buf, dtype=np.uint8).reshape(-1, 3)
         if duration >= 15 and i >= duration * 30 - 132:
@@ -130,6 +131,19 @@ for name, duration in [
             assert len(body) > 100 and np.median(body[:, 1]) < 30
         if name == "BugRewind" and 164 <= i < 176:
             spray.append((rgb[:, 0] > 150) & (rgb[:, 1] < 90))
+        if duration == 44 and 658 <= i < 1108:
+            # Track the moving crimson body across the walkthrough. Cursor
+            # rings alone are too thin to pass the area check.
+            body = (rgb[:, 0] > 145) & (rgb[:, 1] < 55) & (rgb[:, 2] < 105)
+            chase.append(body.sum())
+        if duration == 44 and i in (953, 999):
+            # At the same on-screen date field, the June 19 cutoff is ringed
+            # red before the June 20 search returns its green citation.
+            date = rgb.reshape(90, 160, 3)[8:19, 78:102].astype(int)
+            contrast = date[:, :, 0] - date[:, :, 1]
+            assert (
+                np.count_nonzero(contrast > 35 if i == 953 else contrast < -20) > 12
+            ), name
         if i >= 8:
             assert rgb.min() < 150, (name, i)
         if ((rgb[:, 0] > 160) & (rgb[:, 1] < 100)).mean() > 0.45:
@@ -138,6 +152,8 @@ for name, duration in [
         # Motion must continue between paired character exposures.
         assert all(np.count_nonzero(a != b) > 2 for a, b in itertools.pairwise(spray))
     assert i + 1 == duration * 30, (name, i)
+    if chase:
+        assert len(chase) == 450 and np.count_nonzero(np.array(chase) > 22) > 365, name
     if title_ink:
         # All three edits start with a blank page, trace the title and hold the URL.
         assert title_ink[0] < title_ink[14] < title_ink[30], name
