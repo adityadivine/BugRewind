@@ -1805,22 +1805,12 @@ export function App() {
                                             {days} day{days === 1 ? "" : "s"}
                                           </strong>
                                           <div
-                                            style={{
-                                              height: "5px",
-                                              background: "var(--surface-hover)",
-                                              borderRadius: "3px",
-                                              marginTop: "4px",
-                                              overflow: "hidden",
-                                            }}
+                                            className="metric-bar-track"
                                             aria-hidden="true"
                                           >
                                             <div
-                                              style={{
-                                                width: `${pct}%`,
-                                                height: "100%",
-                                                background: "var(--brand-primary)",
-                                                borderRadius: "3px",
-                                              }}
+                                              className="metric-bar-fill"
+                                              style={{ width: `${pct}%` }}
                                             />
                                           </div>
                                         </div>
@@ -2407,22 +2397,12 @@ export function App() {
                                             : "N/A"}
                                         </span>
                                         <div
-                                          style={{
-                                            height: "5px",
-                                            background: "var(--surface-hover)",
-                                            borderRadius: "3px",
-                                            marginTop: "4px",
-                                            overflow: "hidden",
-                                          }}
+                                          className="metric-bar-track"
                                           aria-hidden="true"
                                         >
                                           <div
-                                            style={{
-                                              width: `${pct}%`,
-                                              height: "100%",
-                                              background: "var(--brand-primary)",
-                                              borderRadius: "3px",
-                                            }}
+                                            className="metric-bar-fill"
+                                            style={{ width: `${pct}%` }}
                                           />
                                         </div>
                                       </div>
