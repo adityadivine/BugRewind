@@ -208,6 +208,45 @@ function getInitialTheme(): "light" | "dark" {
   return "light";
 }
 
+function explainUnknownDefect(
+  defectId: string,
+  matrix: InvestigationBundle["matrix"]
+): { kind: "untested" | "all_passed" | "non_assertion_error"; message: string } | null {
+  const row = matrix.find((m) => m.defectId === defectId);
+  if (!row) {
+    return {
+      kind: "untested",
+      message:
+        "We haven't tested this bug yet, so we don't know when it started. Click Open in transplantation lab below, check the box, and click Sweep all revisions in Docker.",
+    };
+  }
+  const statuses = Object.values(row.cells).map((c) => c.status);
+  const tested = statuses.filter((s) => s !== "UNTESTED");
+  if (tested.length === 0) {
+    return {
+      kind: "untested",
+      message:
+        "We haven't tested this bug yet, so we don't know when it started. Click Open in transplantation lab below, check the box, and click Sweep all revisions in Docker.",
+    };
+  }
+  const passed = tested.filter((s) => s === "PASS").length;
+  const failing = tested.filter((s) => s === "MATCHING_REGRESSION_FAILURE").length;
+  if (passed === tested.length) {
+    return {
+      kind: "all_passed",
+      message: `All ${passed} version${passed === 1 ? "" : "s"} we tested passed. That usually means we only checked newer code after the bug was already fixed. Go to Engine and settings and click Scan local repository again to include older versions, or paste an older commit code in Transplantation lab.`,
+    };
+  }
+  if (failing === 0) {
+    return {
+      kind: "non_assertion_error",
+      message:
+        "The test could not run properly yet (usually missing packages like node_modules or pytest). Open Transplantation lab and follow the fix box shown under the error.",
+    };
+  }
+  return null;
+}
+
 function ImportFailureGuide({
   repoName,
   repoPath,
@@ -1455,6 +1494,21 @@ export function App() {
                             <dt>Earliest observed revision</dt>
                             <dd>
                               <code>{inspectedDefect.earliestObservedRev ?? "UNKNOWN"}</code>
+                              {!inspectedDefect.earliestObservedRev && (() => {
+                                const reason = explainUnknownDefect(
+                                  inspectedDefect.defectId,
+                                  bundle.matrix
+                                );
+                                return reason ? (
+                                  <p
+                                    className="field-hint"
+                                    style={{ margin: "4px 0 0" }}
+                                    data-testid="defect-unknown-reason"
+                                  >
+                                    {reason.message}
+                                  </p>
+                                ) : null;
+                              })()}
                             </dd>
                           </div>
                           <div>
@@ -1895,6 +1949,79 @@ export function App() {
                             <dd>UNKNOWN (not fabricated)</dd>
                           </div>
                         </dl>
+
+                        {measured.length < bundle.defects.length && (() => {
+                          const reasons = bundle.defects
+                            .filter((d) => !d.earliestObservedRev)
+                            .map((d) => explainUnknownDefect(d.defectId, bundle.matrix))
+                            .filter((r): r is NonNullable<typeof r> => r !== null);
+                          const hasAllPassed = reasons.some((r) => r.kind === "all_passed");
+                          const hasUntested = reasons.some((r) => r.kind === "untested");
+                          const hasErrors = reasons.some((r) => r.kind === "non_assertion_error");
+                          return (
+                            <div
+                              className="info-box"
+                              style={{ marginBottom: "14px", background: "var(--workspace-bg)" }}
+                              data-testid="debt-unknown-guide"
+                            >
+                              <h3 className="detail-heading" style={{ marginBottom: "4px" }}>
+                                Why does it say UNKNOWN here?
+                              </h3>
+                              <ul className="untested-guide-steps" style={{ marginBottom: "10px" }}>
+                                {hasAllPassed && (
+                                  <li>
+                                    <strong>Every version we tested passed:</strong> that usually
+                                    means we only checked <em>newer</em> code after the bug was
+                                    already fixed. To find when it was broken, click{" "}
+                                    <strong>Open Engine and settings</strong> and press{" "}
+                                    <strong>Scan local repository</strong> again (so older code is
+                                    included), or paste an older commit code in{" "}
+                                    <strong>Transplantation lab</strong>.
+                                  </li>
+                                )}
+                                {hasUntested && (
+                                  <li>
+                                    <strong>We haven&apos;t tested these bugs yet:</strong> we
+                                    never guess answers. Go to <strong>Engine and settings</strong>,
+                                    click <strong>Analyze bug</strong> on a fix commit, then open{" "}
+                                    <strong>Transplantation lab</strong> and click{" "}
+                                    <strong>Sweep all revisions in Docker</strong>.
+                                  </li>
+                                )}
+                                {hasErrors && (
+                                  <li>
+                                    <strong>The test couldn&apos;t run yet:</strong> usually a
+                                    missing package (like <code>node_modules</code> or{" "}
+                                    <code>pytest</code>). Open{" "}
+                                    <strong>Transplantation lab</strong> and follow the fix box
+                                    under the error message.
+                                  </li>
+                                )}
+                                <li>
+                                  <strong>Why Discovery &amp; Report dates are UNKNOWN:</strong> Git
+                                  only saves the date a change was committed, not the day a person
+                                  first noticed the bug, so we never make those dates up.
+                                </li>
+                              </ul>
+                              <div className="btn-row">
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  onClick={() => navigate("transplant")}
+                                >
+                                  Open Transplantation lab
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn"
+                                  onClick={() => navigate("settings")}
+                                >
+                                  Open Engine and settings
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         <div className="data-grid-wrap">
                           <table className="data-grid">
@@ -2587,7 +2714,7 @@ export function App() {
                           </div>
                         </dl>
 
-                        <div className="data-grid-wrap">
+                                                <div className="data-grid-wrap">
                           <table className="data-grid">
                             <thead>
                               <tr>

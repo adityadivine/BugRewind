@@ -697,4 +697,52 @@ describe("BugRewind Workbench", () => {
     fireEvent.change(customInput, { target: { value: "deadbee" } });
     expect(screen.getByText("deadbee")).toBeInTheDocument();
   });
+
+  it("explains why UNKNOWN appears in Detection debt when all tested commits passed", () => {
+    const passedBundle = buildBundleFromRealScan(
+      {
+        schema_version: "1.0.0",
+        repository_id: "repo-pass",
+        name: "PassRepo",
+        source_kind: "local",
+        origin_url: null,
+        default_branch: "main",
+        head_commit: "00000001000000000000000000000000",
+        is_shallow: false,
+        acquisition_timestamp: "2026-12-29T00:00:00Z",
+      },
+      {
+        mode: "full",
+        ref: "HEAD",
+        max_commits: 50,
+        truncated: false,
+        scan_digest: "abc",
+        revisions: [
+          {
+            sha: "00000001000000000000000000000000",
+            parents: [],
+            is_merge: false,
+            author_name: "Dev",
+            author_email: "dev@example.com",
+            author_timestamp: "2026-12-29T00:00:00Z",
+            committer_timestamp: "2026-12-29T00:00:00Z",
+            subject: "fix: sample bug",
+            body: "",
+            tags: [],
+          },
+        ],
+      }
+    );
+    passedBundle.matrix[0].cells["00000001"] = {
+      status: "PASS",
+      note: "Passed in Docker",
+    };
+    window.localStorage.setItem("bugrewind.activeBundle.v1", JSON.stringify(passedBundle));
+    window.history.replaceState({ landing: false, tab: "debt", idx: 0 }, "", "#/debt");
+    render(<App />);
+    const guide = screen.getByTestId("debt-unknown-guide");
+    expect(guide).toHaveTextContent(/Every version we tested passed/i);
+    expect(guide).toHaveTextContent(/older commit code/i);
+    expect(screen.getByRole("button", { name: "Open Transplantation lab" })).toBeInTheDocument();
+  });
 });
