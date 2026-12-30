@@ -23,10 +23,25 @@ export function buildBundleFromRealScan(
   analyses: Record<string, CommitAnalysisResult> = {}
 ): InvestigationBundle {
   const revisions = history.revisions;
-  const sampled = revisions
-    .slice(0, 5)
-    .reverse()
-    .map((r) => r.sha.slice(0, 8));
+  // Spread up to 5 sampled revisions evenly across the full scanned history
+  // (oldest -> newest) so sweeps span pre-fix and post-fix commits rather
+  // than only sampling the newest HEAD commits.
+  const sampled: string[] = [];
+  if (revisions.length <= 5) {
+    for (const r of [...revisions].reverse()) {
+      const shortSha = r.sha.slice(0, 8);
+      if (!sampled.includes(shortSha)) sampled.push(shortSha);
+    }
+  } else {
+    const oldestFirst = [...revisions].reverse();
+    const lastIdx = oldestFirst.length - 1;
+    const count = 5;
+    for (let i = 0; i < count; i += 1) {
+      const idx = Math.round((i * lastIdx) / (count - 1));
+      const shortSha = oldestFirst[idx].sha.slice(0, 8);
+      if (!sampled.includes(shortSha)) sampled.push(shortSha);
+    }
+  }
 
   const fixRevs = revisions.filter((r) => FIX_PREFIX_RE.test(r.subject));
   const defectSourceRevs = fixRevs.length > 0 ? fixRevs : revisions.slice(0, 5);
