@@ -1822,6 +1822,46 @@ export function App() {
               <div className="workspace-body-flush">
                 <div className="split-panel">
                   <div className="split-main">
+                    <div
+                      className="info-box"
+                      style={{ marginBottom: "14px", background: "var(--workspace-bg)" }}
+                      data-testid="lifecycle-guide"
+                    >
+                      <h2 className="detail-heading" style={{ marginBottom: "4px" }}>
+                        How to read this timeline
+                      </h2>
+                      <ul className="untested-guide-steps" style={{ marginBottom: "10px" }}>
+                        <li>
+                          <strong>CANDIDATE_FIX_COMMIT:</strong> a commit whose message says{" "}
+                          <code>fix: ...</code> (our best clue for when the bug was fixed).
+                        </li>
+                        <li>
+                          <strong>CANDIDATE_INTRODUCTION:</strong> an older commit that touched the
+                          same code lines (a clue, not proof, added when you click{" "}
+                          <strong>Analyze bug</strong>).
+                        </li>
+                        <li>
+                          <strong>DISCOVERY (UNKNOWN):</strong> Git never saves the day a person
+                          first spotted a bug, so we show <code>UNKNOWN</code> instead of guessing.
+                        </li>
+                      </ul>
+                      <div className="btn-row">
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigate("transplant")}
+                        >
+                          Open Transplantation lab
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => navigate("settings")}
+                        >
+                          Open Engine and settings
+                        </button>
+                      </div>
+                    </div>
                     <div className="data-grid-wrap">
                       <table className="data-grid">
                         <thead>
@@ -2840,6 +2880,33 @@ export function App() {
                     <code>schema_version: 1.0.0</code>).
                   </p>
                 </div>
+              </div>
+              <div
+                className="info-box untested-guide"
+                style={{ marginTop: "0" }}
+                data-testid="library-guide"
+              >
+                <h2 className="detail-heading" style={{ marginBottom: "4px" }}>
+                  Which file should I export?
+                </h2>
+                <ul className="untested-guide-steps">
+                  <li>
+                    <strong>Export JSON:</strong> saves your whole investigation (commits, matrix,
+                    and test results). Use <strong>Import JSON</strong> later to pick up right where
+                    you left off.
+                  </li>
+                  <li>
+                    <strong>Export CSV:</strong> opens your matrix in Excel or Google Sheets.
+                  </li>
+                  <li>
+                    <strong>Export Markdown:</strong> clean summary you can paste into a GitHub
+                    issue, pull request, or README.
+                  </li>
+                  <li>
+                    <strong>Export HTML:</strong> printable, read-only web report you can share with
+                    anyone.
+                  </li>
+                </ul>
               </div>
               <div className="command-bar" role="toolbar" aria-label="Report actions">
                 <div className="command-bar-left">

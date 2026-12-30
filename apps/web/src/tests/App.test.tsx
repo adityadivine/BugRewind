@@ -745,4 +745,16 @@ describe("BugRewind Workbench", () => {
     expect(guide).toHaveTextContent(/older commit code/i);
     expect(screen.getByRole("button", { name: "Open Transplantation lab" })).toBeInTheDocument();
   });
+
+  it("renders plain-English guides on Lifecycle timeline and Reports and library", () => {
+    window.localStorage.clear();
+    window.history.replaceState({ landing: false, tab: "lifecycle", idx: 0 }, "", "#/lifecycle");
+    const { unmount } = render(<App />);
+    expect(screen.getByTestId("lifecycle-guide")).toHaveTextContent(/How to read this timeline/i);
+    unmount();
+
+    window.history.replaceState({ landing: false, tab: "library", idx: 0 }, "", "#/library");
+    render(<App />);
+    expect(screen.getByTestId("library-guide")).toHaveTextContent(/Which file should I export\?/i);
+  });
 });
