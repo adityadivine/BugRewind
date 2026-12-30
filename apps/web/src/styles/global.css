@@ -162,7 +162,7 @@ body {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -220,7 +220,7 @@ body {
 
 .topbar-link {
   height: 30px;
-  padding: 0 10px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
