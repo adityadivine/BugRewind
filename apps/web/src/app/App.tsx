@@ -992,12 +992,8 @@ export function App() {
               >
                 GitHub
               </a>
-              <a
-                href="https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                aditya.swe.work@gmail.com
+              <a href="mailto:aditya.swe.work@gmail.com">
+                Email
               </a>
             </nav>
           </footer>
@@ -3224,12 +3220,8 @@ export function App() {
               >
                 GitHub
               </a>
-              <a
-                href="https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                aditya.swe.work@gmail.com
+              <a href="mailto:aditya.swe.work@gmail.com">
+                Email
               </a>
             </nav>
           </footer>

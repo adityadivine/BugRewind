@@ -106,13 +106,10 @@ describe("BugRewind Workbench", () => {
     render(<App />);
     const linkedin = screen.getByRole("link", { name: "LinkedIn" });
     const github = screen.getByRole("link", { name: "GitHub" });
-    const email = screen.getByRole("link", { name: "aditya.swe.work@gmail.com" });
+    const email = screen.getByRole("link", { name: "Email" });
     expect(linkedin).toHaveAttribute("href", "https://www.linkedin.com/in/adityadivine/");
     expect(github).toHaveAttribute("href", "https://github.com/adityadivine");
-    expect(email).toHaveAttribute(
-      "href",
-      "https://mail.google.com/mail/?view=cm&to=aditya.swe.work@gmail.com"
-    );
+    expect(email).toHaveAttribute("href", "mailto:aditya.swe.work@gmail.com");
   });
 
   it("scrolls smoothly to top when BugRewind logo is clicked", () => {

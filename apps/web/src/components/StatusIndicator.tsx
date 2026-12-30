@@ -60,45 +60,47 @@ export const STATUS_META: Record<
   },
 };
 
-export function StatusIcon({ status, size = 14 }: { status: CellStatus; size?: number }) {
+export function StatusIcon({ status, size = 12 }: { status: CellStatus; size?: number }) {
   const meta = STATUS_META[status];
   if (meta.kind === "pass") {
     return (
-      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
-        <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M5.2 8.2L7.1 10.1L10.9 6.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
+        <circle cx="6" cy="6" r="4" fill="currentColor" />
       </svg>
     );
   }
   if (meta.kind === "fail") {
     return (
-      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
-        <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M5.8 5.8L10.2 10.2M10.2 5.8L5.8 10.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
+        <rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.5" fill="currentColor" />
       </svg>
     );
   }
   if (meta.kind === "warn") {
     return (
-      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
-        <path d="M8 2.2L14 13H2L8 2.2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-        <path d="M8 6.4V9.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="8" cy="11.3" r="0.7" fill="currentColor" />
+      <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
+        <rect
+          x="6"
+          y="1.2"
+          width="6.8"
+          height="6.8"
+          rx="1"
+          transform="rotate(45 6 1.2)"
+          fill="currentColor"
+        />
       </svg>
     );
   }
   if (meta.kind === "info") {
     return (
-      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
-        <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.4" />
-        <path d="M8 7.3V10.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        <circle cx="8" cy="5.2" r="0.7" fill="currentColor" />
+      <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
+        <rect x="1.5" y="5" width="9" height="2" rx="1" fill="currentColor" />
       </svg>
     );
   }
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
-      <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.35" strokeDasharray="2.5 2.2" />
+    <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ color: meta.colorVar, flexShrink: 0 }}>
+      <circle cx="6" cy="6" r="3.6" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }
