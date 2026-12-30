@@ -634,7 +634,7 @@ describe("BugRewind Workbench", () => {
     render(<App />);
     const guide = screen.getByTestId("untested-cells-guide");
     expect(guide).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Why are .* cells marked Untested\?/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Why is 1 cell marked Untested\?/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Transplantation lab" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Engine and settings" })).toBeInTheDocument();
   });

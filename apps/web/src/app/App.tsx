@@ -1575,7 +1575,9 @@ export function App() {
                 <div className="info-box untested-guide" data-testid="untested-cells-guide">
                   <div>
                     <h2 className="detail-heading" style={{ marginBottom: "4px" }}>
-                      Why are {totalCells - observedCount} cells marked Untested?
+                      {totalCells - observedCount === 1
+                        ? "Why is 1 cell marked Untested?"
+                        : `Why are ${totalCells - observedCount} cells marked Untested?`}
                     </h2>
                     <p className="field-hint" style={{ margin: "0 0 8px" }}>
                       Cells stay <strong>Untested</strong> until you actually run that fix&apos;s
