@@ -459,4 +459,169 @@ describe("BugRewind Workbench", () => {
     expect(screen.getByText(/Security blueprint/i)).toBeInTheDocument();
     expect(screen.getByText(/--network=none/i)).toBeInTheDocument();
   });
+
+  it("shows plain-English IMPORT_FAILURE fix card and pre-fills image tag", async () => {
+    window.history.replaceState({ landing: false, tab: "settings", idx: 0 }, "", "#/settings");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/capabilities")) {
+        return new Response(
+          JSON.stringify({
+            engine_version: "0.1.0",
+            isolation_runtime: "docker",
+            isolation_ready: true,
+            shell_endpoints: false,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/health")) {
+        return new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith("/jobs")) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith("/repositories/inspect")) {
+        return new Response(
+          JSON.stringify({
+            repository_id: "repo-devtrack",
+            name: "DevTrack",
+            default_branch: "main",
+            head_commit: "09cf342c00000000000000000000000000000000",
+            is_shallow: false,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/history/scan")) {
+        return new Response(
+          JSON.stringify({
+            mode: "full",
+            ref: "HEAD",
+            max_commits: 50,
+            truncated: false,
+            scan_digest: "abc123def456",
+            revisions: [
+              {
+                sha: "70c493f600000000000000000000000000000000",
+                parents: [],
+                is_merge: false,
+                author_name: "Aditya",
+                author_email: "a@example.com",
+                author_timestamp: "2026-12-29T01:43:40+05:30",
+                committer_timestamp: "2026-12-29T01:43:40+05:30",
+                subject: "fix: exclude successful sign-ins from attempt budget",
+                body: "",
+                tags: [],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/commits/analyze")) {
+        return new Response(
+          JSON.stringify({
+            repository_id: "repo-devtrack",
+            repository_name: "DevTrack",
+            commit_sha: "70c493f600000000000000000000000000000000",
+            subject: "fix: exclude successful sign-ins from attempt budget",
+            author: "Aditya",
+            date: "2026-12-29T01:43:40+05:30",
+            changed_files: ["backend/test/auth.test.js"],
+            production_files: [],
+            test_files: ["backend/test/auth.test.js"],
+            introduction_candidates: [],
+            discovered_tests: [
+              {
+                file_path: "backend/test/auth.test.js",
+                symbol_name: "returns 429",
+                framework: "node-test",
+                assertion_count: 1,
+                line_start: 1,
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/experiments/sweep")) {
+        return new Response(
+          JSON.stringify({
+            status: "SWEEP_COMPLETED",
+            repository_id: "repo-devtrack",
+            defect_id: "70c493f6",
+            test_file_path: "backend/test/auth.test.js",
+            source_revision: "70c493f6",
+            fix_date: "2026-12-29T01:43:40+05:30",
+            earliest_failing_revision: null,
+            earliest_failing_date: null,
+            observed_span_days: null,
+            tested_count: 1,
+            epistemic_category: "EXPERIMENTAL_FINDING",
+            caveat: "Caveat text.",
+            results: [
+              {
+                status: "EXECUTED",
+                plan_id: "p1",
+                plan_digest: "d1",
+                runtime: "docker",
+                container_image: "node:20-alpine",
+                command: ["node", "--test"],
+                source_revision: "70c493f6",
+                target_revision: "70c493f6",
+                revision_date: "2026-12-29T01:43:40+05:30",
+                test_file_path: "backend/test/auth.test.js",
+                exit_code: 1,
+                outcome: "IMPORT_FAILURE",
+                raw_output_digest: "0123456789abcdef",
+                output_excerpt: "Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'express'",
+                epistemic_category: "EXPERIMENTAL_FINDING",
+                notes: [],
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Ephemeral bearer token"), {
+      target: { value: "tok-123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Connect local engine" }));
+    expect(await screen.findByText(/Scan a local Git repository/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Local repository path"), {
+      target: { value: "../DevTrack" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Scan local repository" }));
+    const analyzeBtn = await screen.findByRole("button", { name: "Analyze bug" });
+    fireEvent.click(analyzeBtn);
+    expect(await screen.findByRole("heading", { name: /Bug analysis:/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open DevTrack in Observatory" }));
+    fireEvent.click(screen.getByRole("button", { name: /Transplantation lab/i }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /Sweep all 1 revisions in Docker/i }));
+
+    expect(await screen.findByTestId("import-failure-guide")).toBeInTheDocument();
+    expect(screen.getByText(/Cannot find package 'express'/i)).toBeInTheDocument();
+    expect(screen.getByText(/COPY backend\/package\*\.json/i)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use devtrack-test:local in Container image" })
+    );
+    expect(screen.getByDisplayValue("devtrack-test:local")).toBeInTheDocument();
+
+    fetchSpy.mockRestore();
+  });
 });
