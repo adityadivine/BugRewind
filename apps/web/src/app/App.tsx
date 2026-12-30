@@ -235,8 +235,8 @@ function ImportFailureGuide({
   const dockerBuildCmd = isPython
     ? `cd "${safeRepoPath}"\n@'\nFROM python:3.12-slim\nWORKDIR /deps\nCOPY requirements*.txt ./\nRUN pip install --no-cache-dir pytest && pip install --no-cache-dir -r requirements.txt\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
     : pkgSubdir
-      ? `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /deps\nCOPY ${pkgSubdir}/package*.json ./${pkgSubdir}/\nRUN cd ${pkgSubdir} && npm ci\nENV NODE_PATH=/deps/${pkgSubdir}/node_modules\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
-      : `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /deps\nCOPY package*.json ./\nRUN npm ci\nENV NODE_PATH=/deps/node_modules\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`;
+      ? `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /\nCOPY ${pkgSubdir}/package*.json ./\nRUN npm ci\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
+      : `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /\nCOPY package*.json ./\nRUN npm ci\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`;
 
   return (
     <div
@@ -2240,7 +2240,7 @@ export function App() {
                         return (
                           <ImportFailureGuide
                             repoName={scannedRepo?.name ?? bundle.repository.name}
-                            repoPath={scanPath}
+                            repoPath={scannedRepo?.resolved_path ?? scanPath}
                             testFilePath={txSweepResult.test_file_path}
                             outputExcerpt={firstImportFailure.output_excerpt}
                             onUseImage={(imageTag) => {
@@ -2312,7 +2312,7 @@ export function App() {
                       {txRunResult.outcome === "IMPORT_FAILURE" && (
                         <ImportFailureGuide
                           repoName={scannedRepo?.name ?? bundle.repository.name}
-                          repoPath={scanPath}
+                          repoPath={scannedRepo?.resolved_path ?? scanPath}
                           testFilePath={txRunResult.test_file_path}
                           onUseImage={(imageTag) => {
                             setTxCustomImage(imageTag);
