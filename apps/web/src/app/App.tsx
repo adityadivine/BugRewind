@@ -373,6 +373,7 @@ export function App() {
   // Transplantation lab state (immutable preview + human approval gate)
   const [txTestId, setTxTestId] = useState<string>(SYNTHETIC_DEMO.defects[0].defectId);
   const [txTargetRev, setTxTargetRev] = useState<string>("v1.1");
+  const [txCustomRev, setTxCustomRev] = useState<string>("");
   const [txMode, setTxMode] = useState<"EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION">(
     "EXACT"
   );
@@ -621,9 +622,14 @@ export function App() {
   };
 
   const txDefect = bundle.defects.find((d) => d.defectId === txTestId) ?? bundle.defects[0];
-  const activeTxTargetRev = bundle.repository.sampledRevisions.includes(txTargetRev)
-    ? txTargetRev
-    : (bundle.repository.sampledRevisions[0] ?? txTargetRev);
+  const isKnownScannedRev = Boolean(
+    scannedHistory?.revisions.some((r) => r.sha.slice(0, 8) === txTargetRev)
+  );
+  const dropdownTxTargetRev =
+    bundle.repository.sampledRevisions.includes(txTargetRev) || isKnownScannedRev
+      ? txTargetRev
+      : (bundle.repository.sampledRevisions[0] ?? txTargetRev);
+  const activeTxTargetRev = txCustomRev.trim() || dropdownTxTargetRev;
 
   const handleCreateExperimentPlan = async () => {
     if (!txDefect || !humanApproved) return;
@@ -1503,7 +1509,7 @@ export function App() {
                   <p className="page-subtitle">
                     {bundle.sourceKind === "synthetic_demo"
                       ? "Synthetic preview only. Select any cell to inspect its evidence record. Untested cells are never interpolated."
-                      : "Imported investigation artifact. Untested cells remain explicitly marked Untested."}
+                      : `Columns show ${bundle.repository.sampledRevisions.length} evenly spaced commits (oldest to newest) across your scanned history. Untested cells remain explicitly marked Untested.`}
                   </p>
                 </div>
                 <span className="page-context">
@@ -2048,15 +2054,18 @@ export function App() {
                     <span className="field-label">Target revision</span>
                     <select
                       aria-label="Select target revision"
-                      value={activeTxTargetRev}
+                      value={dropdownTxTargetRev}
                       onChange={(e) => {
                         setTxTargetRev(e.target.value);
+                        setTxCustomRev("");
                         setHumanApproved(false);
                         setTxPlan(null);
                         setTxPlanError(null);
                       }}
                     >
-                      <optgroup label="Sampled matrix revisions (oldest to newest)">
+                      <optgroup
+                        label={`${bundle.repository.sampledRevisions.length} evenly spaced matrix revisions (oldest to newest)`}
+                      >
                         {bundle.repository.sampledRevisions.map((r) => (
                           <option key={r} value={r}>
                             {r}
@@ -2155,6 +2164,25 @@ export function App() {
                       </dd>
                     </div>
                   </dl>
+                  <label className="field" style={{ maxWidth: "420px", marginBottom: "12px" }}>
+                    <span className="field-label">Custom commit SHA or tag (optional override)</span>
+                    <input
+                      type="text"
+                      value={txCustomRev}
+                      onChange={(e) => {
+                        setTxCustomRev(e.target.value);
+                        setHumanApproved(false);
+                        setTxPlan(null);
+                        setTxPlanError(null);
+                      }}
+                      placeholder="e.g. abc1234 or v1.0.0"
+                    />
+                    <span className="field-hint">
+                      Overrides the dropdown above for <strong>Create approved experiment plan</strong>{" "}
+                      and <strong>Run in isolated Docker</strong>, letting you test any commit or tag
+                      even outside the scan window.
+                    </span>
+                  </label>
                   <label className="field" style={{ maxWidth: "420px", marginBottom: "12px" }}>
                     <span className="field-label">Container image (optional override)</span>
                     <input

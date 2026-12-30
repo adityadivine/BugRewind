@@ -685,4 +685,16 @@ describe("BugRewind Workbench", () => {
       "00000014",
     ]);
   });
+
+  it("supports custom commit SHA override and labels evenly spaced revisions", () => {
+    window.localStorage.clear();
+    window.history.replaceState({ landing: false, tab: "transplant", idx: 0 }, "", "#/transplant");
+    render(<App />);
+    const select = screen.getByLabelText("Select target revision");
+    expect(select.innerHTML).toContain("evenly spaced matrix revisions");
+
+    const customInput = screen.getByLabelText(/Custom commit SHA or tag/i);
+    fireEvent.change(customInput, { target: { value: "deadbee" } });
+    expect(screen.getByText("deadbee")).toBeInTheDocument();
+  });
 });
