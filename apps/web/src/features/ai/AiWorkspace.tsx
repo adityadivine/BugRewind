@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ProgressBar } from "../../components/ProgressBar";
 import {
   isBrowserLlmLoaded,
   loadBrowserLlm,
@@ -46,6 +47,7 @@ export function AiWorkspace({
   const [loading, setLoading] = useState(false);
   const [browserLlmReady, setBrowserLlmReady] = useState<boolean>(isBrowserLlmLoaded());
   const [browserLlmStatus, setBrowserLlmStatus] = useState<string | null>(null);
+  const [browserLlmPercent, setBrowserLlmPercent] = useState<number | null>(null);
   const [browserLlmLoading, setBrowserLlmLoading] = useState<boolean>(false);
   const [browserSummary, setBrowserSummary] = useState<string | null>(null);
 
@@ -175,15 +177,20 @@ export function AiWorkspace({
 
   const handleLoadBrowserLlm = async () => {
     setSynthError(null);
+    setBrowserLlmPercent(null);
     setBrowserLlmLoading(true);
     try {
-      await loadBrowserLlm((status) => setBrowserLlmStatus(status));
+      await loadBrowserLlm((status, percent) => {
+        setBrowserLlmStatus(status);
+        if (typeof percent === "number") setBrowserLlmPercent(percent);
+      });
       setBrowserLlmReady(true);
     } catch (err) {
       setSynthError(
         err instanceof Error ? err.message : "Failed to load SmolLM2-135M in browser."
       );
       setBrowserLlmStatus(null);
+      setBrowserLlmPercent(null);
     } finally {
       setBrowserLlmLoading(false);
     }
@@ -193,9 +200,19 @@ export function AiWorkspace({
     if (!results || results.length === 0) return;
     setSynthError(null);
     setBrowserSummary(null);
+    setBrowserLlmPercent(null);
     setBrowserLlmLoading(true);
     try {
-      const lines = results.map((r) => `[${r.id} | ${r.date ?? "UNKNOWN"}] ${r.text}`);
+      const lines = results.map((r) => {
+        const cleanText = r.text
+          .replace(
+            /^(CANDIDATE_FIX_COMMIT|CANDIDATE_INTRODUCTION|COMMIT_RECORDED|DISCOVERY|REPAIR):\s*/i,
+            ""
+          )
+          .replace(/^[0-9a-f]{7,40}:\s*/i, "")
+          .trim();
+        return r.date ? `On ${r.date}: ${cleanText}` : cleanText;
+      });
       const text = await summarizeWithBrowserLlm(query.trim() || "evidence summary", lines);
       setBrowserSummary(text);
     } catch (err) {
@@ -321,6 +338,16 @@ export function AiWorkspace({
               </button>
             )}
           </div>
+          {loading && (
+            <ProgressBar
+              label={
+                selectedModel
+                  ? `Generating grounded synthesis with ${selectedModel}...`
+                  : "Retrieving and validating historical evidence..."
+              }
+              note="Cutoff filtering blocks all evidence dated after your selected date."
+            />
+          )}
         </section>
 
         {synthError && (
@@ -458,6 +485,22 @@ export function AiWorkspace({
                 </button>
               )}
             </div>
+            {browserLlmLoading && (
+              <ProgressBar
+                label={
+                  browserLlmReady
+                    ? "Generating plain-English summary with SmolLM2-135M..."
+                    : browserLlmStatus || "Downloading SmolLM2-135M (~100 MB, cached once)..."
+                }
+                percent={browserLlmReady ? null : browserLlmPercent}
+                note={
+                  browserLlmReady
+                    ? "Runs 100% locally in your browser CPU/WebGPU. Nothing is uploaded."
+                    : "Cached by your browser after the first download."
+                }
+                testId="browser-llm-progress"
+              />
+            )}
             {browserLlmStatus && (
               <p className="field-hint" style={{ marginTop: "10px" }}>
                 Status: <strong>{browserLlmStatus}</strong>

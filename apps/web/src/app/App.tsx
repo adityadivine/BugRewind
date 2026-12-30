@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { CopyCommand } from "../components/CopyCommand";
+import { ProgressBar } from "../components/ProgressBar";
 import {
   BeakerIcon,
   BookIcon,
@@ -384,19 +385,6 @@ export function App() {
   const [txRunLoading, setTxRunLoading] = useState<boolean>(false);
   const [txSweepResult, setTxSweepResult] = useState<ExperimentSweepResult | null>(null);
   const [txSweepLoading, setTxSweepLoading] = useState<boolean>(false);
-  const [txElapsedSeconds, setTxElapsedSeconds] = useState<number>(0);
-
-  useEffect(() => {
-    if (!txRunLoading && !txSweepLoading) {
-      setTxElapsedSeconds(0);
-      return;
-    }
-    const startedAt = Date.now();
-    const timer = window.setInterval(() => {
-      setTxElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
-    }, 500);
-    return () => window.clearInterval(timer);
-  }, [txRunLoading, txSweepLoading]);
 
   // Connected local engine state (token strictly in memory, never persisted)
   const [engineUrl, setEngineUrl] = useState<string>("http://127.0.0.1:8765");
@@ -2246,37 +2234,22 @@ export function App() {
                       </>
                     )}
                   </div>
-                  {(txRunLoading || txSweepLoading) && (
-                    <div
-                      className="docker-progress"
-                      role="status"
-                      aria-live="polite"
-                      data-testid="docker-progress"
-                    >
-                      <div className="docker-progress-head">
-                        <span>
-                          {txSweepLoading
-                            ? `Sweeping ${bundle.repository.sampledRevisions.length} revisions in isolated Docker...`
-                            : "Running regression test in isolated Docker..."}
-                        </span>
-                        <span className="docker-progress-meta">{txElapsedSeconds}s elapsed</span>
-                      </div>
-                      <div
-                        className="docker-progress-track"
-                        role="progressbar"
-                        aria-label={
-                          txSweepLoading
-                            ? "Docker revision sweep in progress"
-                            : "Docker test run in progress"
-                        }
-                      >
-                        <div className="docker-progress-fill" />
-                      </div>
-                      <p className="field-hint" style={{ margin: "6px 0 0" }}>
-                        Each revision runs inside a hardened offline container (--network=none). Do
-                        not close this tab until it finishes.
-                      </p>
-                    </div>
+                  {(txPlanLoading || txRunLoading || txSweepLoading) && (
+                    <ProgressBar
+                      label={
+                        txSweepLoading
+                          ? `Sweeping ${bundle.repository.sampledRevisions.length} revisions in isolated Docker...`
+                          : txRunLoading
+                            ? "Running regression test in isolated Docker..."
+                            : "Creating immutable experiment plan..."
+                      }
+                      note={
+                        txPlanLoading
+                          ? "Computing SHA-256 digest of the approved experiment protocol."
+                          : "Each revision runs inside a hardened offline container (--network=none). Do not close this tab until it finishes."
+                      }
+                      testId="docker-progress"
+                    />
                   )}
                   {engineCaps && scannedRepo && !txTestFilePath && (
                     <p className="field-hint" style={{ marginTop: "8px" }}>
@@ -2941,6 +2914,20 @@ export function App() {
                         </button>
                       )}
                     </div>
+                    {scanLoading && (
+                      <ProgressBar
+                        label="Scanning local Git repository (read-only)..."
+                        note="Reading commit history without modifying your repository."
+                        testId="scan-progress"
+                      />
+                    )}
+                    {analyzingSha && (
+                      <ProgressBar
+                        label={`Analyzing commit ${analyzingSha.slice(0, 8)}...`}
+                        note="Inspecting diff to find modified test files and candidate introducing commits."
+                        testId="analyze-progress"
+                      />
+                    )}
                     {scanError && <div className="error-banner">{scanError}</div>}
                     {scannedRepo && scannedHistory && (
                       <div style={{ marginTop: "16px" }}>
