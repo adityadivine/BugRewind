@@ -638,4 +638,51 @@ describe("BugRewind Workbench", () => {
     expect(screen.getByRole("button", { name: "Open Transplantation lab" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Engine and settings" })).toBeInTheDocument();
   });
+
+  it("samples revisions evenly across the full scanned history (oldest to newest)", () => {
+    const revisions = Array.from({ length: 21 }, (_, idx) => {
+      const n = 20 - idx; // newest first, matching git log order
+      const hex = n.toString(16).padStart(8, "0");
+      return {
+        sha: `${hex}00000000000000000000000000000000`,
+        parents: [],
+        is_merge: false,
+        author_name: "Dev",
+        author_email: "dev@example.com",
+        author_timestamp: "2026-12-29T00:00:00Z",
+        committer_timestamp: "2026-12-29T00:00:00Z",
+        subject: n === 15 ? "fix: sample bug" : `chore: commit ${n}`,
+        body: "",
+        tags: [],
+      };
+    });
+    const real = buildBundleFromRealScan(
+      {
+        schema_version: "1.0.0",
+        repository_id: "repo-span",
+        name: "SpanRepo",
+        source_kind: "local",
+        origin_url: null,
+        default_branch: "main",
+        head_commit: revisions[0].sha,
+        is_shallow: false,
+        acquisition_timestamp: "2026-12-29T00:00:00Z",
+      },
+      {
+        mode: "full",
+        ref: "HEAD",
+        max_commits: 50,
+        truncated: false,
+        scan_digest: "deadbeef",
+        revisions,
+      }
+    );
+    expect(real.repository.sampledRevisions).toEqual([
+      "00000000",
+      "00000005",
+      "0000000a",
+      "0000000f",
+      "00000014",
+    ]);
+  });
 });

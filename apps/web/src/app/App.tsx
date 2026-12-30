@@ -2068,11 +2068,39 @@ export function App() {
                         setTxPlanError(null);
                       }}
                     >
-                      {bundle.repository.sampledRevisions.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
+                      <optgroup label="Sampled matrix revisions (oldest to newest)">
+                        {bundle.repository.sampledRevisions.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {scannedHistory &&
+                        scannedHistory.revisions.length >
+                          bundle.repository.sampledRevisions.length && (
+                          <optgroup label="All scanned commits (pick older/pre-fix)">
+                            {[...scannedHistory.revisions]
+                              .reverse()
+                              .filter(
+                                (rev) =>
+                                  !bundle.repository.sampledRevisions.includes(
+                                    rev.sha.slice(0, 8)
+                                  )
+                              )
+                              .map((rev) => {
+                                const shortSha = rev.sha.slice(0, 8);
+                                const subj =
+                                  rev.subject.length > 34
+                                    ? `${rev.subject.slice(0, 31)}...`
+                                    : rev.subject;
+                                return (
+                                  <option key={rev.sha} value={shortSha} title={rev.subject}>
+                                    {shortSha} · {subj}
+                                  </option>
+                                );
+                              })}
+                          </optgroup>
+                        )}
                     </select>
                   </label>
                   <label className="field">
