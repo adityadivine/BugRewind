@@ -1725,45 +1725,176 @@ export function App() {
                 <div>
                   <h1 className="page-title">Detection debt</h1>
                   <p className="page-subtitle">
-                    Retrospective opportunity intervals measure elapsed time between earliest
-                    sampled failing revision and documented report or repair. Unknown discovery dates
-                    are never fabricated.
+                    See how long each bug remained observable in older revisions before it was
+                    reported or repaired. Unknown discovery dates are never guessed or fabricated.
                   </p>
                 </div>
               </div>
-              <div className="workspace-body">
-                <div className="data-grid-wrap">
-                  <table className="data-grid">
-                    <thead>
-                      <tr>
-                        <th>Issue</th>
-                        <th>Defect</th>
-                        <th>Observed opportunity (days)</th>
-                        <th>Earliest sampled rev</th>
-                        <th>Report date</th>
-                        <th>Repair date</th>
-                        <th>Discovery date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bundle.defects.map((d) => (
-                        <tr key={d.defectId}>
-                          <td>
-                            <code>{d.issueRef}</code>
-                          </td>
-                          <td>{d.title}</td>
-                          <td>{d.opportunityDays ?? "UNKNOWN"}</td>
-                          <td>
-                            <code>{d.earliestObservedRev ?? "UNKNOWN"}</code>
-                          </td>
-                          <td>{d.reportDate ? d.reportDate.slice(0, 10) : "UNKNOWN"}</td>
-                          <td>{d.repairDate ? d.repairDate.slice(0, 10) : "UNKNOWN"}</td>
-                          <td>{d.discoveryDate ?? "UNKNOWN"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              <div className="workspace-body" style={{ maxWidth: "1080px" }}>
+                {(() => {
+                  const measured = bundle.defects.filter(
+                    (d) => typeof d.opportunityDays === "number"
+                  );
+                  const maxDays = measured.reduce(
+                    (m, d) => Math.max(m, d.opportunityDays ?? 0),
+                    0
+                  );
+                  const avgDays =
+                    measured.length > 0
+                      ? Math.round(
+                          measured.reduce((s, d) => s + (d.opportunityDays ?? 0), 0) /
+                            measured.length
+                        )
+                      : null;
+
+                  return (
+                    <>
+                      <section className="quickstart-card" style={{ marginBottom: "20px" }}>
+                        <div className="quickstart-step-tag">Observed detectability intervals</div>
+                        <dl className="summary-strip" style={{ marginBottom: "16px" }}>
+                          <div className="summary-item">
+                            <dt>Measured defects</dt>
+                            <dd>
+                              {measured.length} / {bundle.defects.length}
+                            </dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Longest observed span</dt>
+                            <dd>{measured.length > 0 ? `${maxDays} days` : "UNKNOWN"}</dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Average observed span</dt>
+                            <dd>{avgDays !== null ? `${avgDays} days` : "UNKNOWN"}</dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Actual discovery dates</dt>
+                            <dd>UNKNOWN (not fabricated)</dd>
+                          </div>
+                        </dl>
+
+                        <div className="data-grid-wrap">
+                          <table className="data-grid">
+                            <thead>
+                              <tr>
+                                <th>Issue</th>
+                                <th>Defect</th>
+                                <th>Observed span</th>
+                                <th>Earliest failing rev</th>
+                                <th>Report date</th>
+                                <th>Repair date</th>
+                                <th>Discovery date</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {bundle.defects.map((d) => {
+                                const days = d.opportunityDays;
+                                const pct =
+                                  typeof days === "number" && maxDays > 0
+                                    ? Math.max(6, Math.round((days / maxDays) * 100))
+                                    : 0;
+                                return (
+                                  <tr key={d.defectId}>
+                                    <td>
+                                      <code>{d.issueRef}</code>
+                                    </td>
+                                    <td>{d.title}</td>
+                                    <td style={{ minWidth: "150px" }}>
+                                      {typeof days === "number" ? (
+                                        <div>
+                                          <strong style={{ fontSize: "13px" }}>
+                                            {days} day{days === 1 ? "" : "s"}
+                                          </strong>
+                                          <div
+                                            style={{
+                                              height: "5px",
+                                              background: "var(--surface-hover)",
+                                              borderRadius: "3px",
+                                              marginTop: "4px",
+                                              overflow: "hidden",
+                                            }}
+                                            aria-hidden="true"
+                                          >
+                                            <div
+                                              style={{
+                                                width: `${pct}%`,
+                                                height: "100%",
+                                                background: "var(--brand-primary)",
+                                                borderRadius: "3px",
+                                              }}
+                                            />
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <span className="epistemic-tag">UNKNOWN</span>
+                                      )}
+                                    </td>
+                                    <td>
+                                      <code>{d.earliestObservedRev ?? "UNKNOWN"}</code>
+                                    </td>
+                                    <td>{d.reportDate ? d.reportDate.slice(0, 10) : "UNKNOWN"}</td>
+                                    <td>{d.repairDate ? d.repairDate.slice(0, 10) : "UNKNOWN"}</td>
+                                    <td>{d.discoveryDate ?? "UNKNOWN"}</td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      <div className="quickstart-grid">
+                        <section className="quickstart-card">
+                          <div className="quickstart-step-tag">Plain-English guide</div>
+                          <h2 className="quickstart-card-title">What is detection debt?</h2>
+                          <p className="quickstart-card-desc">
+                            <strong>Detection debt</strong> is the elapsed time between the{" "}
+                            <strong>earliest older commit</strong> where a bug&apos;s regression
+                            test actually failed and the date the bug was reported or fixed.
+                          </p>
+                          <p className="field-hint" style={{ marginTop: "auto" }}>
+                            It measures <em>retrospective detectability</em>, not blame. A long span
+                            does not prove someone could have known to write that test earlier.
+                          </p>
+                        </section>
+
+                        <section className="quickstart-card">
+                          <div className="quickstart-step-tag">Populate real intervals</div>
+                          <h2 className="quickstart-card-title">How to measure your own repo</h2>
+                          <ol className="docs-steps">
+                            <li>
+                              Connect the local engine and click <strong>Analyze bug</strong> on a{" "}
+                              <code>fix:</code> commit.
+                            </li>
+                            <li>
+                              Open <strong>Transplantation lab</strong>, approve the plan, and click{" "}
+                              <strong>Sweep all revisions in Docker</strong>.
+                            </li>
+                            <li>
+                              Return here or check <strong>Lifecycle timeline</strong> to see the
+                              exact observed day span automatically filled in.
+                            </li>
+                          </ol>
+                          <div className="btn-row" style={{ marginTop: "auto" }}>
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              onClick={() => navigate("transplant")}
+                            >
+                              Open transplantation lab
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              onClick={() => navigate("lifecycle")}
+                            >
+                              View lifecycle timeline
+                            </button>
+                          </div>
+                        </section>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </>
           )}
@@ -2155,61 +2286,150 @@ export function App() {
                 <div>
                   <h1 className="page-title">Cross-repository analysis</h1>
                   <p className="page-subtitle">
-                    {savedBundles.length > 0
-                      ? `Aggregating ${savedBundles.length} saved real/imported repository bundle${savedBundles.length === 1 ? "" : "s"}. Pooled metrics always expose explicit denominators.`
-                      : "Synthetic illustrative aggregation. Scan real repositories in Engine and settings to populate live cross-repository metrics."}
+                    Compare defect coverage across multiple repositories while keeping every
+                    sample size and denominator explicit. Correlations do not imply causation.
                   </p>
                 </div>
               </div>
-              <div className="workspace-body">
-                <div className="data-grid-wrap">
-                  <table className="data-grid">
-                    <thead>
-                      <tr>
-                        <th>Repository</th>
-                        <th>Language</th>
-                        <th>Defects</th>
-                        <th>Observed / sampled</th>
-                        <th>Observation ratio</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {savedBundles.length > 0 ? (
-                        (() => {
-                          let totalDefects = 0;
-                          let totalObserved = 0;
-                          let totalCellsAll = 0;
-                          const rows = savedBundles.map((b) => {
-                            const sampled = b.repository.sampledRevisions;
-                            const cells = b.matrix.length * sampled.length;
-                            const obs = b.matrix.reduce(
-                              (acc, r) =>
-                                acc +
-                                sampled.filter((rev) => {
-                                  const st = r.cells[rev]?.status ?? "UNTESTED";
-                                  return st !== "UNTESTED" && st !== "UNKNOWN";
-                                }).length,
-                              0
-                            );
-                            totalDefects += b.defects.length;
-                            totalObserved += obs;
-                            totalCellsAll += cells;
-                            const ratio = cells > 0 ? (obs / cells).toFixed(4) : "N/A";
-                            return (
-                              <tr key={b.repository_id}>
-                                <td>{b.repository.name}</td>
-                                <td>{b.repository.language}</td>
-                                <td>{b.defects.length}</td>
-                                <td>
-                                  {obs} / {cells}
-                                </td>
-                                <td>{ratio}</td>
+              <div className="workspace-body" style={{ maxWidth: "1080px" }}>
+                {(() => {
+                  const usingReal = savedBundles.length > 0;
+                  const entries = usingReal
+                    ? savedBundles.map((b) => {
+                        const sampled = b.repository.sampledRevisions;
+                        const cells = b.matrix.length * sampled.length;
+                        const obs = b.matrix.reduce(
+                          (acc, r) =>
+                            acc +
+                            sampled.filter((rev) => {
+                              const st = r.cells[rev]?.status ?? "UNTESTED";
+                              return st !== "UNTESTED" && st !== "UNKNOWN";
+                            }).length,
+                          0
+                        );
+                        return {
+                          id: b.repository_id,
+                          name: b.repository.name,
+                          language: b.repository.language,
+                          defects: b.defects.length,
+                          observed: obs,
+                          total: cells,
+                        };
+                      })
+                    : [
+                        {
+                          id: "syn-auth",
+                          name: "acme/auth-core (synthetic)",
+                          language: "Python",
+                          defects: 3,
+                          observed: 13,
+                          total: 15,
+                        },
+                        {
+                          id: "syn-billing",
+                          name: "acme/billing-web (synthetic)",
+                          language: "TypeScript",
+                          defects: 2,
+                          observed: 7,
+                          total: 10,
+                        },
+                      ];
+
+                  const totalDefects = entries.reduce((s, e) => s + e.defects, 0);
+                  const totalObserved = entries.reduce((s, e) => s + e.observed, 0);
+                  const totalCellsAll = entries.reduce((s, e) => s + e.total, 0);
+                  const pooledRatio =
+                    totalCellsAll > 0 ? (totalObserved / totalCellsAll).toFixed(4) : "N/A";
+
+                  return (
+                    <>
+                      <section className="quickstart-card" style={{ marginBottom: "20px" }}>
+                        <div className="section-header" style={{ marginBottom: "10px" }}>
+                          <div className="quickstart-step-tag" style={{ marginBottom: 0 }}>
+                            {usingReal ? "Live saved repositories" : "Synthetic example preview"}
+                          </div>
+                          <span className="epistemic-tag">
+                            {usingReal ? "OBSERVED / SAVED" : "ILLUSTRATIVE ONLY"}
+                          </span>
+                        </div>
+
+                        <dl className="summary-strip" style={{ marginBottom: "16px" }}>
+                          <div className="summary-item">
+                            <dt>Repositories</dt>
+                            <dd>{entries.length}</dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Total defects</dt>
+                            <dd>{totalDefects}</dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Observed / sampled cells</dt>
+                            <dd>
+                              {totalObserved} / {totalCellsAll}
+                            </dd>
+                          </div>
+                          <div className="summary-item">
+                            <dt>Pooled coverage ratio</dt>
+                            <dd>
+                              <strong>{pooledRatio}</strong>
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <div className="data-grid-wrap">
+                          <table className="data-grid">
+                            <thead>
+                              <tr>
+                                <th>Repository</th>
+                                <th>Language / branch</th>
+                                <th>Defects</th>
+                                <th>Observed / sampled</th>
+                                <th>Coverage</th>
                               </tr>
-                            );
-                          });
-                          return (
-                            <>
-                              {rows}
+                            </thead>
+                            <tbody>
+                              {entries.map((row) => {
+                                const pct =
+                                  row.total > 0 ? Math.round((row.observed / row.total) * 100) : 0;
+                                return (
+                                  <tr key={row.id}>
+                                    <td>{row.name}</td>
+                                    <td>{row.language}</td>
+                                    <td>{row.defects}</td>
+                                    <td>
+                                      {row.observed} / {row.total}
+                                    </td>
+                                    <td style={{ minWidth: "150px" }}>
+                                      <div>
+                                        <span style={{ fontSize: "12.5px" }}>
+                                          {row.total > 0
+                                            ? `${(row.observed / row.total).toFixed(4)} (${pct}%)`
+                                            : "N/A"}
+                                        </span>
+                                        <div
+                                          style={{
+                                            height: "5px",
+                                            background: "var(--surface-hover)",
+                                            borderRadius: "3px",
+                                            marginTop: "4px",
+                                            overflow: "hidden",
+                                          }}
+                                          aria-hidden="true"
+                                        >
+                                          <div
+                                            style={{
+                                              width: `${pct}%`,
+                                              height: "100%",
+                                              background: "var(--brand-primary)",
+                                              borderRadius: "3px",
+                                            }}
+                                          />
+                                        </div>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
                               <tr>
                                 <td>
                                   <strong>Pooled total</strong>
@@ -2224,52 +2444,57 @@ export function App() {
                                   </strong>
                                 </td>
                                 <td>
-                                  <strong>
-                                    {totalCellsAll > 0
-                                      ? (totalObserved / totalCellsAll).toFixed(4)
-                                      : "N/A"}
-                                  </strong>
+                                  <strong>{pooledRatio}</strong>
                                 </td>
                               </tr>
-                            </>
-                          );
-                        })()
-                      ) : (
-                        <>
-                          <tr>
-                            <td>acme/auth-core (synthetic)</td>
-                            <td>Python</td>
-                            <td>3</td>
-                            <td>13 / 15</td>
-                            <td>0.8667</td>
-                          </tr>
-                          <tr>
-                            <td>acme/billing-web (synthetic)</td>
-                            <td>TypeScript</td>
-                            <td>2</td>
-                            <td>7 / 10</td>
-                            <td>0.7000</td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <strong>Pooled total</strong>
-                            </td>
-                            <td>Mixed</td>
-                            <td>
-                              <strong>5</strong>
-                            </td>
-                            <td>
-                              <strong>20 / 25</strong>
-                            </td>
-                            <td>
-                              <strong>0.8000</strong>
-                            </td>
-                          </tr>
-                        </>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      <div className="quickstart-grid">
+                        <section className="quickstart-card">
+                          <div className="quickstart-step-tag">Scientific validity</div>
+                          <h2 className="quickstart-card-title">Why denominators stay visible</h2>
+                          <p className="quickstart-card-desc">
+                            Bare percentages hide small sample sizes. BugRewind always reports raw{" "}
+                            <strong>observed / sampled</strong> cell counts alongside every ratio so
+                            large and small repositories are compared honestly.
+                          </p>
+                          <p className="field-hint" style={{ marginTop: "auto" }}>
+                            Note: Untested cells are never interpolated or counted as passing.
+                          </p>
+                        </section>
+
+                        <section className="quickstart-card">
+                          <div className="quickstart-step-tag">Add more repositories</div>
+                          <h2 className="quickstart-card-title">Build a real comparison</h2>
+                          <p className="quickstart-card-desc">
+                            Scan additional local Git repositories or import exported BugRewind JSON
+                            bundles. Every saved repository automatically updates this table and the
+                            pooled total.
+                          </p>
+                          <div className="btn-row" style={{ marginTop: "auto" }}>
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              onClick={() => navigate("settings")}
+                            >
+                              Scan local repository
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              onClick={() => navigate("library")}
+                            >
+                              Import JSON bundle
+                            </button>
+                          </div>
+                        </section>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </>
           )}
