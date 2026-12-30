@@ -197,19 +197,20 @@ export function LandingPage({
               ))}
             </tbody>
           </table>
-          <div className="legend-strip" aria-label="Plain-English status legend">
-            <span>
-              <StatusIndicator status="PASS" /> Test ran and passed
+          <div className="legend-strip legend-strip-grid" aria-label="Plain-English status legend">
+            <span className="legend-item">
+              <StatusIndicator status="PASS" /> <span>Test ran and passed</span>
             </span>
-            <span>
-              <StatusIndicator status="MATCHING_REGRESSION_FAILURE" /> Bug reproduced in this old
-              version
+            <span className="legend-item">
+              <StatusIndicator status="MATCHING_REGRESSION_FAILURE" />{" "}
+              <span>Bug reproduced in this old version</span>
             </span>
-            <span>
-              <StatusIndicator status="INCOMPATIBLE" /> Feature did not exist yet in this version
+            <span className="legend-item">
+              <StatusIndicator status="INCOMPATIBLE" />{" "}
+              <span>Feature did not exist yet in this version</span>
             </span>
-            <span>
-              <StatusIndicator status="UNTESTED" /> Not run (never guessed)
+            <span className="legend-item">
+              <StatusIndicator status="UNTESTED" /> <span>Not run (never guessed)</span>
             </span>
           </div>
         </div>
