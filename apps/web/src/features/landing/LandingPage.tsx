@@ -64,8 +64,9 @@ export function LandingPage({
 
         <div className="quickstart-grid">
           <div className="quickstart-card">
-            <div className="quickstart-step-tag">Option A · No install</div>
-            <h3 className="quickstart-card-title">Explore right here in your browser</h3>
+            <h3 className="quickstart-card-title">
+              Explore right here in your browser (no install)
+            </h3>
             <p className="quickstart-card-desc">
               GitHub Pages hosts a static version of the workbench loaded with a sample project (
               <code>acme/auth-core</code>).
@@ -95,8 +96,9 @@ export function LandingPage({
           </div>
 
           <div className="quickstart-card">
-            <div className="quickstart-step-tag">Option B · Your own Git repo</div>
-            <h3 className="quickstart-card-title">Run the Python engine locally</h3>
+            <h3 className="quickstart-card-title">
+              Run the Python engine on your own Git repo
+            </h3>
             <p className="quickstart-card-desc">
               Browsers cannot read your local Git repos or start Docker containers. Run these
               exact commands on your machine:

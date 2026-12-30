@@ -248,8 +248,9 @@ export function AiWorkspace({
         )}
 
         <section className="quickstart-card" style={{ marginBottom: "20px" }}>
-          <div className="quickstart-step-tag">Step 1 · Cutoff-filtered search (0 MB, instant)</div>
-          <h2 className="quickstart-card-title">Retrieve grounded historical evidence</h2>
+          <h2 className="quickstart-card-title">
+            Search historical evidence (cutoff-filtered, instant)
+          </h2>
           <p className="quickstart-card-desc">
             Anything dated <strong>after</strong> your cutoff date (or missing a date) is blocked
             so future bug reports and fixes cannot leak backwards into history.
@@ -409,8 +410,9 @@ export function AiWorkspace({
 
         <div className="quickstart-grid">
           <section className="quickstart-card">
-            <div className="quickstart-step-tag">Step 2 · Optional in-browser AI</div>
-            <h2 className="quickstart-card-title">What is SmolLM2-135M?</h2>
+            <h2 className="quickstart-card-title">
+              What is SmolLM2-135M? (optional in-browser AI)
+            </h2>
             <p className="quickstart-card-desc">
               <strong>SmolLM2-135M-Instruct</strong> is a tiny open-source language model from
               Hugging Face (135 million parameters) that runs <strong>100% inside your browser</strong>{" "}
@@ -464,8 +466,9 @@ export function AiWorkspace({
           </section>
 
           <section className="quickstart-card">
-            <div className="quickstart-step-tag">How BugRewind keeps AI honest</div>
-            <h2 className="quickstart-card-title">3 ways to use this workspace</h2>
+            <h2 className="quickstart-card-title">
+              3 ways to use this workspace (and stay grounded)
+            </h2>
             <ol className="docs-steps">
               <li>
                 <strong>Instant offline search (0 MB):</strong> Deterministic cutoff-filtered

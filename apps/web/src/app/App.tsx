@@ -1750,7 +1750,9 @@ export function App() {
                   return (
                     <>
                       <section className="quickstart-card" style={{ marginBottom: "20px" }}>
-                        <div className="quickstart-step-tag">Observed detectability intervals</div>
+                        <h2 className="quickstart-card-title" style={{ marginBottom: "14px" }}>
+                          Observed detectability intervals
+                        </h2>
                         <dl className="summary-strip" style={{ marginBottom: "16px" }}>
                           <div className="summary-item">
                             <dt>Measured defects</dt>
@@ -1834,7 +1836,6 @@ export function App() {
 
                       <div className="quickstart-grid">
                         <section className="quickstart-card">
-                          <div className="quickstart-step-tag">Plain-English guide</div>
                           <h2 className="quickstart-card-title">What is detection debt?</h2>
                           <p className="quickstart-card-desc">
                             <strong>Detection debt</strong> is the elapsed time between the{" "}
@@ -1848,8 +1849,9 @@ export function App() {
                         </section>
 
                         <section className="quickstart-card">
-                          <div className="quickstart-step-tag">Populate real intervals</div>
-                          <h2 className="quickstart-card-title">How to measure your own repo</h2>
+                          <h2 className="quickstart-card-title">
+                            How to measure detection debt on your repo
+                          </h2>
                           <ol className="docs-steps">
                             <li>
                               Connect the local engine and click <strong>Analyze bug</strong> on a{" "}
@@ -2334,10 +2336,10 @@ export function App() {
                   return (
                     <>
                       <section className="quickstart-card" style={{ marginBottom: "20px" }}>
-                        <div className="section-header" style={{ marginBottom: "10px" }}>
-                          <div className="quickstart-step-tag" style={{ marginBottom: 0 }}>
+                        <div className="section-header" style={{ marginBottom: "14px" }}>
+                          <h2 className="quickstart-card-title" style={{ marginBottom: 0 }}>
                             {usingReal ? "Live saved repositories" : "Synthetic example preview"}
-                          </div>
+                          </h2>
                           <span className="epistemic-tag">
                             {usingReal ? "OBSERVED / SAVED" : "ILLUSTRATIVE ONLY"}
                           </span>
@@ -2434,8 +2436,9 @@ export function App() {
 
                       <div className="quickstart-grid">
                         <section className="quickstart-card">
-                          <div className="quickstart-step-tag">Scientific validity</div>
-                          <h2 className="quickstart-card-title">Why denominators stay visible</h2>
+                          <h2 className="quickstart-card-title">
+                            Why sample denominators stay visible
+                          </h2>
                           <p className="quickstart-card-desc">
                             Bare percentages hide small sample sizes. BugRewind always reports raw{" "}
                             <strong>observed / sampled</strong> cell counts alongside every ratio so
@@ -2447,8 +2450,9 @@ export function App() {
                         </section>
 
                         <section className="quickstart-card">
-                          <div className="quickstart-step-tag">Add more repositories</div>
-                          <h2 className="quickstart-card-title">Build a real comparison</h2>
+                          <h2 className="quickstart-card-title">
+                            Add more repositories to compare
+                          </h2>
                           <p className="quickstart-card-desc">
                             Scan additional local Git repositories or import exported BugRewind JSON
                             bundles. Every saved repository automatically updates this table and the
