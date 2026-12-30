@@ -282,11 +282,29 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
   line-height: 0;
   border: none;
   background: transparent;
   padding: 0;
   flex-shrink: 0;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.github-cat-link:hover {
+  transform: scale(1.06);
+  opacity: 0.9;
+}
+
+.github-cat-link img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  transform: scale(1.62);
+  transform-origin: center 49%;
 }
 
 .crawling-bug-track {
