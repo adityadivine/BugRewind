@@ -216,7 +216,9 @@ def create_app(
             record = inspect_local_repository(repo_path)
         except (GitCommandError, FileNotFoundError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        return record.model_dump()
+        data = record.model_dump()
+        data["resolved_path"] = str(repo_path.resolve())
+        return data
 
     @app.post("/history/scan", dependencies=[Depends(require_auth)])
     def scan_repo_history(body: ScanHistoryRequest) -> dict[str, Any]:

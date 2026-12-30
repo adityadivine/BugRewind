@@ -17,6 +17,7 @@ export interface RepositoryRecord {
   head_commit: string | null;
   is_shallow: boolean;
   acquisition_timestamp: string;
+  resolved_path?: string;
 }
 
 export interface RevisionRecord {

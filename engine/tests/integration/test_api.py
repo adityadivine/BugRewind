@@ -112,6 +112,7 @@ def test_api_inspects_and_scans_local_git_repository(tmp_path: Path) -> None:
     inspect_res = client.post("/repositories/inspect", headers=headers, json={"path": str(repo)})
     assert inspect_res.status_code == 200
     assert inspect_res.json()["name"] == "sample-repo"
+    assert inspect_res.json()["resolved_path"] == str(repo.resolve())
 
     scan_res = client.post(
         "/history/scan",

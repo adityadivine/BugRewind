@@ -495,6 +495,7 @@ describe("BugRewind Workbench", () => {
             default_branch: "main",
             head_commit: "09cf342c00000000000000000000000000000000",
             is_shallow: false,
+            resolved_path: "C:\\repos\\DevTrack",
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         );
@@ -615,7 +616,9 @@ describe("BugRewind Workbench", () => {
 
     expect(await screen.findByTestId("import-failure-guide")).toBeInTheDocument();
     expect(screen.getByText(/Cannot find package 'express'/i)).toBeInTheDocument();
-    expect(screen.getByText(/COPY backend\/package\*\.json/i)).toBeInTheDocument();
+    expect(screen.getByText(/cd "C:\\repos\\DevTrack"/i)).toBeInTheDocument();
+    expect(screen.getByText(/WORKDIR \//i)).toBeInTheDocument();
+    expect(screen.getByText(/COPY backend\/package\*\.json \.\//i)).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Use devtrack-test:local in Container image" })
