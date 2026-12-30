@@ -166,8 +166,6 @@ All AI output is clearly labeled `AI_INTERPRETATION`. AI can never invent dates,
 |---|---|
 | [`SECURITY.md`](SECURITY.md) | Security model, isolation invariants, and reporting |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to contribute and run local checks |
-| [`PROGRESS.md`](PROGRESS.md) | Milestone history and completed work |
-| [`PLAN.md`](PLAN.md) | Architecture and technical design |
 | [`RESEARCH.md`](RESEARCH.md) | Prior art and methodology notes |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
