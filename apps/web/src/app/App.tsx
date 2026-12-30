@@ -207,6 +207,79 @@ function getInitialTheme(): "light" | "dark" {
   return "light";
 }
 
+function ImportFailureGuide({
+  repoName,
+  repoPath,
+  testFilePath,
+  outputExcerpt,
+  onUseImage,
+}: {
+  repoName: string;
+  repoPath: string;
+  testFilePath: string;
+  outputExcerpt?: string;
+  onUseImage: (imageTag: string) => void;
+}) {
+  const safeSlug =
+    repoName
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "repo";
+  const imageTag = `${safeSlug}-test:local`;
+  const isPython = testFilePath.toLowerCase().endsWith(".py");
+  const normalizedPath = testFilePath.replace(/\\/g, "/");
+  const pkgSubdir =
+    !isPython && normalizedPath.includes("/") ? normalizedPath.split("/")[0] : "";
+  const safeRepoPath = repoPath.trim() || "<path-to-repo>";
+
+  const dockerBuildCmd = isPython
+    ? `cd "${safeRepoPath}"\n@'\nFROM python:3.12-slim\nWORKDIR /deps\nCOPY requirements*.txt ./\nRUN pip install --no-cache-dir pytest && pip install --no-cache-dir -r requirements.txt\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
+    : pkgSubdir
+      ? `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /deps\nCOPY ${pkgSubdir}/package*.json ./${pkgSubdir}/\nRUN cd ${pkgSubdir} && npm ci\nENV NODE_PATH=/deps/${pkgSubdir}/node_modules\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
+      : `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /deps\nCOPY package*.json ./\nRUN npm ci\nENV NODE_PATH=/deps/node_modules\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`;
+
+  return (
+    <div
+      className="info-box"
+      style={{ marginTop: "12px", marginBottom: "12px" }}
+      data-testid="import-failure-guide"
+    >
+      <h4 className="detail-heading" style={{ marginBottom: "6px" }}>
+        Why did this return IMPORT_FAILURE?
+      </h4>
+      <p className="field-hint" style={{ marginBottom: "10px" }}>
+        BugRewind runs containers offline (<code>--network=none</code>) by design, so default images
+        do not contain your repo&apos;s installed packages. Build a one-time local image with
+        dependencies installed, then re-run the sweep.
+      </p>
+      {outputExcerpt && outputExcerpt.trim() && (
+        <div className="cli-block" style={{ marginBottom: "10px" }}>
+          <div className="cli-block-head">
+            <span className="cli-label">Missing dependency output (first IMPORT_FAILURE)</span>
+          </div>
+          <code className="cli-cmd">{outputExcerpt}</code>
+        </div>
+      )}
+      <CopyCommand
+        label={`Build local offline test image (${imageTag})`}
+        command={dockerBuildCmd}
+        hint={
+          isPython
+            ? "Adjust requirements.txt if your Python project uses pyproject.toml."
+            : pkgSubdir
+              ? `Adjust ${pkgSubdir}/package*.json if your dependencies live at the repo root.`
+              : "Adjust package*.json if your test imports packages from a subfolder (for example backend/)."
+        }
+      />
+      <div className="btn-row" style={{ marginTop: "10px" }}>
+        <button type="button" className="btn" onClick={() => onUseImage(imageTag)}>
+          Use {imageTag} in Container image
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
   const [route, setRoute] = useState<RouteState>(() => {
@@ -2016,8 +2089,9 @@ export function App() {
                       placeholder="Auto: python:3.12-slim or node:20-alpine"
                     />
                     <span className="field-hint">
-                      For repos needing extra packages (pytest, vitest, node_modules), supply a
-                      local pre-built image name.
+                      Default images (<code>python:3.12-slim</code>, <code>node:20-alpine</code>)
+                      run offline with no repo packages. If tests import external dependencies,
+                      supply a local pre-built image name here.
                     </span>
                   </label>
                   <label className="checkbox-row">
@@ -2158,6 +2232,24 @@ export function App() {
                         </table>
                       </div>
                       <p className="field-hint">{txSweepResult.caveat}</p>
+                      {(() => {
+                        const firstImportFailure = txSweepResult.results.find(
+                          (r) => r.outcome === "IMPORT_FAILURE"
+                        );
+                        if (!firstImportFailure) return null;
+                        return (
+                          <ImportFailureGuide
+                            repoName={scannedRepo?.name ?? bundle.repository.name}
+                            repoPath={scanPath}
+                            testFilePath={txSweepResult.test_file_path}
+                            outputExcerpt={firstImportFailure.output_excerpt}
+                            onUseImage={(imageTag) => {
+                              setTxCustomImage(imageTag);
+                              setTxRunError(null);
+                            }}
+                          />
+                        );
+                      })()}
                       <div className="btn-row" style={{ marginTop: "10px" }}>
                         <button
                           type="button"
@@ -2217,6 +2309,17 @@ export function App() {
                           {note}
                         </p>
                       ))}
+                      {txRunResult.outcome === "IMPORT_FAILURE" && (
+                        <ImportFailureGuide
+                          repoName={scannedRepo?.name ?? bundle.repository.name}
+                          repoPath={scanPath}
+                          testFilePath={txRunResult.test_file_path}
+                          onUseImage={(imageTag) => {
+                            setTxCustomImage(imageTag);
+                            setTxRunError(null);
+                          }}
+                        />
+                      )}
                       <div className="btn-row" style={{ marginTop: "10px" }}>
                         <button
                           type="button"
