@@ -23,10 +23,10 @@ export function isBrowserLlmLoaded(): boolean {
 }
 
 export async function loadBrowserLlm(
-  onProgress?: (status: string) => void
+  onProgress?: (status: string, percent?: number) => void
 ): Promise<void> {
   if (cachedGenerator) {
-    onProgress?.("Ready (already loaded in browser)");
+    onProgress?.("Ready (already loaded in browser)", 100);
     return;
   }
   onProgress?.("Loading Transformers.js runtime...");
@@ -43,11 +43,12 @@ export async function loadBrowserLlm(
     dtype: "q4",
     progress_callback: (info) => {
       if (typeof info.progress === "number") {
-        onProgress?.(`Downloading model... ${Math.round(info.progress)}%`);
+        const pct = Math.round(info.progress);
+        onProgress?.(`Downloading model... ${pct}%`, pct);
       }
     },
   });
-  onProgress?.("Ready (in-browser)");
+  onProgress?.("Ready (in-browser)", 100);
 }
 
 export async function summarizeWithBrowserLlm(
@@ -67,14 +68,14 @@ export async function summarizeWithBrowserLlm(
       {
         role: "system",
         content:
-          "You are BugRewind's grounded assistant. Summarize ONLY the provided evidence in 2 short sentences. Never invent dates, commits, or root causes.",
+          "You explain software commit history in plain English. Write 1 or 2 short, clear sentences summarizing ONLY the facts below. Do not output IDs, codes, brackets, or commit hashes. Never invent dates or causes.",
       },
       {
         role: "user",
-        content: `Query: ${query}\n\nEvidence:\n${context}\n\nShort grounded summary:`,
+        content: `Topic: ${query}\n\nCommits:\n${context}\n\nPlain-English summary (1-2 sentences):`,
       },
     ],
-    { max_new_tokens: 96, do_sample: false }
+    { max_new_tokens: 80, do_sample: false }
   );
 
   const generated = out?.[0]?.generated_text;
