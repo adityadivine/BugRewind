@@ -28,7 +28,7 @@ describe("BugRewind Workbench", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Try interactive demo" })[0]);
     expect(screen.getByRole("heading", { name: "Observatory" })).toBeInTheDocument();
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Synthetic demo/i);
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/Static mode/i);
     expect(screen.getByText(/Historical defect landscape/i)).toBeInTheDocument();
   });
 

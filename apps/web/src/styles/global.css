@@ -243,7 +243,7 @@ body {
 }
 
 .topbar-link svg {
-  transform: translateY(0.5px);
+  transform: translateY(1.5px);
 }
 
 .topbar-link:hover {

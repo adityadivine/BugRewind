@@ -868,7 +868,7 @@ export function App() {
                 : engineCaps
                   ? `Connected · Engine v${engineCaps.version}`
                   : bundle.sourceKind === "synthetic_demo"
-                    ? "Static mode · Synthetic demo"
+                    ? "Static mode"
                     : "Static mode · Imported bundle"}
             </span>
           )}
