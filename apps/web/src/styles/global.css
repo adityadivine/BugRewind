@@ -15,8 +15,8 @@
   --surface-secondary: #f9fafb;
   --surface-hover: #f1f3f5;
   --surface-pressed: #e6e9ed;
-  --surface-selected: #eef2ff;
-  --surface-selected-hover: #e0e7ff;
+  --surface-selected: #eef2f6;
+  --surface-selected-hover: #e4ebf2;
   --code-bg: #f3f4f6;
   --code-fg: #1f2328;
   --code-border: #dfe2e6;
@@ -38,12 +38,12 @@
   --border-subtle: #e5e7eb;
   --border-strong: #b8bfc9;
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 0 0 1px rgba(16, 24, 40, 0.03);
-  --shadow-card-hover: 0 4px 12px rgba(16, 24, 40, 0.07), 0 0 0 1px rgba(27, 86, 219, 0.14);
+  --shadow-card-hover: 0 6px 16px rgba(16, 24, 40, 0.06), 0 0 0 1px rgba(43, 79, 122, 0.14);
 
-  /* Brand — refined deep cobalt accent (zero neon, zero purple) */
-  --brand-primary: #1b56db;
-  --brand-hover: #1746b5;
-  --brand-pressed: #123892;
+  /* Brand — calm neutral slate-blue (restrained, zero neon, zero purple) */
+  --brand-primary: #2b4f7a;
+  --brand-hover: #234166;
+  --brand-pressed: #1b3352;
 
   /* Semantic icon & subtle wash colors */
   --status-pass: #1a7f37;
@@ -52,7 +52,7 @@
   --status-fail-bg: rgba(180, 35, 24, 0.06);
   --status-warn: #9a5700;
   --status-warn-bg: rgba(154, 87, 0, 0.06);
-  --status-info: #1b56db;
+  --status-info: #2b4f7a;
   --error-surface: #fef3f2;
   --error-border: #fecdca;
 
@@ -81,8 +81,8 @@
   --surface-secondary: #202227;
   --surface-hover: #282a31;
   --surface-pressed: #31343d;
-  --surface-selected: #20293d;
-  --surface-selected-hover: #27324a;
+  --surface-selected: #1f2733;
+  --surface-selected-hover: #26303f;
   --code-bg: #12141a;
   --code-fg: #e6e8ec;
   --code-border: #2c303a;
@@ -104,12 +104,12 @@
   --border-subtle: #282a31;
   --border-strong: #494d58;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(96, 150, 255, 0.28);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(126, 161, 204, 0.28);
 
-  /* Brand */
-  --brand-primary: #4c82f7;
-  --brand-hover: #6594f8;
-  --brand-pressed: #366de0;
+  /* Brand — calm desaturated steel-blue */
+  --brand-primary: #6d93c4;
+  --brand-hover: #84a6d1;
+  --brand-pressed: #587fae;
 
   /* Semantic icon & subtle wash colors */
   --status-pass: #57c278;
@@ -118,7 +118,7 @@
   --status-fail-bg: rgba(240, 117, 124, 0.1);
   --status-warn: #e5ad55;
   --status-warn-bg: rgba(229, 173, 85, 0.1);
-  --status-info: #6594f8;
+  --status-info: #7ea1cc;
   --error-surface: #342022;
   --error-border: #6e363b;
 }
@@ -514,6 +514,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease, box-shadow 140ms ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -523,6 +524,7 @@ body {
 
 .btn:active:not(:disabled) {
   background: var(--surface-pressed);
+  transform: scale(0.985);
 }
 
 .btn:disabled {
@@ -1646,4 +1648,71 @@ tr:focus-visible {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* =========================================================
+ * Tasteful Micro-Animations (GPU-only, reduced-motion safe)
+ * ========================================================= */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.landing-hero {
+  animation: viewFadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-section {
+  animation: viewFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+
+.workspace-body,
+.docs-content {
+  animation: viewFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.quickstart-card {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.quickstart-card:hover {
+  transform: translateY(-1px);
+}
+
+.nav-tab,
+.topbar-link,
+.matrix-cell-btn,
+.data-grid tbody tr td {
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.metric-bar-track {
+  height: 5px;
+  background: var(--surface-hover);
+  border-radius: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.metric-bar-fill {
+  height: 100%;
+  background: var(--brand-primary);
+  border-radius: 3px;
+  transform-origin: left center;
+  animation: barGrow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
