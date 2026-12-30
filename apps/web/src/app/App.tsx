@@ -384,6 +384,19 @@ export function App() {
   const [txRunLoading, setTxRunLoading] = useState<boolean>(false);
   const [txSweepResult, setTxSweepResult] = useState<ExperimentSweepResult | null>(null);
   const [txSweepLoading, setTxSweepLoading] = useState<boolean>(false);
+  const [txElapsedSeconds, setTxElapsedSeconds] = useState<number>(0);
+
+  useEffect(() => {
+    if (!txRunLoading && !txSweepLoading) {
+      setTxElapsedSeconds(0);
+      return;
+    }
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      setTxElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [txRunLoading, txSweepLoading]);
 
   // Connected local engine state (token strictly in memory, never persisted)
   const [engineUrl, setEngineUrl] = useState<string>("http://127.0.0.1:8765");
@@ -1510,6 +1523,52 @@ export function App() {
                 </span>
               </div>
 
+              {observedCount < totalCells && (
+                <div className="info-box untested-guide" data-testid="untested-cells-guide">
+                  <div>
+                    <h2 className="detail-heading" style={{ marginBottom: "4px" }}>
+                      Why are {totalCells - observedCount} cells marked Untested?
+                    </h2>
+                    <p className="field-hint" style={{ margin: "0 0 8px" }}>
+                      Cells stay <strong>Untested</strong> until you actually run that fix&apos;s
+                      regression test in isolated Docker. BugRewind never guesses or interpolates
+                      untested results.
+                    </p>
+                    <ol className="untested-guide-steps">
+                      <li>
+                        In <strong>Engine and settings</strong>, click <strong>Analyze bug</strong>{" "}
+                        on a fix commit to discover its test file.
+                      </li>
+                      <li>
+                        In <strong>Transplantation lab</strong>, select that test, check the human
+                        approval box, and run <strong>Sweep all revisions in Docker</strong>.
+                      </li>
+                      <li>
+                        Return here to inspect each cell. A row showing <strong>Passed</strong> on
+                        every tested commit means those sampled revisions were already fixed; sample
+                        older commits before the fix to see where the bug first fails.
+                      </li>
+                    </ol>
+                  </div>
+                  <div className="btn-row" style={{ marginTop: "10px" }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => navigate("transplant")}
+                    >
+                      Open Transplantation lab
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => navigate("settings")}
+                    >
+                      Open Engine and settings
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="command-bar" role="toolbar" aria-label="Matrix filters">
                 <div className="command-bar-left">
                   <input
@@ -2159,6 +2218,38 @@ export function App() {
                       </>
                     )}
                   </div>
+                  {(txRunLoading || txSweepLoading) && (
+                    <div
+                      className="docker-progress"
+                      role="status"
+                      aria-live="polite"
+                      data-testid="docker-progress"
+                    >
+                      <div className="docker-progress-head">
+                        <span>
+                          {txSweepLoading
+                            ? `Sweeping ${bundle.repository.sampledRevisions.length} revisions in isolated Docker...`
+                            : "Running regression test in isolated Docker..."}
+                        </span>
+                        <span className="docker-progress-meta">{txElapsedSeconds}s elapsed</span>
+                      </div>
+                      <div
+                        className="docker-progress-track"
+                        role="progressbar"
+                        aria-label={
+                          txSweepLoading
+                            ? "Docker revision sweep in progress"
+                            : "Docker test run in progress"
+                        }
+                      >
+                        <div className="docker-progress-fill" />
+                      </div>
+                      <p className="field-hint" style={{ margin: "6px 0 0" }}>
+                        Each revision runs inside a hardened offline container (--network=none). Do
+                        not close this tab until it finishes.
+                      </p>
+                    </div>
+                  )}
                   {engineCaps && scannedRepo && !txTestFilePath && (
                     <p className="field-hint" style={{ marginTop: "8px" }}>
                       To execute this commit in Docker, run <strong>Analyze bug</strong> first in{" "}

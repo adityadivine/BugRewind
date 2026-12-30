@@ -627,4 +627,15 @@ describe("BugRewind Workbench", () => {
 
     fetchSpy.mockRestore();
   });
+
+  it("explains why matrix cells are Untested with direct navigation buttons", () => {
+    window.localStorage.clear();
+    window.history.replaceState({ landing: false, tab: "matrix", idx: 0 }, "", "#/matrix");
+    render(<App />);
+    const guide = screen.getByTestId("untested-cells-guide");
+    expect(guide).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Why are .* cells marked Untested\?/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Transplantation lab" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Engine and settings" })).toBeInTheDocument();
+  });
 });
