@@ -27,6 +27,8 @@ interface CitationResult {
   text: string;
 }
 
+const EXAMPLE_QUERIES = ["token", "cache", "session", "report"];
+
 export function AiWorkspace({
   bundle,
   engineConnected,
@@ -99,34 +101,39 @@ export function AiWorkspace({
     setResults(hits);
   };
 
-  const handleSearch = async () => {
-    const q = query.trim();
+  const buildPayloadItems = () => [
+    ...bundle.lifecycle.map((ev) => ({
+      evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
+      repository_id: bundle.repository_id,
+      source_timestamp: ev.date,
+      content: `${ev.eventType}: ${ev.label}`,
+    })),
+    ...bundle.defects.map((d) => ({
+      evidence_id: d.defectId,
+      repository_id: bundle.repository_id,
+      defect_id: d.defectId,
+      source_timestamp: d.reportDate
+        ? d.reportDate.slice(0, 10)
+        : d.repairDate?.slice(0, 10) ?? null,
+      content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
+    })),
+  ];
+
+  const handleSearch = async (overrideQuery?: string) => {
+    const q = (overrideQuery ?? query).trim();
+    if (overrideQuery !== undefined) setQuery(overrideQuery);
+    setBrowserSummary(null);
     if (!engineConnected || !engineUrl || !engineToken || !q) {
       runOfflineFilter(q);
       return;
     }
     setLoading(true);
     try {
-      const items = [
-        ...bundle.lifecycle.map((ev) => ({
-          evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
-          repository_id: bundle.repository_id,
-          source_timestamp: ev.date,
-          content: `${ev.eventType}: ${ev.label}`,
-        })),
-        ...bundle.defects.map((d) => ({
-          evidence_id: d.defectId,
-          repository_id: bundle.repository_id,
-          defect_id: d.defectId,
-          source_timestamp: d.reportDate ? d.reportDate.slice(0, 10) : d.repairDate?.slice(0, 10) ?? null,
-          content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
-        })),
-      ];
       const resp = await retrieveAiEvidence(engineUrl, engineToken, {
         query: q,
         cutoff_date: cutoffDate || undefined,
         repository_id: bundle.repository_id,
-        items,
+        items: buildPayloadItems(),
       });
       setRetrievalEngine(resp.engine);
       setResults(
@@ -151,29 +158,12 @@ export function AiWorkspace({
     setSynthesis(null);
     setLoading(true);
     try {
-      const items = [
-        ...bundle.lifecycle.map((ev) => ({
-          evidence_id: `lc-${ev.eventType}-${ev.date ?? "unk"}`,
-          repository_id: bundle.repository_id,
-          source_timestamp: ev.date,
-          content: `${ev.eventType}: ${ev.label}`,
-        })),
-        ...bundle.defects.map((d) => ({
-          evidence_id: d.defectId,
-          repository_id: bundle.repository_id,
-          defect_id: d.defectId,
-          source_timestamp: d.reportDate
-            ? d.reportDate.slice(0, 10)
-            : d.repairDate?.slice(0, 10) ?? null,
-          content: `${d.issueRef} ${d.title} (${d.regressionTest})`,
-        })),
-      ];
       const res = await synthesizeAiReport(engineUrl, engineToken, {
         query: q,
         repository_id: bundle.repository_id,
         cutoff_date: cutoffDate || undefined,
         model: selectedModel || undefined,
-        items,
+        items: buildPayloadItems(),
       });
       setSynthesis(res);
     } catch (err) {
@@ -221,18 +211,16 @@ export function AiWorkspace({
         <div>
           <h1 className="page-title">AI assistant</h1>
           <p className="page-subtitle">
-            {engineConnected
-              ? "Connected to local engine: uses SQLite FTS5 cutoff-filtered retrieval with secret redaction."
-              : "Offline mode: deterministic cutoff-filtered evidence retrieval with zero cloud APIs."}{" "}
-            AI cannot approve or execute experiments.
+            Search historical evidence strictly as of a cutoff date, with zero cloud APIs. AI can
+            summarize citations you retrieve, but can never invent dates or approve experiments.
           </p>
         </div>
       </div>
 
-      <div className="workspace-body" style={{ maxWidth: "960px" }}>
+      <div className="workspace-body" style={{ maxWidth: "1040px" }}>
         {engineConnected && (
-          <div className="info-box" style={{ marginBottom: "16px" }}>
-            <div className="section-header" style={{ marginBottom: 0 }}>
+          <div className="info-box" style={{ marginBottom: "18px" }}>
+            <div className="section-header" style={{ marginBottom: 0, gap: "10px" }}>
               <span>
                 <strong>Local Ollama status:</strong>{" "}
                 {ollama === null
@@ -259,77 +247,89 @@ export function AiWorkspace({
           </div>
         )}
 
-        <div className="form-grid">
-          <label className="field">
-            <span className="field-label">Investigation query</span>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. token, cache, report"
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Historical knowledge cutoff date</span>
-            <input
-              type="date"
-              value={cutoffDate}
-              onChange={(e) => setCutoffDate(e.target.value)}
-            />
-          </label>
-        </div>
-
-        <div className="btn-row" style={{ marginBottom: "16px" }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={loading}
-            onClick={handleSearch}
-          >
-            {loading ? "Retrieving..." : "Retrieve grounded evidence"}
-          </button>
-          {engineConnected && (
-            <button
-              type="button"
-              className="btn"
-              disabled={loading || !query.trim()}
-              onClick={handleSynthesize}
-            >
-              {selectedModel
-                ? `Synthesize with ${selectedModel}`
-                : "Synthesize report (LangGraph)"}
-            </button>
-          )}
-          {!browserLlmReady ? (
-            <button
-              type="button"
-              className="btn"
-              disabled={browserLlmLoading}
-              onClick={handleLoadBrowserLlm}
-            >
-              {browserLlmLoading ? "Loading model..." : "Load SmolLM2-135M (~100 MB)"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn"
-              disabled={browserLlmLoading || !results || results.length === 0}
-              onClick={handleSummarizeInBrowser}
-            >
-              {browserLlmLoading ? "Summarizing..." : "Summarize with SmolLM2-135M"}
-            </button>
-          )}
-        </div>
-
-        {browserLlmStatus && (
-          <p className="field-hint" style={{ marginBottom: "12px" }}>
-            In-browser AI: <strong>{browserLlmStatus}</strong> (runs locally via Transformers.js;
-            zero bytes uploaded).
+        <section className="quickstart-card" style={{ marginBottom: "20px" }}>
+          <div className="quickstart-step-tag">Step 1 · Cutoff-filtered search (0 MB, instant)</div>
+          <h2 className="quickstart-card-title">Retrieve grounded historical evidence</h2>
+          <p className="quickstart-card-desc">
+            Anything dated <strong>after</strong> your cutoff date (or missing a date) is blocked
+            so future bug reports and fixes cannot leak backwards into history.
           </p>
+
+          <div className="form-grid">
+            <label className="field">
+              <span className="field-label">Investigation query</span>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="e.g. token, cache, session, report"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Historical knowledge cutoff date</span>
+              <input
+                type="date"
+                value={cutoffDate}
+                onChange={(e) => setCutoffDate(e.target.value)}
+              />
+              <span className="field-hint">
+                Try <code>2024-06-01</code> to see BugRewind abstain when no past evidence exists.
+              </span>
+            </label>
+          </div>
+
+          <div
+            className="btn-row"
+            style={{ marginBottom: "14px", alignItems: "center", gap: "8px" }}
+          >
+            <span className="field-hint" style={{ marginRight: "2px" }}>
+              Try:
+            </span>
+            {EXAMPLE_QUERIES.map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                className="btn"
+                style={{ height: "26px", fontSize: "12px", padding: "0 10px" }}
+                onClick={() => handleSearch(sample)}
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+
+          <div className="btn-row">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={loading}
+              onClick={() => handleSearch()}
+            >
+              {loading ? "Retrieving..." : "Retrieve grounded evidence"}
+            </button>
+            {engineConnected && (
+              <button
+                type="button"
+                className="btn"
+                disabled={loading || !query.trim()}
+                onClick={handleSynthesize}
+              >
+                {selectedModel
+                  ? `Synthesize with ${selectedModel}`
+                  : "Synthesize report (LangGraph)"}
+              </button>
+            )}
+          </div>
+        </section>
+
+        {synthError && (
+          <div className="error-banner" style={{ marginBottom: "16px" }}>
+            {synthError}
+          </div>
         )}
 
         {browserSummary && (
-          <div className="info-box" style={{ marginBottom: "16px" }}>
+          <div className="quickstart-card" style={{ marginBottom: "18px" }}>
             <div className="section-header" style={{ marginBottom: "8px" }}>
               <h2 className="detail-heading">In-browser summary</h2>
               <span className="epistemic-tag">
@@ -344,10 +344,8 @@ export function AiWorkspace({
           </div>
         )}
 
-        {synthError && <div className="error-banner">{synthError}</div>}
-
         {synthesis && (
-          <div className="info-box" style={{ marginBottom: "16px" }}>
+          <div className="quickstart-card" style={{ marginBottom: "18px" }}>
             <div className="section-header" style={{ marginBottom: "8px" }}>
               <h2 className="detail-heading">Grounded synthesis ({synthesis.status})</h2>
               <span className="epistemic-tag">
@@ -364,7 +362,7 @@ export function AiWorkspace({
         )}
 
         {results !== null && (
-          <div className="info-box" data-testid="ai-results">
+          <div className="quickstart-card" data-testid="ai-results" style={{ marginBottom: "20px" }}>
             <div className="section-header" style={{ marginBottom: "8px" }}>
               <h2 className="detail-heading">
                 {results.length === 0
@@ -408,6 +406,89 @@ export function AiWorkspace({
             )}
           </div>
         )}
+
+        <div className="quickstart-grid">
+          <section className="quickstart-card">
+            <div className="quickstart-step-tag">Step 2 · Optional in-browser AI</div>
+            <h2 className="quickstart-card-title">What is SmolLM2-135M?</h2>
+            <p className="quickstart-card-desc">
+              <strong>SmolLM2-135M-Instruct</strong> is a tiny open-source language model from
+              Hugging Face (135 million parameters) that runs <strong>100% inside your browser</strong>{" "}
+              via Transformers.js. Nothing leaves your device and no API key is required.
+            </p>
+            <dl className="summary-strip" style={{ marginBottom: "14px" }}>
+              <div className="summary-item">
+                <dt>Download</dt>
+                <dd>~100 MB (cached once)</dd>
+              </div>
+              <div className="summary-item">
+                <dt>Privacy</dt>
+                <dd>Zero data uploaded</dd>
+              </div>
+              <div className="summary-item">
+                <dt>Accuracy</dt>
+                <dd>Short summaries only</dd>
+              </div>
+            </dl>
+            <p className="field-hint" style={{ marginBottom: "14px" }}>
+              <strong>Why download it?</strong> Only if you want a plain-English 2-sentence summary
+              of retrieved evidence right here on GitHub Pages without installing Ollama. You can
+              skip it completely and still search all evidence instantly.
+            </p>
+            <div className="btn-row" style={{ marginTop: "auto" }}>
+              {!browserLlmReady ? (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={browserLlmLoading}
+                  onClick={handleLoadBrowserLlm}
+                >
+                  {browserLlmLoading ? "Loading model..." : "Load SmolLM2-135M (~100 MB)"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={browserLlmLoading || !results || results.length === 0}
+                  onClick={handleSummarizeInBrowser}
+                >
+                  {browserLlmLoading ? "Summarizing..." : "Summarize retrieved evidence"}
+                </button>
+              )}
+            </div>
+            {browserLlmStatus && (
+              <p className="field-hint" style={{ marginTop: "10px" }}>
+                Status: <strong>{browserLlmStatus}</strong>
+              </p>
+            )}
+          </section>
+
+          <section className="quickstart-card">
+            <div className="quickstart-step-tag">How BugRewind keeps AI honest</div>
+            <h2 className="quickstart-card-title">3 ways to use this workspace</h2>
+            <ol className="docs-steps">
+              <li>
+                <strong>Instant offline search (0 MB):</strong> Deterministic cutoff-filtered
+                matching. Always works on GitHub Pages with zero downloads.
+              </li>
+              <li>
+                <strong>In-browser SmolLM2-135M (~100 MB, opt-in):</strong> Writes a brief summary
+                strictly from the citations returned above. Faster on desktop WebGPU; slower on
+                phones.
+              </li>
+              <li>
+                <strong>Connected local engine (Ollama + LangGraph):</strong> Run{" "}
+                <code>bugrewind serve</code> to unlock SQLite FTS5 retrieval, LangGraph citation
+                validation, and your own larger Ollama models.
+              </li>
+            </ol>
+            <p className="field-hint" style={{ marginTop: "auto" }}>
+              All AI summaries are labeled <code>AI_INTERPRETATION</code>. Only verified Docker
+              executions count as <code>EXPERIMENTAL_FINDING</code>, and AI can never approve
+              experiments.
+            </p>
+          </section>
+        </div>
       </div>
     </>
   );
