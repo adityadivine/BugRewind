@@ -45,3 +45,9 @@ The stamp winds up, compresses at 31.6 seconds and lifts to reveal an inked cred
 ## M94 • Animated commit graph
 
 The credits now trace two merging branches above the tagline. The stamp and seal are 20% smaller, the repository address sits lower and the license line reads “An MIT-licensed software”. The thump and escape keep their timing.
+
+## M113 • Evidence and AI walkthrough
+
+The 44-second trailer follows synthetic case #42 through the current evidence inspector, lifecycle, detection debt, AI assistant and report export. The cutoff changes from June 19 to June 20 to reveal the citation. In-browser summarization is shown as an option. The seven-bar extension keeps the original cartoon ending intact.
+
+The red bug fights the cursor during the walkthrough. The latest matrix capture includes the singular Untested heading. Export checks track the bug and both cutoff markers. The README uses a GitHub attachment for inline playback and retains a downloadable copy.

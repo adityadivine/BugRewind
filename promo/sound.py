@@ -191,7 +191,7 @@ bed = np.concatenate(
         score[join - bar + span :],
     ]
 )
-# No music edits during the UI shot. Leave the extra 171 ms for the final gag.
+# Keep the original score continuous through the initial site reveal.
 demo = 22 * rate
 assert np.array_equal(bed[demo : 26 * rate], score[demo - rate - bar : 25 * rate - bar])
 # Leave space for the contact and its short wooden resonance.
@@ -221,6 +221,61 @@ effect(32.16, 2, 0, 1.2, 0.26, 1.96, (0.62, 0.62))
 for i in range(6):
     cue(32.92 + i * 0.102, 0.2, 0.29, 0.14)
 effect(33.03, 6, 3.41, 4.29, 0.43, 1.4, (0.51, 0.98))
+
+# Extend only the music under the new screens. Seven bars are exactly ten
+# seconds. Crossfade matching phrases and keep the paper crash on its own cut.
+paper = 808 * rate // 30
+extra = 10 * rate
+join = round(25.38 * rate)
+span = round(0.38 * rate)
+assert join + span < paper
+extended = np.concatenate([bed[:join], bed[join - extra :]])
+fade = np.sin(np.linspace(0, np.pi / 2, span)[:, None]) ** 2
+extended[join : join + span] = (
+    bed[join : join + span] * (1 - fade) + extended[join : join + span] * fade
+)
+fx_only = mix.copy()
+fx_only[: len(bed)] -= bed
+mix = np.concatenate([fx_only[:paper], np.zeros((extra, 2)), fx_only[paper:]])
+mix[: len(extended)] += extended
+assert np.array_equal(extended[paper + extra :], bed[paper:])
+assert np.array_equal(extended[demo : 25 * rate], bed[demo : 25 * rate])
+
+# Pencil, page turn, date clicks, results and export.
+effect(26.94, 1.5, 0.13, 0.82, 0.25, 1.85, (0.4, -0.3))
+cue(27.32, 5.37, 5.56, 0.22)
+effect(28.45, 5, 0.86, 1.4, 0.22, 1.2, (-0.1, 0.32))
+cue(29.12, 7.53, 7.79, 0.23)
+effect(29.8, 1.5, 0.15, 0.94, 0.23, 1.96)
+cue(30.84, 11.86, 12.08, 0.35)
+cue(31.03, 18.5, 18.8, 0.23)
+cue(32.22, 5.35, 5.57, 0.3)
+cue(32.39, 7.53, 7.78, 0.31)
+cue(35.46, 11.86, 12.08, 0.35)
+cue(34.64, 7.53, 7.78, 0.23)
+cue(36.72, 11.86, 12.08, 0.41)
+
+
+# Match the bug's actions to frames relative to the start of the demo.
+def beat(frame):
+    return (658 + frame) / 30
+
+
+takes["panic"] = read("panic")
+effect(beat(3), 6, 3.41, 3.88, 0.26, 1.58, (0.8, 0.36))
+effect(beat(18), 6, 0.08, 1.42, 0.22, 1.38, (0.45, -0.05))
+effect(beat(78), 2, 0, 1.2, 0.39, 1.75, (0.34, -0.21))
+effect(beat(104), 1.5, 0.08, 1.02, 0.34, 1.77, (0.62, -0.42))
+for frame in (172, 175, 178, 181, 184, 187):
+    cue(beat(frame), 0.2, 0.29, 0.11)
+effect(beat(208), 2, 0, 0.91, 0.22, 1.89, (-0.28, 0.35))
+cue(beat(281), 7.53, 7.74, 0.19)
+effect(beat(301), "panic", 0, 0.46, 0.44, 0.83, (0.32, 0.32))
+effect(beat(310), "panic", 1.87, 2.58, 0.58, 0.94, (0.43, -0.32))
+effect(beat(314), 6, 0.22, 1.45, 0.21, 2.24, (0.41, 0.7))
+effect(beat(366), "panic", 0, 0.33, 0.3, 1.34, (0.78, 0.44))
+effect(beat(424), 6, 0.11, 1.21, 0.25, 1.81, (0.48, 0.12))
+effect(beat(443), 2, 0, 0.41, 0.38, 2.1, (0.37, 0.88))
 save("opening", trim(mix, 0, 8))
 save("score", mix)
 
