@@ -106,10 +106,10 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(126, 161, 204, 0.28);
 
-  /* Brand — calm desaturated steel-blue */
-  --brand-primary: #6d93c4;
-  --brand-hover: #84a6d1;
-  --brand-pressed: #587fae;
+  /* Brand — calm desaturated steel-blue (AA+ contrast with white text) */
+  --brand-primary: #4a73a6;
+  --brand-hover: #5b84b8;
+  --brand-pressed: #3c618f;
 
   /* Semantic icon & subtle wash colors */
   --status-pass: #57c278;
@@ -1002,13 +1002,6 @@ select:hover {
   box-shadow: var(--shadow-card-hover);
 }
 
-.quickstart-step-tag {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--brand-primary);
-  margin-bottom: 6px;
-}
-
 .quickstart-card-title {
   margin: 0 0 8px;
   font-size: 17px;
@@ -1148,14 +1141,6 @@ code {
   background: var(--workspace-bg);
   box-shadow: var(--shadow-card);
   margin-bottom: 36px;
-}
-
-.landing-kicker {
-  margin: 0 0 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--brand-primary);
 }
 
 .landing-title {
