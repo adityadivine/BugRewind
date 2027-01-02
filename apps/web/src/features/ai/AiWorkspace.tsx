@@ -50,6 +50,7 @@ export function AiWorkspace({
   const [browserLlmPercent, setBrowserLlmPercent] = useState<number | null>(null);
   const [browserLlmLoading, setBrowserLlmLoading] = useState<boolean>(false);
   const [browserSummary, setBrowserSummary] = useState<string | null>(null);
+  const [useHybrid, setUseHybrid] = useState<boolean>(false);
 
   useEffect(() => {
     if (!engineConnected || !engineUrl || !engineToken) {
@@ -135,6 +136,7 @@ export function AiWorkspace({
         query: q,
         cutoff_date: cutoffDate || undefined,
         repository_id: bundle.repository_id,
+        use_hybrid: useHybrid,
         items: buildPayloadItems(),
       });
       setRetrievalEngine(resp.engine);
@@ -315,6 +317,23 @@ export function AiWorkspace({
               </button>
             ))}
           </div>
+
+          {engineConnected && (
+            <label className="checkbox-row" style={{ marginBottom: "12px" }}>
+              <input
+                type="checkbox"
+                checked={useHybrid}
+                onChange={(e) => setUseHybrid(e.target.checked)}
+              />
+              <span>
+                Use hybrid RRF retrieval (SQLite FTS5 +{" "}
+                {ollama?.embeddings_available
+                  ? `local ${ollama.embeddings_model ?? "all-MiniLM-L6-v2"}`
+                  : "nonsemantic hash fallback until uv sync --extra embeddings"}
+                )
+              </span>
+            </label>
+          )}
 
           <div className="btn-row">
             <button

@@ -302,11 +302,91 @@ export async function sweepTransplantedExperiment(
   });
 }
 
+export interface SweepProgressEvent {
+  completed: number;
+  total: number;
+  revision: string;
+  outcome: string;
+}
+
+export async function sweepTransplantedExperimentStream(
+  baseUrl: string,
+  bearerToken: string,
+  payload: {
+    path: string;
+    repository_id: string;
+    defect_id: string;
+    test_file_path: string;
+    source_revision: string;
+    target_revisions: string[];
+    adaptation_mode: "EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION";
+    container_image?: string;
+    human_approved: boolean;
+  },
+  onProgress?: (event: SweepProgressEvent) => void
+): Promise<ExperimentSweepResult> {
+  const origin = validateLoopbackUrl(baseUrl, bearerToken);
+  const resp = await fetch(`${origin}/experiments/sweep/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${bearerToken.trim()}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => "");
+    throw new Error(errText || `Sweep stream failed (HTTP ${resp.status}).`);
+  }
+  const contentType = resp.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json") || !resp.body) {
+    return (await resp.json()) as ExperimentSweepResult;
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResult: ExperimentSweepResult | null = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const evt = JSON.parse(trimmed) as
+        | ({ type: "progress" } & SweepProgressEvent)
+        | { type: "complete"; result: ExperimentSweepResult }
+        | { type: "error"; detail: string };
+      if (evt.type === "progress") {
+        onProgress?.({
+          completed: evt.completed,
+          total: evt.total,
+          revision: evt.revision,
+          outcome: evt.outcome,
+        });
+      } else if (evt.type === "complete") {
+        finalResult = evt.result;
+      } else if (evt.type === "error") {
+        throw new Error(evt.detail || "Sweep failed inside container.");
+      }
+    }
+  }
+  if (!finalResult) {
+    throw new Error("Sweep stream ended before returning results.");
+  }
+  return finalResult;
+}
+
 export interface OllamaStatus {
   available: boolean;
   base_url: string;
   installed_models: string[];
   error: string | null;
+  embeddings_available?: boolean;
+  embeddings_model?: string;
+  hybrid_available?: boolean;
 }
 
 export async function fetchAiStatus(baseUrl: string, bearerToken: string): Promise<OllamaStatus> {
@@ -330,6 +410,7 @@ export async function retrieveAiEvidence(
     query: string;
     cutoff_date?: string;
     repository_id?: string;
+    use_hybrid?: boolean;
     items: Array<{
       evidence_id: string;
       repository_id: string;
@@ -338,7 +419,14 @@ export async function retrieveAiEvidence(
       content: string;
     }>;
   }
-): Promise<{ query: string; cutoff_date: string | null; engine: string; results: AiChunkResult[] }> {
+): Promise<{
+  query: string;
+  cutoff_date: string | null;
+  engine: string;
+  embedding_model?: string;
+  is_semantic_embedding?: boolean;
+  results: AiChunkResult[];
+}> {
   return engineFetch(baseUrl, bearerToken, "/ai/retrieve", {
     method: "POST",
     body: JSON.stringify(payload),

@@ -552,7 +552,7 @@ describe("BugRewind Workbench", () => {
           { status: 200, headers: { "Content-Type": "application/json" } }
         );
       }
-      if (url.endsWith("/experiments/sweep")) {
+      if (url.endsWith("/experiments/sweep/stream") || url.endsWith("/experiments/sweep")) {
         return new Response(
           JSON.stringify({
             status: "SWEEP_COMPLETED",
@@ -756,5 +756,14 @@ describe("BugRewind Workbench", () => {
     window.history.replaceState({ landing: false, tab: "library", idx: 0 }, "", "#/library");
     render(<App />);
     expect(screen.getByTestId("library-guide")).toHaveTextContent(/Which file should I export\?/i);
+  });
+
+  it("supports custom comma-separated sweep revisions label in Transplantation lab", () => {
+    window.localStorage.clear();
+    window.history.replaceState({ landing: false, tab: "transplant", idx: 0 }, "", "#/transplant");
+    render(<App />);
+    const sweepInput = screen.getByLabelText(/Custom sweep revisions/i);
+    fireEvent.change(sweepInput, { target: { value: "aaa1111, bbb2222, ccc3333" } });
+    expect(sweepInput).toHaveValue("aaa1111, bbb2222, ccc3333");
   });
 });

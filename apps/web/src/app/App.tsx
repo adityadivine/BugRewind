@@ -32,7 +32,7 @@ import {
   inspectLocalRepository,
   runTransplantedExperiment,
   scanLocalHistory,
-  sweepTransplantedExperiment,
+  sweepTransplantedExperimentStream,
   type CommitAnalysisResult,
   type EngineCapabilities,
   type EngineJobRecord,
@@ -41,6 +41,7 @@ import {
   type ExperimentSweepResult,
   type HistoryScanResult,
   type RepositoryRecord,
+  type SweepProgressEvent,
 } from "../lib/engineClient";
 import { buildBundleFromRealScan } from "../lib/realBundle";
 import {
@@ -260,6 +261,7 @@ function ImportFailureGuide({
   outputExcerpt?: string;
   onUseImage: (imageTag: string) => void;
 }) {
+  const [pyPackaging, setPyPackaging] = useState<"requirements" | "pyproject">("requirements");
   const safeSlug =
     repoName
       .toLowerCase()
@@ -273,7 +275,9 @@ function ImportFailureGuide({
   const safeRepoPath = repoPath.trim() || "<path-to-repo>";
 
   const dockerBuildCmd = isPython
-    ? `cd "${safeRepoPath}"\n@'\nFROM python:3.12-slim\nWORKDIR /deps\nCOPY requirements*.txt ./\nRUN pip install --no-cache-dir pytest && pip install --no-cache-dir -r requirements.txt\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
+    ? pyPackaging === "pyproject"
+      ? `cd "${safeRepoPath}"\n@'\nFROM python:3.12-slim\nWORKDIR /deps\nCOPY pyproject.toml ./\nRUN pip install --no-cache-dir pytest && pip install --no-cache-dir .\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
+      : `cd "${safeRepoPath}"\n@'\nFROM python:3.12-slim\nWORKDIR /deps\nCOPY requirements*.txt ./\nRUN pip install --no-cache-dir pytest && pip install --no-cache-dir -r requirements.txt\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
     : pkgSubdir
       ? `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /\nCOPY ${pkgSubdir}/package*.json ./\nRUN npm ci\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`
       : `cd "${safeRepoPath}"\n@'\nFROM node:20-alpine\nWORKDIR /\nCOPY package*.json ./\nRUN npm ci\n'@ | Set-Content -Encoding utf8 Dockerfile.bugrewind\ndocker build -f Dockerfile.bugrewind -t ${imageTag} .`;
@@ -292,6 +296,26 @@ function ImportFailureGuide({
         do not contain your repo&apos;s installed packages. Build a one-time local image with
         dependencies installed, then re-run the sweep.
       </p>
+      {isPython && (
+        <div className="btn-row" style={{ marginBottom: "10px" }} role="group" aria-label="Python packaging format">
+          <button
+            type="button"
+            className={pyPackaging === "requirements" ? "btn btn-primary" : "btn"}
+            style={{ height: "28px", fontSize: "12px" }}
+            onClick={() => setPyPackaging("requirements")}
+          >
+            requirements.txt
+          </button>
+          <button
+            type="button"
+            className={pyPackaging === "pyproject" ? "btn btn-primary" : "btn"}
+            style={{ height: "28px", fontSize: "12px" }}
+            onClick={() => setPyPackaging("pyproject")}
+          >
+            pyproject.toml
+          </button>
+        </div>
+      )}
       {outputExcerpt && outputExcerpt.trim() && (
         <div className="cli-block" style={{ marginBottom: "10px" }}>
           <div className="cli-block-head">
@@ -305,7 +329,9 @@ function ImportFailureGuide({
         command={dockerBuildCmd}
         hint={
           isPython
-            ? "Adjust requirements.txt if your Python project uses pyproject.toml."
+            ? pyPackaging === "pyproject"
+              ? "Copies pyproject.toml and installs package dependencies with pytest (add COPY src/ ./src/ if your build requires source files)."
+              : "Switch to pyproject.toml above if your Python project does not use requirements.txt."
             : pkgSubdir
               ? `Adjust ${pkgSubdir}/package*.json if your dependencies live at the repo root.`
               : "Adjust package*.json if your test imports packages from a subfolder (for example backend/)."
@@ -413,6 +439,8 @@ export function App() {
   const [txTestId, setTxTestId] = useState<string>(SYNTHETIC_DEMO.defects[0].defectId);
   const [txTargetRev, setTxTargetRev] = useState<string>("v1.1");
   const [txCustomRev, setTxCustomRev] = useState<string>("");
+  const [txCustomSweepRevs, setTxCustomSweepRevs] = useState<string>("");
+  const [txSweepProgress, setTxSweepProgress] = useState<SweepProgressEvent | null>(null);
   const [txMode, setTxMode] = useState<"EXACT" | "MECHANICAL_ADAPTATION" | "ASSISTED_ADAPTATION">(
     "EXACT"
   );
@@ -831,24 +859,40 @@ export function App() {
     }
   };
 
+  const parsedCustomSweepRevs = txCustomSweepRevs
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 15);
+  const sweepTargetRevs =
+    parsedCustomSweepRevs.length > 0
+      ? parsedCustomSweepRevs
+      : bundle.repository.sampledRevisions;
+
   const handleSweepExperiment = async () => {
     if (!txDefect || !humanApproved || !engineCaps?.isolation_ready || !txTestFilePath) return;
     setTxRunError(null);
     setTxSweepResult(null);
     setTxRunResult(null);
+    setTxSweepProgress(null);
     setTxSweepLoading(true);
     try {
-      const sweep = await sweepTransplantedExperiment(engineUrl, engineToken, {
-        path: scanPath,
-        repository_id: bundle.repository_id,
-        defect_id: txDefect.defectId,
-        test_file_path: txTestFilePath,
-        source_revision: txDefect.issueRef,
-        target_revisions: bundle.repository.sampledRevisions,
-        adaptation_mode: txMode,
-        container_image: txCustomImage.trim() || undefined,
-        human_approved: true,
-      });
+      const sweep = await sweepTransplantedExperimentStream(
+        engineUrl,
+        engineToken,
+        {
+          path: scanPath,
+          repository_id: bundle.repository_id,
+          defect_id: txDefect.defectId,
+          test_file_path: txTestFilePath,
+          source_revision: txDefect.issueRef,
+          target_revisions: sweepTargetRevs,
+          adaptation_mode: txMode,
+          container_image: txCustomImage.trim() || undefined,
+          human_approved: true,
+        },
+        (evt) => setTxSweepProgress(evt)
+      );
       setTxSweepResult(sweep);
       fetchEngineJobs(engineUrl, engineToken)
         .then(setEngineJobs)
@@ -2353,6 +2397,24 @@ export function App() {
                     </span>
                   </label>
                   <label className="field" style={{ maxWidth: "420px", marginBottom: "12px" }}>
+                    <span className="field-label">
+                      Custom sweep revisions (optional comma-separated, max 15)
+                    </span>
+                    <input
+                      type="text"
+                      value={txCustomSweepRevs}
+                      onChange={(e) => {
+                        setTxCustomSweepRevs(e.target.value);
+                        setTxSweepResult(null);
+                      }}
+                      placeholder="e.g. ada2e47d, 5a4ffb16, 70c493f6"
+                    />
+                    <span className="field-hint">
+                      Leave blank to sweep the {bundle.repository.sampledRevisions.length} evenly
+                      spaced matrix columns, or paste your own list of commits/tags (up to 15).
+                    </span>
+                  </label>
+                  <label className="field" style={{ maxWidth: "420px", marginBottom: "12px" }}>
                     <span className="field-label">Container image (optional override)</span>
                     <input
                       type="text"
@@ -2425,8 +2487,10 @@ export function App() {
                           onClick={handleSweepExperiment}
                         >
                           {txSweepLoading
-                            ? `Sweeping ${bundle.repository.sampledRevisions.length} revisions...`
-                            : `Sweep all ${bundle.repository.sampledRevisions.length} revisions in Docker`}
+                            ? `Sweeping ${sweepTargetRevs.length} revisions...`
+                            : parsedCustomSweepRevs.length > 0
+                              ? `Sweep ${parsedCustomSweepRevs.length} custom revision${parsedCustomSweepRevs.length === 1 ? "" : "s"} in Docker`
+                              : `Sweep all ${bundle.repository.sampledRevisions.length} revisions in Docker`}
                         </button>
                       </>
                     )}
@@ -2435,10 +2499,17 @@ export function App() {
                     <ProgressBar
                       label={
                         txSweepLoading
-                          ? `Sweeping ${bundle.repository.sampledRevisions.length} revisions in isolated Docker...`
+                          ? txSweepProgress
+                            ? `Sweeping revision ${txSweepProgress.completed} of ${txSweepProgress.total} (${txSweepProgress.revision}: ${txSweepProgress.outcome})...`
+                            : `Sweeping ${sweepTargetRevs.length} revisions in isolated Docker...`
                           : txRunLoading
                             ? "Running regression test in isolated Docker..."
                             : "Creating immutable experiment plan..."
+                      }
+                      percent={
+                        txSweepLoading && txSweepProgress
+                          ? (txSweepProgress.completed / txSweepProgress.total) * 100
+                          : null
                       }
                       note={
                         txPlanLoading

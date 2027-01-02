@@ -7,6 +7,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -264,6 +265,7 @@ def sweep_transplanted_experiment(
     container_image: str | None = None,
     human_approved: bool = False,
     approved_by: str = "local-user",
+    on_progress: Callable[[int, int, str, str], None] | None = None,
 ) -> dict[str, object]:
     """Run a transplanted test across multiple revisions to localize detectability span."""
     if not human_approved:
@@ -297,6 +299,8 @@ def sweep_transplanted_experiment(
         )
         run_res["revision_date"] = rev_date
         results.append(run_res)
+        if on_progress is not None:
+            on_progress(len(results), len(target_revisions), safe_dst, str(run_res["outcome"]))
 
         if earliest_failing_rev is None and run_res["outcome"] == "ASSERTION_FAILURE":
             earliest_failing_rev = safe_dst
