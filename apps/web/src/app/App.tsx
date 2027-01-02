@@ -1187,7 +1187,7 @@ export function App() {
           ))}
         </aside>
 
-        <main className="workspace-main">
+        <main key={activeTab} className="workspace-main">
           {activeTab === "overview" && (
             <>
               <div className="page-header">
@@ -1508,7 +1508,7 @@ export function App() {
 
                   <aside className="split-detail" aria-label="Defect details">
                     {inspectedDefect ? (
-                      <>
+                      <div key={inspectedDefect.defectId}>
                         <h2 className="detail-heading">
                           {inspectedDefect.issueRef}: {inspectedDefect.title}
                         </h2>
@@ -1589,7 +1589,7 @@ export function App() {
                             Open in transplantation lab
                           </button>
                         </div>
-                      </>
+                      </div>
                     ) : (
                       <p className="empty-detail">Select a defect row to inspect its evidence.</p>
                     )}
@@ -1800,7 +1800,7 @@ export function App() {
                   >
                     <h2 className="detail-heading">Evidence inspector</h2>
                     {selectedCell ? (
-                      <>
+                      <div key={`${selectedCell.testId}-${selectedCell.rev}`}>
                         <p className="detail-sub">
                           {selectedCell.testLabel} · revision <code>{selectedCell.rev}</code>
                         </p>
@@ -1839,7 +1839,7 @@ export function App() {
                             </dd>
                           </div>
                         </dl>
-                      </>
+                      </div>
                     ) : (
                       <p className="empty-detail">
                         Select any observation cell in the matrix to inspect its evidence record,
