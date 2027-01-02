@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import importlib.util
 import json
+import queue
 import re
 import secrets
+import threading
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -16,6 +20,12 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bugrewind import __tagline__, __version__
+from bugrewind.ai.hybrid import (
+    EmbeddingProvider,
+    HashEmbeddingProvider,
+    HybridRetriever,
+    OptionalSentenceTransformerProvider,
+)
 from bugrewind.ai.models import check_ollama
 from bugrewind.ai.retrieval import EvidenceIndex
 from bugrewind.ai.workflow import build_investigation_graph
@@ -102,11 +112,12 @@ class AiEvidenceItem(BaseModel):
 
 
 class AiRetrieveRequest(BaseModel):
-    """Request body for real SQLite FTS5 cutoff-filtered evidence retrieval."""
+    """Request body for real SQLite FTS5 (+ optional hybrid RRF) cutoff-filtered retrieval."""
 
     query: str
     cutoff_date: str | None = None
     repository_id: str | None = None
+    use_hybrid: bool = False
     items: list[AiEvidenceItem] = Field(default_factory=list)
 
 
@@ -425,9 +436,76 @@ def create_app(
             jobs.emit(job_id, "failed", f"Error: {exc}")
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.post("/experiments/sweep/stream", dependencies=[Depends(require_auth)])
+    def sweep_experiment_stream(body: SweepExperimentRequest) -> StreamingResponse:
+        job_id = f"sweep-{secrets.token_hex(4)}"
+        jobs.create_job(job_id, "experiment_sweep")
+        event_q: queue.Queue[dict[str, Any] | None] = queue.Queue()
+
+        def _worker() -> None:
+            def _on_progress(completed: int, total: int, rev: str, outcome: str) -> None:
+                jobs.emit(job_id, "running", f"{completed}/{total}: {rev} -> {outcome}")
+                event_q.put(
+                    {
+                        "type": "progress",
+                        "completed": completed,
+                        "total": total,
+                        "revision": rev,
+                        "outcome": outcome,
+                    }
+                )
+
+            try:
+                res = sweep_transplanted_experiment(
+                    Path(body.path),
+                    repository_id=body.repository_id,
+                    defect_id=body.defect_id,
+                    test_file_path=body.test_file_path,
+                    source_revision=body.source_revision,
+                    target_revisions=body.target_revisions,
+                    adaptation_mode=body.adaptation_mode,
+                    container_image=body.container_image,
+                    human_approved=body.human_approved,
+                    on_progress=_on_progress,
+                )
+                jobs.emit(
+                    job_id,
+                    "completed",
+                    f"Sweep done ({res['tested_count']} revisions, "
+                    f"span={res['observed_span_days']}d).",
+                )
+                event_q.put({"type": "complete", "result": res})
+            except (
+                ApprovalError,
+                IsolationUnavailableError,
+                GitCommandError,
+                FileNotFoundError,
+                ValueError,
+            ) as exc:
+                jobs.emit(job_id, "failed", f"Error: {exc}")
+                event_q.put({"type": "error", "detail": str(exc)})
+            finally:
+                event_q.put(None)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+        def _iter_ndjson() -> Iterator[str]:
+            while True:
+                item = event_q.get()
+                if item is None:
+                    break
+                yield json.dumps(item) + "\n"
+
+        return StreamingResponse(_iter_ndjson(), media_type="application/x-ndjson")
+
     @app.get("/ai/status", dependencies=[Depends(require_auth)])
     def ai_status() -> dict[str, Any]:
-        return check_ollama().model_dump()
+        payload = check_ollama().model_dump()
+        st_installed = importlib.util.find_spec("sentence_transformers") is not None
+        payload["embeddings_available"] = st_installed
+        payload["embeddings_model"] = "all-MiniLM-L6-v2"
+        payload["hybrid_available"] = True
+        return payload
 
     @app.post("/ai/retrieve", dependencies=[Depends(require_auth)])
     def ai_retrieve(body: AiRetrieveRequest) -> dict[str, Any]:
@@ -438,6 +516,49 @@ def create_app(
         )
         index = EvidenceIndex(Path(":memory:"))
         try:
+            safe_query = " ".join(re.findall(r"[A-Za-z0-9_]+", body.query))
+            if body.use_hybrid:
+                provider: EmbeddingProvider
+                try:
+                    provider = OptionalSentenceTransformerProvider(local_files_only=True)
+                except Exception:
+                    provider = HashEmbeddingProvider()
+                retriever = HybridRetriever(index, provider)
+                for item in body.items:
+                    ts_norm = (
+                        f"{item.source_timestamp.strip()}T00:00:00+00:00"
+                        if item.source_timestamp and len(item.source_timestamp.strip()) == 10
+                        else item.source_timestamp
+                    )
+                    retriever.index_evidence(
+                        evidence_id=item.evidence_id,
+                        repository_id=item.repository_id,
+                        defect_id=item.defect_id,
+                        source_timestamp=ts_norm,
+                        content=item.content,
+                    )
+                hits = (
+                    retriever.search(
+                        safe_query,
+                        cutoff_timestamp=cutoff_iso,
+                        repository_id=body.repository_id,
+                        limit=20,
+                    )
+                    if safe_query
+                    else []
+                )
+                engine_label = (
+                    "hybrid-rrf-semantic" if provider.is_semantic else "hybrid-rrf-hash-nonsemantic"
+                )
+                return {
+                    "query": body.query,
+                    "cutoff_date": body.cutoff_date,
+                    "engine": engine_label,
+                    "embedding_model": provider.model_name,
+                    "is_semantic_embedding": provider.is_semantic,
+                    "results": [h.chunk.model_dump() for h in hits],
+                }
+
             for item in body.items:
                 ts_norm = (
                     f"{item.source_timestamp.strip()}T00:00:00+00:00"
@@ -451,7 +572,6 @@ def create_app(
                     source_timestamp=ts_norm,
                     content=item.content,
                 )
-            safe_query = " ".join(re.findall(r"[A-Za-z0-9_]+", body.query))
             chunks = (
                 index.search(
                     safe_query,

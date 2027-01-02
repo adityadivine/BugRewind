@@ -245,3 +245,78 @@ def test_api_experiment_plan_requires_approval_and_returns_digest() -> None:
     assert "--network=none" in data["command_preview"]
     assert "--read-only" in data["command_preview"]
     assert "65534:65534" in data["command_preview"]
+
+
+def test_api_ai_status_hybrid_retrieve_and_sweep_stream_auth() -> None:
+    app = create_app(auth_token="secret-ephemeral-token")
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer secret-ephemeral-token"}
+
+    status_res = client.get("/ai/status", headers=headers)
+    assert status_res.status_code == 200
+    status_data = status_res.json()
+    assert status_data["hybrid_available"] is True
+    assert "embeddings_available" in status_data
+    assert status_data["embeddings_model"] == "all-MiniLM-L6-v2"
+
+    retrieve_res = client.post(
+        "/ai/retrieve",
+        headers=headers,
+        json={
+            "query": "cache invalidation",
+            "cutoff_date": "2026-06-01",
+            "repository_id": "repo-1",
+            "use_hybrid": True,
+            "items": [
+                {
+                    "evidence_id": "ev-old",
+                    "repository_id": "repo-1",
+                    "source_timestamp": "2026-03-01",
+                    "content": "fix: cache invalidation bug in session store",
+                },
+                {
+                    "evidence_id": "ev-future",
+                    "repository_id": "repo-1",
+                    "source_timestamp": "2026-12-01",
+                    "content": "fix: future cache invalidation regression",
+                },
+            ],
+        },
+    )
+    assert retrieve_res.status_code == 200
+    rdata = retrieve_res.json()
+    assert rdata["engine"].startswith("hybrid-rrf-")
+    ids = [r["evidence_id"] for r in rdata["results"]]
+    assert "ev-old" in ids
+    assert "ev-future" not in ids
+
+    assert (
+        client.post(
+            "/experiments/sweep/stream",
+            json={
+                "path": ".",
+                "repository_id": "repo-1",
+                "defect_id": "d1",
+                "test_file_path": "tests/test_a.py",
+                "source_revision": "HEAD",
+                "target_revisions": ["HEAD"],
+                "human_approved": False,
+            },
+        ).status_code
+        == 401
+    )
+    unapproved = client.post(
+        "/experiments/sweep/stream",
+        headers=headers,
+        json={
+            "path": ".",
+            "repository_id": "repo-1",
+            "defect_id": "d1",
+            "test_file_path": "tests/test_a.py",
+            "source_revision": "HEAD",
+            "target_revisions": ["HEAD"],
+            "human_approved": False,
+        },
+    )
+    assert unapproved.status_code == 200
+    assert '"type": "error"' in unapproved.text
