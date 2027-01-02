@@ -63,9 +63,17 @@
   /* Dimensions */
   --topbar-h: 50px;
   --sidebar-w: 228px;
-  --radius-control: 5px;
-  --radius-surface: 6px;
-  --radius-overlay: 8px;
+  --radius-control: 6px;
+  --radius-surface: 8px;
+  --radius-overlay: 10px;
+
+  /* Motion system (GPU-only, restrained, non-bouncy) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 380ms;
+  --brand-ring: rgba(43, 79, 122, 0.22);
 
   font-family: var(--font-sans);
   font-size: 14px;
@@ -121,6 +129,7 @@
   --status-info: #7ea1cc;
   --error-surface: #342022;
   --error-border: #6e363b;
+  --brand-ring: rgba(126, 161, 204, 0.32);
 }
 
 *,
@@ -1654,16 +1663,90 @@ tr:focus-visible {
 }
 
 /* =========================================================
- * Tasteful Micro-Animations (GPU-only, reduced-motion safe)
+ * Fluid Motion System & Modern Polish (GPU-only, zero slop)
  * ========================================================= */
+::selection {
+  background: var(--brand-ring);
+  color: var(--text-primary);
+}
+
+html,
+body {
+  transition: background-color var(--dur-base) var(--ease-snappy),
+    color var(--dur-base) var(--ease-snappy);
+}
+
+.topbar {
+  backdrop-filter: saturate(140%) blur(10px);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  transition: background-color var(--dur-base) var(--ease-snappy),
+    border-color var(--dur-base) var(--ease-snappy);
+}
+
+.page-title,
+.landing-title {
+  letter-spacing: -0.025em;
+}
+
+.summary-item dd,
+.data-grid td code,
+.page-context,
+.docker-progress-meta {
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes viewFadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes panelSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawerDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bannerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -1676,32 +1759,196 @@ tr:focus-visible {
   }
 }
 
+@keyframes progressShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* View & section entrances (play smoothly on every tab change) */
 .landing-hero {
-  animation: viewFadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: viewFadeIn var(--dur-slow) var(--ease-out-expo) both;
 }
 
 .landing-section {
-  animation: viewFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+  animation: viewFadeIn var(--dur-slow) var(--ease-out-expo) 60ms both;
 }
 
-.workspace-body,
+.landing-section:nth-of-type(2) {
+  animation-delay: 110ms;
+}
+
+.landing-section:nth-of-type(3) {
+  animation-delay: 160ms;
+}
+
+.workspace-main {
+  animation: viewFadeIn var(--dur-base) var(--ease-out-expo) both;
+}
+
 .docs-content {
-  animation: viewFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: viewFadeIn var(--dur-base) var(--ease-out-expo) both;
 }
 
+/* Staggered card & walkthrough step entrances */
+.walkthrough-bar .walkthrough-step,
+.quickstart-grid .quickstart-card {
+  animation: cardRise var(--dur-slow) var(--ease-out-expo) both;
+}
+
+.walkthrough-bar .walkthrough-step:nth-child(2),
+.quickstart-grid .quickstart-card:nth-child(2) {
+  animation-delay: 55ms;
+}
+
+.walkthrough-bar .walkthrough-step:nth-child(3),
+.quickstart-grid .quickstart-card:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+.walkthrough-bar .walkthrough-step:nth-child(4) {
+  animation-delay: 165ms;
+}
+
+/* Lateral slide-in for Evidence inspector and Defect details */
+.split-detail > * {
+  animation: panelSlideIn var(--dur-base) var(--ease-out-expo) both;
+}
+
+/* Crisp dropdown / mobile drawer reveals */
+.mobile-landing-menu,
+.sidebar.sidebar-open {
+  animation: drawerDrop var(--dur-base) var(--ease-out-expo) both;
+}
+
+/* Result cards, banners, and guidance boxes */
+.info-box,
+.error-banner,
+.docker-progress {
+  animation: bannerReveal var(--dur-base) var(--ease-out-expo) both;
+}
+
+/* Subtle row entrance inside data tables */
+.data-grid tbody tr {
+  animation: viewFadeIn 220ms var(--ease-out-expo) both;
+}
+
+.data-grid tbody tr:nth-child(2) { animation-delay: 18ms; }
+.data-grid tbody tr:nth-child(3) { animation-delay: 36ms; }
+.data-grid tbody tr:nth-child(4) { animation-delay: 54ms; }
+.data-grid tbody tr:nth-child(5) { animation-delay: 72ms; }
+.data-grid tbody tr:nth-child(6) { animation-delay: 90ms; }
+.data-grid tbody tr:nth-child(n+7) { animation-delay: 108ms; }
+
+/* Tactile buttons & controls */
+.btn,
+.theme-btn,
+.copy-btn {
+  transition: transform var(--dur-fast) var(--ease-snappy),
+    background-color var(--dur-fast) var(--ease-snappy),
+    border-color var(--dur-fast) var(--ease-snappy),
+    box-shadow var(--dur-fast) var(--ease-snappy),
+    color var(--dur-fast) var(--ease-snappy);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(43, 79, 122, 0.22);
+}
+
+.btn:active:not(:disabled),
+.theme-btn:active,
+.copy-btn:active,
+.matrix-cell-btn:active {
+  transform: scale(0.98);
+}
+
+/* Sidebar nav indicator with smooth vertical reveal */
+.nav-tab {
+  position: relative;
+  transition: background-color var(--dur-fast) var(--ease-snappy),
+    color var(--dur-fast) var(--ease-snappy),
+    transform var(--dur-fast) var(--ease-snappy);
+}
+
+.nav-tab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--brand-primary);
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform var(--dur-base) var(--ease-out-expo),
+    opacity var(--dur-fast) var(--ease-snappy);
+}
+
+.nav-tab[aria-current="page"]::before,
+.nav-tab.active::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.nav-tab svg {
+  transition: transform var(--dur-fast) var(--ease-snappy);
+}
+
+.nav-tab:hover svg {
+  transform: translateX(1px);
+}
+
+/* Cards & inputs */
 .quickstart-card {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+  transition: transform var(--dur-base) var(--ease-out-expo),
+    box-shadow var(--dur-base) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-snappy);
 }
 
 .quickstart-card:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }
 
-.nav-tab,
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="date"],
+textarea,
+select {
+  transition: border-color var(--dur-fast) var(--ease-snappy),
+    box-shadow var(--dur-fast) var(--ease-snappy),
+    background-color var(--dur-fast) var(--ease-snappy);
+}
+
+input[type="text"]:focus,
+input[type="search"]:focus,
+input[type="password"]:focus,
+input[type="date"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
 .topbar-link,
 .matrix-cell-btn,
 .data-grid tbody tr td {
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background-color var(--dur-fast) var(--ease-snappy),
+    color var(--dur-fast) var(--ease-snappy),
+    border-color var(--dur-fast) var(--ease-snappy),
+    transform var(--dur-fast) var(--ease-snappy),
+    box-shadow var(--dur-fast) var(--ease-snappy);
+}
+
+.matrix-cell-btn:hover {
+  transform: scale(1.015);
 }
 
 .metric-bar-track {
@@ -1717,7 +1964,7 @@ tr:focus-visible {
   background: var(--brand-primary);
   border-radius: 3px;
   transform-origin: left center;
-  animation: barGrow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: barGrow 560ms var(--ease-out-expo) both;
 }
 
 @keyframes dockerIndeterminate {
@@ -1776,8 +2023,15 @@ tr:focus-visible {
 .docker-progress-fill-determinate {
   height: 100%;
   border-radius: 999px;
-  background: var(--brand-primary);
-  transition: width 220ms ease;
+  background: linear-gradient(
+    90deg,
+    var(--brand-primary) 0%,
+    var(--brand-hover) 50%,
+    var(--brand-primary) 100%
+  );
+  background-size: 200% 100%;
+  animation: progressShimmer 1.8s linear infinite;
+  transition: width 300ms var(--ease-out-expo);
 }
 
 @media (prefers-reduced-motion: reduce) {
